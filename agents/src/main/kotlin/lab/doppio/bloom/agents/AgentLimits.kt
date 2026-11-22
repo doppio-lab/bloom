@@ -45,6 +45,18 @@ object WriterLimits {
     const val HUMAN_EXAMPLES = 3
 }
 
+/** Limits of the agent that replies to marketplace demands. The length of a reply is in DemandReplyLimits (core). */
+object DemandReplyAgentLimits {
+    /** Rewrites asked of the model after the guard blocks a reply. */
+    const val MAX_REPAIRS = 2
+
+    /** Line that opens and closes the text of the request in the brief: what stands between two of them is data. */
+    const val DELIMITER = "====="
+
+    /** Longest title, budget or category list shown to the model: one line each, they come from the client too. */
+    const val FIELD_CHARS = 200
+}
+
 /** Limits of the reply classifier. */
 object ReplyLimits {
     /** Characters of a reply read by the classifier, once the quoted thread is cut. */

@@ -110,6 +110,9 @@ object ReferenceLibrary {
         ),
     )
 
+    /** References with a public case study: the only ones a reply to a marketplace demand may cite. */
+    val publicCaseStudies: List<Reference> = all.filter { it.detailsPublic && it.caseStudyUrl != null }
+
     fun byKey(key: String): Reference? = all.firstOrNull { it.key == key }
 
     /** Références autorisées pour un prospect donné, la plus spécifique en premier. */

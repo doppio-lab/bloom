@@ -216,4 +216,26 @@ class BloomConfigTest {
         val ft = BloomConfig.from(env("FT_CLIENT_ID" to "id", "FT_CLIENT_SECRET" to "s")).discovery.franceTravail
         assertEquals(FranceTravailCredentials("id", "s"), ft)
     }
+
+    @Test
+    fun `les réglages des réponses aux demandes ont leurs valeurs par défaut et se surchargent`() {
+        val defaults = BloomConfig.from(env()).demandReplies
+        assertTrue(defaults.readProjectPages, "replies are prepared without anything to paste unless the owner turns page reading off")
+        assertEquals(5, defaults.perTick)
+        assertNull(defaults.braveSearchApiKey)
+        val set = BloomConfig.from(env("CODEUR_READ_PROJECT_PAGES" to "false", "DEMAND_REPLIES_PER_TICK" to "9", "BRAVE_SEARCH_API_KEY" to "k")).demandReplies
+        assertFalse(set.readProjectPages)
+        assertEquals(9, set.perTick)
+        assertEquals("k", set.braveSearchApiKey)
+        assertNull(BloomConfig.from(env("BRAVE_SEARCH_API_KEY" to " ")).demandReplies.braveSearchApiKey)
+    }
+
+    @Test
+    fun `un réglage des réponses aux demandes mal écrit bloque le démarrage`() {
+        assertEquals(
+            "CODEUR_READ_PROJECT_PAGES doit valoir true ou false, pas « oui »",
+            assertFailsWith<IllegalStateException> { BloomConfig.from(env("CODEUR_READ_PROJECT_PAGES" to "oui")) }.message,
+        )
+        assertFailsWith<IllegalStateException> { BloomConfig.from(env("DEMAND_REPLIES_PER_TICK" to "0")) }
+    }
 }

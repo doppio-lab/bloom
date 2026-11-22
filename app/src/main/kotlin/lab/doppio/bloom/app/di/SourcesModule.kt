@@ -2,19 +2,26 @@ package lab.doppio.bloom.app.di
 
 import io.ktor.client.HttpClient
 import lab.doppio.bloom.app.config.BloomConfig
+import lab.doppio.bloom.core.port.AppSearch
 import lab.doppio.bloom.core.port.AppStoreFacts
+import lab.doppio.bloom.core.port.CitedPages
 import lab.doppio.bloom.core.port.CompanyRegistryFacts
+import lab.doppio.bloom.core.port.DemandPages
 import lab.doppio.bloom.core.port.Discovery
 import lab.doppio.bloom.core.port.DiscoveryStateRepository
 import lab.doppio.bloom.core.port.EmailFinder
 import lab.doppio.bloom.core.port.JobOfferFacts
 import lab.doppio.bloom.core.port.WebPages
+import lab.doppio.bloom.core.port.WebSearch
 import lab.doppio.bloom.core.usecase.FindContactEmail
 import lab.doppio.bloom.data.discovery.DiscoveryConfig
 import lab.doppio.bloom.data.discovery.DiscoveryService
 import lab.doppio.bloom.data.discovery.DiscoverySource
 import lab.doppio.bloom.data.sources.discovery.BoampSource
 import lab.doppio.bloom.data.sources.discovery.BodaccSource
+import lab.doppio.bloom.data.sources.discovery.BraveSearchSource
+import lab.doppio.bloom.data.sources.discovery.CitedPageSource
+import lab.doppio.bloom.data.sources.discovery.CodeurProjectPageSource
 import lab.doppio.bloom.data.sources.discovery.CodeurSource
 import lab.doppio.bloom.data.sources.discovery.DecpSource
 import lab.doppio.bloom.data.sources.discovery.GitHubSource
@@ -30,6 +37,7 @@ import lab.doppio.bloom.data.sources.http.defaultHttpClient
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 import java.time.Clock
@@ -41,7 +49,8 @@ import java.time.Clock
 fun sourcesModule(config: BloomConfig): Module = module {
     val discovery = config.discovery
     single<HttpClient> { defaultHttpClient(config.httpTimeoutSeconds * 1_000) } onClose { it?.close() }
-    single { AppStoreSource(get(), clock = get()) } bind AppStoreFacts::class
+    // The same App Store client answers for a known app and searches the apps that answer a need
+    single { AppStoreSource(get(), clock = get()) } binds arrayOf(AppStoreFacts::class, AppSearch::class)
     // PlayStoreSource (data/sources/facts) is deliberately not bound: Google Play's terms on automated reading
     // have not been checked. ResearchAgent runs without it.
     single { CompanyRegistrySource(get(), get()) } bind CompanyRegistryFacts::class
@@ -55,6 +64,18 @@ fun sourcesModule(config: BloomConfig): Module = module {
     discovery.dropcontactApiKey?.let { key ->
         single { DropcontactSource(get(), key) } bind EmailFinder::class
         single { FindContactEmail(get(), get(), get(), get()) }
+    }
+
+    // On by default, by decision of the owner: the page of each new demand is read once, so its reply is ready
+    // without anything to paste. Codeur's legal notice forbids automated requests without its authorisation:
+    // CODEUR_READ_PROJECT_PAGES=false turns the reading off, and the owner pastes the text instead.
+    if (config.demandReplies.readProjectPages && CodeurSource.KEY in discovery.sources) {
+        single { CodeurProjectPageSource(get(), get()) } bind DemandPages::class
+    }
+    // Research before a reply: pages a request cites (always), web search (only with a Brave Search key)
+    single { CitedPageSource(get(), get()) } bind CitedPages::class
+    config.demandReplies.braveSearchApiKey?.let { key ->
+        single { BraveSearchSource(get(), key, get()) } bind WebSearch::class
     }
 
     single<List<DiscoverySource>> {

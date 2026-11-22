@@ -1,5 +1,8 @@
 package lab.doppio.bloom.core.port
 
+import lab.doppio.bloom.core.model.Demand
+import lab.doppio.bloom.core.model.DemandFinding
+import lab.doppio.bloom.core.model.DemandReplyDraft
 import lab.doppio.bloom.core.model.Enrollment
 import lab.doppio.bloom.core.model.ReplyClassification
 import lab.doppio.bloom.core.model.Sequence
@@ -30,3 +33,22 @@ interface ReplyClassifier {
 interface Coach {
     suspend fun weeklyMemo(): String
 }
+
+/**
+ * Writes the reply to a marketplace demand from [requestText], what the client wrote. Stores nothing: the use
+ * case keeps the result, and the owner pastes it on the platform.
+ */
+interface DemandReplyWriter {
+    suspend fun write(demand: Demand, requestText: String, findings: List<DemandFinding> = emptyList()): DemandReplyDraft
+}
+
+/** The searches worth running before a reply is written. Generic words only: never a name or a contact detail. */
+data class DemandResearchPlan(val appStoreQueries: List<String> = emptyList(), val webQueries: List<String> = emptyList())
+
+/** Reads a request and says what to look up: apps that answer the same need, products or constraints it names. */
+interface DemandResearchPlanner {
+    suspend fun plan(demand: Demand, requestText: String): DemandResearchPlan
+}
+
+/** The token budget of the day is spent: not a failure of the agent, the same call works tomorrow. */
+open class AgentBudgetExceeded(message: String) : IllegalStateException(message)

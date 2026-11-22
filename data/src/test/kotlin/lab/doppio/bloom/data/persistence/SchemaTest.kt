@@ -7,6 +7,7 @@ import lab.doppio.bloom.data.persistence.agentrun.AgentRunsTable
 import lab.doppio.bloom.data.persistence.contact.ContactsTable
 import lab.doppio.bloom.data.persistence.deal.DealsTable
 import lab.doppio.bloom.data.persistence.discovery.AccountJobBoardsTable
+import lab.doppio.bloom.data.persistence.discovery.DemandRepliesTable
 import lab.doppio.bloom.data.persistence.discovery.DemandsTable
 import lab.doppio.bloom.data.persistence.discovery.DiscoverySeenTable
 import lab.doppio.bloom.data.persistence.draft.DraftsTable
@@ -30,7 +31,7 @@ class SchemaTest {
     private val tables: List<Table> = listOf(
         AccountsTable, BlocklistTable, OfficersTable, ContactsTable, FactsTable, SignalsTable, DossiersTable,
         SequencesTable, EnrollmentsTable, DraftsTable, RepliesTable, SuppressionsTable, DealsTable, JobRunsTable,
-        EventsTable, AgentRunsTable, DiscoverySeenTable, DemandsTable, AccountJobBoardsTable,
+        EventsTable, AgentRunsTable, DiscoverySeenTable, DemandsTable, DemandRepliesTable, AccountJobBoardsTable,
     )
 
     /**

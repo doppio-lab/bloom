@@ -46,6 +46,7 @@ class RunPeriodicJobs(
     private val contactRepo: ContactRepository,
     private val officerRepo: OfficerRepository,
     private val discoveryState: DiscoveryStateRepository,
+    private val prepareDemandReplies: PrepareDemandReplies,
     policy: SendingPolicy,
     private val clock: Clock,
 ) {
@@ -65,6 +66,13 @@ class RunPeriodicJobs(
         runCatching { discovery.pollDemands() }.onFailure {
             if (it is CancellationException) throw it
             log.warn("Lecture de Codeur en échec", it)
+        }
+        // Every tick as well, after the feed: replies of the new demands, a few at a time, without holding up the tick
+        spawn {
+            runCatching { prepareDemandReplies() }.onFailure {
+                if (it is CancellationException) throw it
+                log.warn("Préparation des réponses aux demandes en échec", it)
+            }
         }
 
         if (now.hour in 2..4) job(JobName.DISCOVERY, today, spawn) {

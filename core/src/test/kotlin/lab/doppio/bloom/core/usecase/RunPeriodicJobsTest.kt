@@ -16,11 +16,15 @@ class RunPeriodicJobsTest {
     private val events = FakeEventRepository()
     private val clock = clockAt(WEDNESDAY_MORNING)
     private val research = FakeResearcher()
+    private val demands = FakeDemandReplyRepository()
+    private val replyWriter = FakeDemandReplyWriter()
+    private val demandPages = FakeDemandPages()
+    private val prepareReplies = PrepareDemandReplies(demands, PrepareDemandReply(demands, replyWriter, clock, demandPages), clock)
     private val run = RunPeriodicJobs(
         jobs, discovery, RunDiscovery(discovery),
         ResearchBatch(FakeAccountRepository(), FakeFactRepository(), research, clock),
         FakeCoach(), events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(),
-        SendingPolicy(), clock,
+        prepareReplies, SendingPolicy(), clock,
     )
 
     private fun at(date: String, hour: Int) = ZonedDateTime.of(LocalDate.parse(date), java.time.LocalTime.of(hour, 0), ZoneId.of("Europe/Paris"))
@@ -90,10 +94,33 @@ class RunPeriodicJobsTest {
         val failing = object : lab.doppio.bloom.core.port.Coach { override suspend fun weeklyMemo(): String = error("coach down") }
         val r = RunPeriodicJobs(
             jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), research, clock),
-            failing, events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(), SendingPolicy(), clock,
+            failing, events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(), prepareReplies, SendingPolicy(), clock,
         )
         r(at("2026-11-02", 8))
         assertEquals("coach down", jobs.finished.first { it.first == "coach" }.second)
         assertTrue(jobs.finished.any { it.first == "gdpr-purge" && it.second == null })
+    }
+
+    @Test
+    fun `les réponses aux demandes sont préparées à chaque passage, après la lecture du flux`() = runTest {
+        demands.add()
+        run(at("2026-11-04", 12))
+        assertEquals(1, discovery.polls)
+        assertEquals(listOf("codeur:1"), replyWriter.calls.map { it.first.key })
+        assertEquals("Bonjour, une question ?", demands.row().reply!!.body)
+    }
+
+    @Test
+    fun `un échec de la préparation des réponses n'arrête pas les autres tâches`() = runTest {
+        val broken = object : lab.doppio.bloom.core.port.DemandReplyRepository by demands {
+            override suspend fun demandRows(limit: Int): List<lab.doppio.bloom.core.port.DemandRow> = error("base indisponible")
+        }
+        val r = RunPeriodicJobs(
+            jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), research, clock),
+            FakeCoach(), events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(),
+            PrepareDemandReplies(broken, PrepareDemandReply(broken, replyWriter, clock, demandPages), clock), SendingPolicy(), clock,
+        )
+        r(at("2026-11-02", 8))
+        assertTrue(jobs.finished.any { it.first == "coach" && it.second == null })
     }
 }

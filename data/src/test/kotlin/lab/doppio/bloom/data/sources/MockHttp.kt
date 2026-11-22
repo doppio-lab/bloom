@@ -6,9 +6,9 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import lab.doppio.bloom.data.sources.http.sourcesJson
 import java.time.Clock
@@ -26,7 +26,13 @@ class MockHttp(handler: suspend (HttpRequestData) -> Reply) {
         MockEngine { request ->
             requests += request
             val reply = handler(request)
-            respond(reply.body, reply.status, headersOf(HttpHeaders.ContentType, reply.contentType.toString()))
+            respond(
+                reply.body, reply.status,
+                Headers.build {
+                    append(HttpHeaders.ContentType, reply.contentType.toString())
+                    reply.headers.forEach { (name, value) -> append(name, value) }
+                },
+            )
         },
     ) {
         install(ContentNegotiation) { json(sourcesJson) }
@@ -34,11 +40,17 @@ class MockHttp(handler: suspend (HttpRequestData) -> Reply) {
     val urls: List<String> get() = requests.map { it.url.toString() }
 }
 
-class Reply(val body: String, val status: HttpStatusCode = HttpStatusCode.OK, val contentType: ContentType = ContentType.Application.Json)
+class Reply(
+    val body: String,
+    val status: HttpStatusCode = HttpStatusCode.OK,
+    val contentType: ContentType = ContentType.Application.Json,
+    val headers: Map<String, String> = emptyMap(),
+)
 
 fun json(body: String, status: HttpStatusCode = HttpStatusCode.OK) = Reply(body, status)
 fun xml(body: String, status: HttpStatusCode = HttpStatusCode.OK) = Reply(body, status, ContentType.Application.Xml)
 fun html(body: String, status: HttpStatusCode = HttpStatusCode.OK) = Reply(body, status, ContentType.Text.Html)
+fun redirect(to: String, status: HttpStatusCode = HttpStatusCode.MovedPermanently) = Reply("", status, ContentType.Text.Html, mapOf(HttpHeaders.Location to to))
 fun failure(status: HttpStatusCode = HttpStatusCode.InternalServerError) = Reply("boom", status, ContentType.Text.Plain)
 
 /** A clock a test moves by hand. */

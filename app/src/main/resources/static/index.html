@@ -45,7 +45,6 @@ try { const t = localStorage.getItem("bloom-theme"); document.documentElement.cl
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --ring-focus: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
   --sidebar-width: 18rem; --header-height: 3rem;
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -107,7 +106,7 @@ svg.i { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor;
 .side-user small { font-size: 12px; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The sidebar stays black in both themes: the dark tokens are forced inside it */
 .side { --background: var(--sidebar); --foreground: var(--sidebar-foreground); --muted: var(--sidebar-accent); --muted-foreground: var(--sidebar-muted-foreground); --accent: var(--sidebar-accent); --accent-foreground: var(--sidebar-accent-foreground); --border: var(--sidebar-border); --input: var(--sidebar-input); --ring: var(--sidebar-ring); --ring-focus: 0 0 0 2px var(--sidebar-ring); --btn-outline-bg: color-mix(in oklch, var(--input) 30%, transparent); --btn-outline-border: var(--input); }
-.main { flex: 1; min-width: 0; min-height: calc(100vh - 16px); margin: 8px 8px 8px 0; display: flex; flex-direction: column; border-radius: var(--radius-xl); background: var(--background); box-shadow: var(--shadow-sm); }
+.main { position: relative; flex: 1; min-width: 0; min-height: calc(100vh - 16px); margin: 8px 8px 8px 0; display: flex; flex-direction: column; border-radius: var(--radius-xl); background: var(--background); box-shadow: var(--shadow-sm); }
 /* In dark the black content stands out from the black sidebar with a hairline */
 .dark .main { box-shadow: var(--main-hairline); }
 .no-side .side { display: none; }
@@ -213,7 +212,7 @@ label.lbl { display: grid; gap: 8px; font-size: 14px; font-weight: 500; line-hei
 .tabs { align-self: flex-start; display: inline-flex; align-items: center; height: 36px; padding: 3px; border-radius: var(--radius-lg); background: var(--muted); color: var(--muted-foreground); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .tabs button { height: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--tab-fg); font: 500 14px/20px var(--font-sans); white-space: nowrap; cursor: pointer; }
 .tabs button[aria-selected="true"], .tabs button[aria-pressed="true"] { background: var(--tab-active-bg); border-color: var(--tab-active-border); color: var(--foreground); box-shadow: var(--shadow-sm); }
-.tabs .n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 9999px; background: color-mix(in oklch, var(--muted-foreground) 30%, transparent); color: var(--secondary-foreground); font-size: 12px; font-weight: 500; }
+.tabs .n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 9999px; background: color-mix(in oklch, var(--muted-foreground) 30%, transparent); color: var(--secondary-foreground); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .toggles { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-md); box-shadow: var(--shadow-xs); }
 .toggles button { height: 32px; padding: 0 12px; border: 1px solid var(--input); background: var(--field-bg); color: var(--foreground); font: 500 14px/20px var(--font-sans); white-space: nowrap; cursor: pointer; }
 .toggles button + button { margin-left: -1px; }
@@ -257,6 +256,7 @@ label.lbl { display: grid; gap: 8px; font-size: 14px; font-weight: 500; line-hei
 /* Score: figure, then the bar split in fit, intent and warm path */
 .score { display: flex; align-items: center; gap: 8px; }
 .score b { font-family: var(--font-mono); font-weight: 500; }
+td .score b { width: 2ch; }
 .bar { display: flex; width: 88px; height: 6px; border-radius: 9999px; overflow: hidden; background: var(--muted); }
 .bar i { display: block; height: 100%; }
 .bar .fit { background: var(--chart-3); } .bar .int { background: var(--chart-2); } .bar .warm { background: var(--chart-1); }
@@ -320,8 +320,8 @@ th[aria-sort="ascending"] .sort svg, th[aria-sort="descending"] .sort svg { opac
 .runchips .badge.zero { opacity: .6; }
 .runchips .badge .mono { color: var(--foreground); }
 .facets { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
-.demand { flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.demand > div:first-child { flex: 1 1 360px; display: grid; gap: 4px; }
+.demand-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.demand-head > div:first-child { flex: 1 1 360px; display: grid; gap: 4px; }
 
 /* Parcours: five columns, one card per account or person contacted, each saying whose turn it is */
 #view-parcours { gap: 16px; }
@@ -727,8 +727,27 @@ const DEMO = {
   ],
   lastRun: { ranAt: "2026-10-10T00:14:00Z", running: false, bySource: { "offres d'emploi": 1, "BODACC": 1, "marché public": 1, "Codeur": 2, "presse": 1, "classement App Store": 0, "marché européen": 0, "marché attribué": 0, "GitHub": 0 }, notes: ["pages carrières : 4 lues, 1 avec une offre mobile"] },
   demands: [
-    { key: "codeur:900001", source: "Codeur", title: "Application mobile de réservation pour un réseau de salles de sport", url: "https://www.codeur.com/projects", budget: "1 000 € à 10 000 €", categories: ["Application mobile", "iOS", "Android"], publishedAt: "2026-10-10T08:00:00Z" },
-    { key: "codeur:900002", source: "Codeur", title: "Refonte d'une application Android de suivi de tournées", url: "https://www.codeur.com/projects", budget: "10 000 € et plus", categories: ["Application mobile", "Android", "API"], publishedAt: "2026-10-09T08:00:00Z" }
+    { demand: { key: "codeur:900001", source: "Codeur", title: "Application mobile de réservation pour un réseau de salles de sport", url: "https://www.codeur.com/projects", budget: "1 000 € à 10 000 €", categories: ["Application mobile", "iOS", "Android"], publishedAt: "2026-10-10T08:00:00Z" },
+      state: "READY", running: false, canReadPage: false, referenceClient: null, error: null, closedAs: null,
+      reply: { demandKey: "codeur:900001", basis: "PAGE", createdAt: "2026-10-10T09:00:00Z", referenceKey: null, guardReport: [],
+        research: [
+          { kind: "APP", summary: "« Resa Sport » (Resa SAS) : 4,6/5 sur 12345 avis", url: "https://apps.apple.com/fr/" },
+          { kind: "APP", summary: "« Planning Salle » (Studio Nord) : pas encore noté", url: "https://apps.apple.com/fr/" },
+          { kind: "CITED_PAGE", summary: "Nos salles en Bretagne", url: "https://example.com/" },
+          { kind: "WEB", summary: "resamania.com", url: "https://example.com/" }
+        ],
+        cautions: ["La demande dit chercher un freelance, Doppio est un studio"],
+        understanding: "Un réseau de douze salles de sport veut que ses adhérents réservent et annulent un cours depuis leur téléphone. Le planning existe déjà dans son logiciel de gestion.",
+        angle: "Commencer par la réservation et l'annulation branchées sur le planning existant, utilisables sans réseau dans les vestiaires.",
+        body: "Bonjour,\n\nVous gérez douze salles et vos adhérents doivent pouvoir réserver un cours, recevoir un rappel et annuler depuis leur téléphone, à partir du planning que vous avez déjà.\n\nNous proposons de livrer d'abord la réservation et l'annulation, branchées sur ce planning et utilisables sans réseau : c'est dans les vestiaires, là où le signal est faible, que l'app sera ouverte. Le reste vient ensuite, une fois ce parcours éprouvé par vos adhérents.\n\nDoppio Lab est un studio mobile parisien de trois ingénieurs seniors. Nous livrons vite, parce que la logique métier est écrite une fois pour iOS et Android. Le prix est juste : un périmètre écrit et un forfait avant de commencer, et le code vous appartient. Nos apps sont pensées pour le mobile, en natif, avec un budget de performance. Le développement assisté par IA est notre spécialité : il nous fait gagner du temps, et chaque ligne passe par la revue de code et par les tests.\n\nVotre logiciel de gestion expose-t-il déjà le planning par une API ?\n\nRenaud, cofondateur de Doppio Lab" } },
+    { demand: { key: "codeur:900002", source: "Codeur", title: "Refonte d'une application Android de suivi de tournées", url: "https://www.codeur.com/projects", budget: "10 000 € et plus", categories: ["Application mobile", "Android", "API"], publishedAt: "2026-10-09T08:00:00Z" },
+      state: "NEEDS_TEXT", running: false, canReadPage: false, reply: null, referenceClient: null, error: null, closedAs: null },
+    { demand: { key: "codeur:900003", source: "Codeur", title: "Application de prise de rendez-vous pour un cabinet vétérinaire", url: "https://www.codeur.com/projects", budget: "1 000 € à 10 000 €", categories: ["Application mobile", "iOS"], publishedAt: "2026-10-08T08:00:00Z" },
+      state: "NEEDS_TEXT", running: true, canReadPage: false, reply: null, referenceClient: null, error: null, closedAs: null },
+    { demand: { key: "codeur:900004", source: "Codeur", title: "Application de suivi de chantier pour une entreprise de couverture", url: "https://www.codeur.com/projects", budget: "1 000 € à 10 000 €", categories: ["Application mobile", "Android"], publishedAt: "2026-10-07T08:00:00Z" },
+      state: "FAILED", running: false, canReadPage: false, reply: null, referenceClient: null, error: "Budget de tokens du jour atteint : nouvel essai demain.", closedAs: null },
+    { demand: { key: "codeur:900005", source: "Codeur", title: "Application de livraison pour une épicerie de quartier", url: "https://www.codeur.com/projects", budget: "1 000 € à 10 000 €", categories: ["Application mobile"], publishedAt: "2026-10-02T08:00:00Z" },
+      state: "CLOSED", running: false, canReadPage: false, reply: null, referenceClient: null, error: null, closedAs: "CLOSED" }
   ],
   blacklist: [
     { id: 901, accountId: 901, name: "Crédit Horizon", reason: "Client actuel", since: "2026-10-09T09:00:00Z" },
@@ -737,16 +756,15 @@ const DEMO = {
   ],
   book: [
     { accountId: 1, name: "Vélomoov", score: 78, source: "classement App Store", offer: "DISCOVERY", why: "celui qui subit le problème technique de l'app", appStoreUrl: "https://apps.apple.com/fr/",
-      contacts: [{ contact: { fullName: "Claire Morel", role: "Head of Mobile", email: "claire.morel@velomoov.example", dataSource: "saisie manuelle" }, status: "sequence" },
-        { contact: { fullName: "Hugo Lenoir", role: "CTO", email: "hugo.lenoir@velomoov.example", dataSource: "saisie manuelle" }, status: "sequence" }],
+      contacts: [{ contact: { fullName: "Claire Morel", role: "Head of Mobile", email: "claire.morel@velomoov.example", dataSource: "saisie manuelle" }, status: "sequence" }],
       officers: [{ fullName: "Antoine Leroy", role: "Président de SAS", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
       searches: [{ role: "Head of Mobile", url: "https://www.linkedin.com/search/results/people/?keywords=Head%20of%20Mobile%20V%C3%A9lomoov" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20V%C3%A9lomoov" }] },
     { accountId: 11, name: "Banque Ardoise", score: 71, source: "offres d'emploi", offer: "REGIE", why: "celui qui porte le recrutement en retard",
-      contacts: [],
+      contacts: [{ contact: { fullName: "Hugo Perrin", role: "Engineering Manager", email: null, dataSource: "saisie manuelle" }, status: "no-email" }],
       officers: [{ fullName: "Nadia Benali", role: "Directeur général", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }, { fullName: "Paul Girard", role: "Président du conseil d'administration", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
       searches: [{ role: "Engineering Manager", url: "https://www.linkedin.com/search/results/people/?keywords=Engineering%20Manager%20Banque%20Ardoise" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20Banque%20Ardoise" }] },
     { accountId: 3, name: "Studio Polka", score: 66, source: "GitHub", offer: "TRAINING_KMP", why: "celui qui fait monter l'équipe en compétence",
-      contacts: [{ contact: { fullName: "Inès Garnier", role: "Lead Android", email: "ines@polka.example", dataSource: "import de la liste Doppio" }, status: "sequence" }],
+      contacts: [{ contact: { fullName: "Inès Caron", role: "Lead Android", email: "ines@polka.example", dataSource: "import de la liste Doppio" }, status: "email" }],
       officers: [], searches: [{ role: "Head of Mobile", url: "https://www.linkedin.com/search/results/people/?keywords=Head%20of%20Mobile%20Studio%20Polka" }, { role: "Lead Android", url: "https://www.linkedin.com/search/results/people/?keywords=Lead%20Android%20Studio%20Polka" }] },
     { accountId: 12, name: "Trackr Logistique", score: 53, source: "BODACC", offer: "FORFAIT", why: "celui qui arbitre le budget du nouveau produit",
       contacts: [], officers: [{ fullName: "Marc Aubert", role: "Président de SAS", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
@@ -928,12 +946,14 @@ async function load() {
   setBanner(null);
   render();
   watchRun();
+  watchDemands();
 }
 
 /** Reloads everything, unless something is being typed, confirmed or can still be undone. */
 function refresh() {
   if (state.demo || pending.size || document.querySelector("[data-edit]:not([hidden]), .confirm")) return;
   if ([...document.querySelectorAll("#panel input, #block-form input")].some((i) => i.value !== i.defaultValue)) return;
+  if (document.querySelector("#demands [data-paste]:not([hidden])") || [...document.querySelectorAll("#demands textarea")].some((t) => t.value)) return;
   load();
 }
 
@@ -979,7 +999,7 @@ function renderHero() {
   const head = {
     pilotage: ["", ""],
     parcours: !L ? ["Chargement…", "Récupération du parcours."] : boardHeadline(),
-    demands: [!L ? "Chargement…" : state.demands.length ? `${plural(state.demands.length, "demande", "demandes")} à répondre` : "Aucune demande", "Publiées par des entreprises. On répond sur la plateforme, pas par email."],
+    demands: [!L ? "Chargement…" : openDemands().length ? `${plural(openDemands().length, "demande", "demandes")} à répondre` : state.demands.length ? "Aucune demande à répondre" : "Aucune demande", "Publiées par des entreprises. Bloom prépare la réponse, vous la collez sur la plateforme."],
     book: [!L ? "Chargement…" : state.book.length ? `${plural(state.book.length, "entreprise", "entreprises")}, ${plural(people, "contact", "contacts")}` : "Carnet vide", "Les personnes à qui écrire, entreprise par entreprise."],
     results: [`Résultats sur ${days} jours`, `Le pipeline, ce qui convertit et la santé de la boîte d'envoi, au ${todayLong()}.`],
     method: ["Du signal au contrat signé", "Le pipeline en onze étapes. Pour chacune : ce qui se passe, qui le fait, et ce que cela donne sur Vélomoov, une app de vélo fictive."],
@@ -998,7 +1018,7 @@ function renderCounts() {
   renderHero();
   if (!state.loaded) return;
   renderFacets();
-  setCount("#c-parcours", boardCards().filter((c) => c.yours).length); setCount("#c-demands", state.demands.length);
+  setCount("#c-parcours", boardCards().filter((c) => c.yours).length); setCount("#c-demands", openDemands().length);
   $("#nav-demands").hidden = !state.demands.length;
   setCount("#c-book", state.book.length); setCount("#c-blacklist", state.blacklist.length);
 }
@@ -1254,15 +1274,166 @@ function renderRun() {
   $("#run-chips").innerHTML = chips.map(([label, n]) => `<span class="badge soft${n > 0 ? "" : " zero"}"><span class="sq"${n > 0 ? familyAttr(label) : ""}></span>${esc(label)}<span class="mono">${n}</span></span>`).join("");
 }
 
-/** Requests published on a marketplace: no named company, so no email. One action: answer on the platform. */
-function renderDemands() {
-  $("#demands").innerHTML = state.demands.map((d) => {
-    const detail = [(d.categories || []).join(", "), d.publishedAt && "publié le " + day(d.publishedAt)].filter(Boolean).join(" · ");
-    return `<article class="card demand" data-key="${esc(d.key)}">
-      <div><span style="font-weight:600">${esc(d.title)}</span><span class="muted">Budget : ${esc(d.budget || "non précisé")}${detail ? " · " + esc(detail) : ""}</span></div>
-      <div class="actions">${srcBadge(d.source)}${extLink(d.url, `Répondre sur ${esc(d.source)}`, "btn primary")}
-      <button class="btn ghost" data-act="dismiss-demand" data-key="${esc(d.key)}">Écarter</button></div></article>`;
-  }).join("");
+/* ---- Demandes: requests published on a marketplace. No named company, so no email: Bloom prepares a reply,
+   the user copies it and pastes it on the platform. */
+
+const demandOf = (key) => state.demands.find((v) => v.demand.key === key);
+/** Demands still to answer: the ones the platform closed stay listed until dismissed, but are not counted. */
+const openDemands = () => state.demands.filter((v) => v.state !== "CLOSED");
+const CLOSURES = { IN_PROGRESS: "En travail sur", CLOSED: "Fermée sur", GONE: "Retirée de" };
+const wordCount = (text) => text.trim().split(/\s+/).filter(Boolean).length;
+
+/** The field where the text of the request is pasted. Never stored: it goes to the writer and is gone. */
+const pasteField = (d) => `<div class="stack"><textarea aria-label="Texte de la demande" placeholder="Texte de la demande"></textarea>
+  <span class="meta">Collez ici le texte de la demande copié sur ${esc(d.source)}. Il sert à rédiger la réponse, Bloom ne l'enregistre pas.</span></div>`;
+
+const FINDING_KINDS = { APP: "App", CITED_PAGE: "Page citée", WEB: "Web" };
+/** What Bloom looked up before writing: existing apps, pages the request cites, web results, each with its source. */
+function findingsHtml(research) {
+  if (!research || !research.length) return "";
+  return `<details class="sources"><summary>${icon("chevron")}Ce que Bloom a trouvé avant d'écrire (${research.length})</summary>
+    <div class="facts">${research.map((f) => `<div class="fact"><code>${FINDING_KINDS[f.kind] || esc(f.kind)}</code><span>${esc(f.summary)}${safeUrl(f.url) ? " · " + extLink(f.url, "source") : ""}</span></div>`).join("")}</div></details>`;
+}
+
+/** A demand with the reply prepared for it: ready, text to paste, being written, failed, or closed on the platform. */
+function demandCard(v) {
+  const d = v.demand, r = v.reply, key = esc(d.key);
+  const detail = [(d.categories || []).join(", "), d.publishedAt && "publié le " + day(d.publishedAt)].filter(Boolean).join(" · ");
+  const closed = v.state === "CLOSED", ready = v.state === "READY" && !v.running;
+  const blocked = ready && (r.guardReport || []).some((g) => g.startsWith("[BLOCK]"));
+  const open = (label) => extLink(d.url, `${icon("external")}${label} ${esc(d.source)}`, "btn");
+  const dismiss = `<button class="btn ghost" data-act="dismiss-demand" data-key="${key}">Écarter</button>`;
+  const prepare = `<button class="btn primary" data-act="prepare-reply" data-key="${key}">Préparer la réponse</button>`;
+  const failure = (title) => `<div class="alert${ready ? " warn" : ""}" role="alert">${icon("alert")}<div><b>${title}</b><span>${esc(v.error || "Raison inconnue.")}</span></div></div>`;
+  // Hidden until « Refaire » or « Coller le texte »: the paste field with its own two actions
+  const pastePanel = `<div data-paste hidden class="stack" style="gap:16px">${pasteField(d)}<div class="actions">${prepare}<button class="btn ghost" data-act="paste-cancel" data-key="${key}">Annuler</button></div></div>`;
+  let body, actions;
+  if (closed) {
+    body = `<span class="muted">Cette demande ne reçoit plus d'offres.</span>`;
+    actions = open("Ouvrir sur") + dismiss;
+  } else if (v.running) {
+    body = `<span class="muted">Réponse en cours de rédaction…</span>`;
+    actions = open("Ouvrir sur") + dismiss;
+  } else if (ready) {
+    const copy = `<button class="btn${blocked ? "" : " primary"}" data-act="copy-reply" data-key="${key}">${icon("copy")}Copier la réponse</button>`;
+    const redo = `<button class="btn${blocked ? " primary" : ""}" data-act="redo-reply" data-key="${key}">Refaire</button>`;
+    body = `${v.error ? failure("Le dernier essai a échoué, la réponse précédente est gardée") : ""}
+      ${(r.cautions || []).length ? `<div class="alert warn">${icon("alert")}<div><b>À savoir avant de coller</b>${r.cautions.map((c) => `<span>${esc(c)}</span>`).join("")}</div></div>` : ""}
+      ${guardHtml(r.guardReport)}
+      <div class="panel"><span class="kind">Ce que veut le client</span><span>${esc(r.understanding)}</span>
+        <span class="kind">Notre angle</span><span>${esc(r.angle)}</span>${v.referenceClient ? `<span class="kind">Référence citée</span><span>${esc(v.referenceClient)}</span>` : ""}</div>
+      ${findingsHtml(r.research)}
+      <div class="body" data-reply>${esc(r.body)}</div>
+      <span class="meta">Réponse de ${plural(wordCount(r.body), "mot", "mots")}, rédigée le ${day(r.createdAt)} à partir ${r.basis === "PAGE" ? `de la page ${esc(d.source)}` : "du texte collé"}.</span>
+      ${pastePanel}`;
+    actions = (blocked ? redo + copy : copy) + extLink(d.url, `${icon("external")}Répondre sur ${esc(d.source)}`, "btn") + (blocked ? "" : redo) + dismiss;
+  } else if (v.state === "PREPARING") {
+    body = `<span class="muted">Bloom lit l'annonce et prépare la réponse à son prochain passage.</span>${pastePanel}`;
+    actions = `<button class="btn" data-act="paste-open" data-key="${key}">Coller le texte</button>` + open("Ouvrir sur") + dismiss;
+  } else {
+    // Text to paste, or a failed try: with page reading on a failure is tried again as it is, otherwise from a pasted text
+    const failed = v.state === "FAILED", retry = failed && v.canReadPage;
+    body = (failed ? failure("La réponse n'a pas pu être préparée") : "") + (retry ? "" : pasteField(d));
+    actions = (retry ? `<button class="btn primary" data-act="prepare-reply" data-key="${key}">Réessayer</button>` : prepare) + open("Ouvrir sur") + dismiss;
+  }
+  const status = closed ? `<span class="badge soft">${CLOSURES[v.closedAs] || CLOSURES.CLOSED} ${esc(d.source)}</span>` : "";
+  return `<article class="card" data-key="${key}"${v.running ? ' aria-busy="true"' : ""}>
+    <div class="demand-head"><div><span style="font-weight:600">${esc(d.title)}</span><span class="muted">Budget : ${esc(d.budget || "non précisé")}${detail ? " · " + esc(detail) : ""}</span></div>
+      <div class="actions">${status}${srcBadge(d.source)}</div></div>
+    ${body}
+    <div class="actions" data-main>${actions}</div></article>`;
+}
+
+function renderDemands() { $("#demands").innerHTML = state.demands.map(demandCard).join(""); }
+
+const demandEl = (key) => [...document.querySelectorAll("#demands article")].find((el) => el.dataset.key === key);
+/** Draws one card again, so a text being pasted in another card is left alone. */
+function redrawDemand(key) {
+  const el = demandEl(key), v = demandOf(key);
+  if (el && v) el.outerHTML = demandCard(v);
+}
+
+/** While a reply is being written, the list is read again every 5 seconds and only the cards that changed are redrawn. */
+function watchDemands() {
+  clearTimeout(watchDemands.timer);
+  if (state.demo || !state.demands.some((v) => v.running)) return;
+  watchDemands.timer = setTimeout(async () => {
+    try { mergeDemands(await api("/api/demands")); } catch (_) { /* next tick */ }
+    watchDemands();
+  }, 5000);
+}
+function mergeDemands(fresh) {
+  const byKey = new Map(fresh.map((v) => [v.demand.key, v]));
+  state.demands.forEach((old, i) => {
+    const now = byKey.get(old.demand.key);
+    if (!now || JSON.stringify(now) === JSON.stringify(old)) return;
+    // A text being pasted is never wiped by the poll: that card catches up at the next full load
+    if (!old.running && [...(demandEl(old.demand.key)?.querySelectorAll("textarea") || [])].some((t) => t.value)) return;
+    state.demands[i] = now;
+    redrawDemand(now.demand.key);
+    if (old.running && !now.running) {
+      if (now.state === "READY" && !now.error) toast("Réponse prête.");
+      else if (now.state === "CLOSED") toast("Cette demande est fermée sur la plateforme.");
+      else toast("La réponse n'a pas pu être préparée.", { error: true });
+    }
+  });
+  renderCounts();
+}
+
+/** Asks for the reply of a demand, from the text pasted in its card when there is a field for it. */
+async function prepareReply(btn) {
+  const key = btn.dataset.key, card = btn.closest(".card");
+  const area = [...card.querySelectorAll("textarea")].find((t) => !t.closest("[hidden]"));
+  const text = area ? area.value.trim() : "";
+  if (area && !text) { area.focus(); toast("Collez d'abord le texte de la demande.", { error: true }); return; }
+  await busy(btn, async () => {
+    try {
+      if (!state.demo) await api("/api/demands/reply", { method: "POST", body: JSON.stringify(text ? { key, text } : { key }) });
+    } catch (err) {
+      if (err.status === 401) setBanner("expired");
+      toast(errorText(err), { error: true });
+      // 409: already being written, or closed meanwhile: the list says which
+      if (err.status === 409) api("/api/demands").then(mergeDemands).then(watchDemands).catch(() => {});
+      return;
+    }
+    // The list may have been read again while the request was in flight: mark the demand as it is now
+    const now = demandOf(key);
+    if (!now) return;
+    now.running = true;
+    redrawDemand(key);
+    demandEl(key)?.querySelector(".actions .btn")?.focus();
+    toast("Rédaction lancée.");
+    if (state.demo) demoReply(key); else watchDemands();
+  });
+}
+
+/** Example data only: the reply of the first example card arrives after a moment. */
+function demoReply(key) {
+  setTimeout(() => {
+    const v = demandOf(key);
+    if (!v) return;
+    const sample = DEMO.demands[0].reply;
+    Object.assign(v, { running: false, state: "READY", error: null, reply: { ...structuredClone(sample), demandKey: key, cautions: [], createdAt: new Date().toISOString() } });
+    redrawDemand(key); renderCounts(); toast("Réponse prête.");
+  }, 1500);
+}
+
+async function copyReply(btn) {
+  const v = demandOf(btn.dataset.key);
+  await copyText(v.reply.body, btn.closest(".card").querySelector("[data-reply]"), "Réponse copiée.");
+}
+
+/** « Refaire »: with page reading on, the page is read again; otherwise the card asks for the text first. */
+function redoReply(btn) {
+  const v = demandOf(btn.dataset.key), card = btn.closest(".card");
+  if (v.canReadPage) return prepareReply(btn);
+  togglePaste(card, true);
+}
+function togglePaste(card, open) {
+  card.querySelector("[data-paste]").hidden = !open;
+  card.querySelector("[data-main]").hidden = open;
+  if (open) card.querySelector("[data-paste] textarea").focus();
+  else { card.querySelector("[data-paste] textarea").value = ""; card.querySelector("[data-main] .btn").focus(); }
 }
 
 /* ---- Filters of the board: three selects, one choice each, applied to the cards of Parcours. */
@@ -1965,16 +2136,25 @@ async function runDiscovery() {
   toast("Recherche lancée, résultats dans 15 à 30 minutes.");
 }
 
+/** Copies a text; when the clipboard refuses, the text is selected in the page so it can be copied by hand. */
+async function copyText(text, el, done) {
+  try { await navigator.clipboard.writeText(text); toast(done); }
+  catch (_) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Texte sélectionné, copiez-le."); }
+}
 async function copyNote(id, btn) {
   const t = state.tasks.find((x) => x.draft.id === id);
-  try { await navigator.clipboard.writeText(noCites(t.draft.body)); toast("Note copiée."); }
-  catch (_) { const b = btn.closest(".card").querySelector(".note-body"); const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Texte sélectionné, copiez-le."); }
+  await copyText(noCites(t.draft.body), btn.closest(".card").querySelector(".note-body"), "Note copiée.");
 }
 
 async function run(btn) {
   const id = Number(btn.dataset.id), act = btn.dataset.act;
   if (act === "edit") return toggleEdit(id);
   if (act === "copy") return copyNote(id, btn);
+  if (act === "copy-reply") return copyReply(btn);
+  if (act === "prepare-reply") return prepareReply(btn);
+  if (act === "redo-reply") return redoReply(btn);
+  if (act === "paste-open") return togglePaste(btn.closest(".card"), true);
+  if (act === "paste-cancel") return togglePaste(btn.closest(".card"), false);
   if (act === "exclude") return askExclude(btn);
   if (act === "exclude-no") return cancelExclude(btn);
   if (act === "reject") return removeLater($("#d-" + id), { list: "drafts", match: (d) => d.draft.id === id, message: "Brouillon rejeté.", reopen: "d" + id,
@@ -1989,7 +2169,7 @@ async function run(btn) {
   }
   if (act === "dismiss-demand") {
     const key = btn.dataset.key;
-    return removeLater(btn.closest(".card"), { list: "demands", match: (d) => d.key === key, message: "Demande écartée.",
+    return removeLater(btn.closest(".card"), { list: "demands", match: (v) => v.demand.key === key, message: "Demande écartée.",
       send: (keepalive) => api("/api/demands/dismiss", { method: "POST", keepalive, body: JSON.stringify({ key }) }) });
   }
   await busy(btn, async () => {

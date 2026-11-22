@@ -6,6 +6,7 @@ import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.Sector
+import lab.doppio.bloom.core.references.Reference
 import lab.doppio.bloom.core.references.ReferenceLibrary
 
 /**
@@ -41,7 +42,7 @@ object MessageGuard {
     /** Marqueur de citation que l'agent place dans le texte, retiré avant envoi. */
     val citationRegex = Regex("""\[F:([A-Za-z0-9_-]+)]""")
 
-    private val bannedFr = listOf(
+    internal val bannedFr = listOf(
         "accompagn", "digitalisation", "synergie", "partenaire de votre transformation", "leader",
         "incontournable", "expert reconnu", "n'hésitez pas", "je me permets", "solution innovante",
         "booster", "révolution", "à la pointe", "clé en main", "valeur ajoutée", "j'espère que vous allez bien",
@@ -50,26 +51,26 @@ object MessageGuard {
         "leverage", "synergy", "cutting-edge", "game-changer", "game changer", "hope this email finds you",
         "quick question", "touch base", "world-class", "best-in-class", "revolutionize", "just following up",
     )
-    private val emojiRegex = Regex("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{1F000}-\\x{1F2FF}]")
-    private val urlRegex = Regex("""https?://\S+|www\.\S+""")
-    private val numberRegex = Regex("""\d+(?:[  .,]\d+)*""")
+    internal val emojiRegex = Regex("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{1F000}-\\x{1F2FF}]")
+    internal val urlRegex = Regex("""https?://\S+|www\.\S+""")
+    internal val numberRegex = Regex("""\d+(?:[  .,]\d+)*""")
 
-    private val ambiguousNames = setOf("routine", "proton")
+    internal val ambiguousNames = setOf("routine", "proton")
 
-    private val digitRun = Regex("""\d+""")
+    internal val digitRun = Regex("""\d+""")
 
     /**
      * Numbers written as a single word, checked like digits. Left out on purpose: the words for the always
      * allowed numbers, "neuf" and "cent" (too often not a count), and compounds such as "quatre-vingt-dix".
      */
-    private val numberWords = mapOf(
+    internal val numberWords = mapOf(
         "quatre" to "4", "cinq" to "5", "six" to "6", "sept" to "7", "huit" to "8", "dix" to "10", "onze" to "11",
         "douze" to "12", "treize" to "13", "quatorze" to "14", "seize" to "16", "quarante" to "40",
         "cinquante" to "50", "soixante" to "60",
         "four" to "4", "five" to "5", "seven" to "7", "eight" to "8", "nine" to "9", "ten" to "10",
         "eleven" to "11", "twelve" to "12",
     )
-    private val numberWordRegex = Regex("""(?<![\p{L}-])(?:${numberWords.keys.joinToString("|")})(?![\p{L}-])""")
+    internal val numberWordRegex = Regex("""(?<![\p{L}-])(?:${numberWords.keys.joinToString("|")})(?![\p{L}-])""")
 
     fun stripCitations(text: String): String =
         citationRegex.replace(text, "").replace(Regex(" {2,}"), " ").replace(Regex(" +([.,;:!?])"), "$1").trim()
@@ -127,14 +128,9 @@ object MessageGuard {
             reference?.let { append(it.proof) }
             append(' ').append(input.offer.label)
         }
-        // Whole numbers only: "40" is not sourced by a fact that says "1405". A number is known as written
-        // ("5.2" as 52), as each of its digit runs (5 and 2), and without leading zeros (05 as 5).
-        val knownNumbers = (digitRun.findAll(provenanceText.normalizeNumbers()) + digitRun.findAll(provenanceText))
-            .flatMap { sequenceOf(it.value, it.value.trimStart('0')) }.toSet()
-        val written = numberRegex.findAll(plain).map { it.value.normalizeNumber() } +
-            numberWordRegex.findAll(plain.lowercase()).map { numberWords.getValue(it.value) }
-        written.distinct()
-            .filter { it !in GuardLimits.ALWAYS_ALLOWED_NUMBERS && it !in knownNumbers }
+        val known = knownNumbers(provenanceText)
+        writtenNumbers(plain)
+            .filter { it !in GuardLimits.ALWAYS_ALLOWED_NUMBERS && it !in known }
             .forEach { v += Violation("chiffre-non-sourcé", Severity.BLOCK, GuardMessages.unsourcedNumber(it)) }
 
         // 5. Références clients : seulement celles qui ont une raison d'être citées
@@ -144,14 +140,11 @@ object MessageGuard {
         if (reference != null && !ReferenceLibrary.isAllowed(reference.key, input.sector, input.offer)) {
             v += Violation("référence", Severity.BLOCK, GuardMessages.irrelevantReference(reference.client))
         }
-        ReferenceLibrary.all
-            .filter { it.key != input.referenceKey }
-            .filter { ref -> ref.client.substringBefore(" (").lowercase().let { name -> Regex("\\b${Regex.escape(name)}\\b").containsMatchIn(lower) } }
-            .forEach {
-                // "Routine" est aussi un mot courant : on alerte sans bloquer.
-                val severity = if (it.key in ambiguousNames) Severity.WARN else Severity.BLOCK
-                v += Violation("référence", severity, GuardMessages.undeclaredReference(it.client))
-            }
+        undeclaredClients(lower, input.referenceKey).forEach {
+            // "Routine" est aussi un mot courant : on alerte sans bloquer.
+            val severity = if (it.key in ambiguousNames) Severity.WARN else Severity.BLOCK
+            v += Violation("référence", severity, GuardMessages.undeclaredReference(it.client))
+        }
         if (reference != null && !reference.detailsPublic && reference.proof.lowercase() in lower) {
             v += Violation("référence", Severity.WARN, GuardMessages.uncitableReferenceDetail(reference.client))
         }
@@ -176,6 +169,25 @@ object MessageGuard {
 
     fun isPublishable(violations: List<Violation>): Boolean = violations.none { it.severity == Severity.BLOCK }
 
-    private fun String.normalizeNumber(): String = replace(Regex("[  .,]"), "")
+    /**
+     * Numbers a text vouches for. Whole numbers only: "40" is not sourced by a text that says "1405". A number is
+     * known as written ("5.2" as 52), as each of its digit runs (5 and 2), and without leading zeros (05 as 5).
+     */
+    internal fun knownNumbers(provenance: String): Set<String> =
+        (digitRun.findAll(provenance.normalizeNumbers()) + digitRun.findAll(provenance))
+            .flatMap { sequenceOf(it.value, it.value.trimStart('0')) }.toSet()
+
+    /** Numbers a message states, in digits or as a single word, each once. */
+    internal fun writtenNumbers(plain: String): List<String> =
+        (numberRegex.findAll(plain).map { it.value.normalizeNumber() } +
+            numberWordRegex.findAll(plain.lowercase()).map { numberWords.getValue(it.value) }).distinct().toList()
+
+    /** Clients of the library named in [lower] (lowercase text) other than the declared reference. */
+    internal fun undeclaredClients(lower: String, declaredKey: String?): List<Reference> =
+        ReferenceLibrary.all
+            .filter { it.key != declaredKey }
+            .filter { ref -> ref.client.substringBefore(" (").lowercase().let { name -> Regex("\\b${Regex.escape(name)}\\b").containsMatchIn(lower) } }
+
+    internal fun String.normalizeNumber(): String = replace(Regex("[  .,]"), "")
     private fun String.normalizeNumbers(): String = numberRegex.replace(this) { it.value.normalizeNumber() }
 }

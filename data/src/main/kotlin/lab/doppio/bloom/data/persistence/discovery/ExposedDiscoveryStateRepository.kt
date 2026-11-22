@@ -10,7 +10,6 @@ import lab.doppio.bloom.core.model.Demand
 import lab.doppio.bloom.core.model.Retention
 import lab.doppio.bloom.core.port.DiscoveryStateRepository
 import lab.doppio.bloom.data.persistence.dbQuery
-import lab.doppio.bloom.data.persistence.decodeList
 import lab.doppio.bloom.data.persistence.encode
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
@@ -43,10 +42,7 @@ class ExposedDiscoveryStateRepository(private val clock: Clock = Clock.systemDef
     }
 
     override suspend fun openDemands(limit: Int): List<Demand> = dbQuery {
-        DemandsTable.selectAll().where { DemandsTable.dismissedAt.isNull() }.orderBy(DemandsTable.publishedAt, SortOrder.DESC_NULLS_LAST).limit(limit).map {
-            Demand(it[DemandsTable.key], it[DemandsTable.origin], it[DemandsTable.title], it[DemandsTable.url], it[DemandsTable.budget],
-                it[DemandsTable.categories].decodeList(), it[DemandsTable.publishedAt]?.toString())
-        }
+        DemandsTable.selectAll().where { DemandsTable.dismissedAt.isNull() }.orderBy(DemandsTable.publishedAt, SortOrder.DESC_NULLS_LAST).limit(limit).map { it.toDemand() }
     }
 
     override suspend fun dismissDemand(key: String): Boolean = dbQuery {

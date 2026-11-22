@@ -34,3 +34,12 @@ Classification.intent: Intention : INTERESTED, MEETING_REQUEST, NOT_NOW, WRONG_P
 Classification.referral: Personne recommandée (nom et rôle) si REFERRAL ou WRONG_PERSON, sinon chaîne vide
 Classification.suggestedReply: Proposition de réponse courte si une réponse humaine est attendue, sinon chaîne vide
 Classification.summary: Résumé factuel en une phrase
+ReplyOutput: Réponse préparée pour une demande publiée sur une place de marché
+ReplyOutput.angle: L'idée différenciante proposée pour ce projet, en une phrase
+ReplyOutput.body: Texte de la réponse à coller, 220 mots maximum, sans lien ni coordonnées
+ReplyOutput.caution: Consignes ou contraintes explicites trouvées dans la demande, en une ligne, ou chaîne vide
+ReplyOutput.referenceKey: Clé de la référence client citée, ou chaîne vide si aucune
+ReplyOutput.understanding: Qui est le client et ce qu'il veut, en une ou deux phrases
+PlanOutput: Recherches à lancer avant de répondre à une demande
+PlanOutput.appStoreQueries: 2 recherches App Store au plus, 2 à 4 mots chacune, pour trouver les applications qui répondent déjà au même besoin
+PlanOutput.webQueries: 2 recherches web au plus, 3 à 8 mots chacune, sur un logiciel, un service ou une contrainte du métier que la demande cite. Liste vide si rien ne s'y prête

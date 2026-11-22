@@ -12,8 +12,8 @@ Dependencies point inward: `app` -> `data`, `agents` -> `core`. `core` is plain 
 | Something the core needs from outside (store, source, mail, LLM role) | an interface in `core/.../port/`, plus its fake in `core/src/testFixtures/.../usecase/Fakes.kt` |
 | Its PostgreSQL or HTTP implementation | `data/.../persistence/<aggregate>/` (Exposed, new Flyway migration `V<n>__*.sql`, never edit an applied one) or `data/.../sources/{facts,discovery}/` |
 | An LLM agent, prompt or structured output | `agents/` (depends on core only, the `PromptExecutor` is injected) |
-| An HTTP route | `app/.../web/Routes.kt` or `DiscoveryRoutes.kt`, thin: parse, call one use case, map to a DTO in `Dtos.kt` |
-| Binding of a new component | the right module in `app/.../di/Modules.kt`; `ModulesTest` fails if a dependency is missing |
+| An HTTP route | `app/.../web/ApiRoutes.kt` or `DiscoveryRoutes.kt`, thin: parse, call one use case, map to a DTO in `Dtos.kt` |
+| Binding of a new component | the right module in `app/.../di/` (one file per layer, listed in `BloomModules.kt`); `ModulesTest` fails if a dependency is missing |
 
 Never put logic in a route or an adapter that a use case could hold: that is what makes it untestable without a database.
 
@@ -40,20 +40,23 @@ The dashboard sits behind basic auth. To see it without the password: `scripts/u
 
 ## UI and UX: the Claude Design project is the source of truth
 
-The interface is designed in the Claude artifact **Bloom** (the former Claude Design project
-`4aa99dff-b97a-4abb-a24f-a32b2d73243e`, moved to claude.ai and now read-only at its old address):
-https://claude.ai/code/artifact/0065aaf9-d151-4f9c-841a-c3297b9f404c
+The interface is designed in the Claude Design canvas **Bloom**:
+https://claude.ai/artifact/HdwUT7G9kj5cc8HoLgKDR8
+
+It replaces the migrated artifact `0065aaf9-d151-4f9c-841a-c3297b9f404c` and the Claude Design project
+`4aa99dff-b97a-4abb-a24f-a32b2d73243e`, both kept as archives only.
 
 The code follows the design, never the other way round.
 
 | Design file | Implemented by |
 | --- | --- |
-| `Bloom.dc.html` (version 4, on Thermos) | `app/src/main/resources/static/index.html` (the design's inline styles become CSS classes, value for value) |
-| `thermos/tokens/` | the token block at the top of the `<style>` block of `index.html` (light on `:root`, dark on `.dark`) |
+| `project/Main.dc.html` (formerly `Bloom.dc.html`, version 4 on Thermos, with the Parcours board of version 5) | `app/src/main/resources/static/index.html` (the design's inline styles become CSS classes, value for value) |
+| the other artboards of `project/canvas.json` (`Parcours-*`, `Demandes`, `Pilotage*`, `Carnet`, `Resultats`, `Methode`, `Liste-noire`, `Etat-*`) | views and states of `Main.dc.html`, each one a `<dc-import name="Main" view="...">` |
+| `project/thermos/tokens/` (and `project/ds/thermos/tokens.json`) | the token block at the top of the `<style>` block of `index.html` (light on `:root`, dark on `.dark`) |
 
 Rules for any change that touches layout, components, interface copy or visual tokens:
 
-1. Read the design first (Artifact tool, `action: "read"` on the URL above with `path: "project/README.md"`, then `project/Bloom.dc.html`). Design changes are published to the same URL.
+1. Read the design first (Artifact tool, `action: "read"` on the URL above with `path: "project/README.md"`, then `project/Main.dc.html`). Design changes are published to the same URL.
 2. If the design already covers the change, port it to the code as it is. Do not reinterpret it.
 3. If it does not, update the design project first, then the code, in the same piece of work. Never ship a UI change that exists only in the repo.
 4. Tokens come from the Thermos design system (copied into `thermos/` of the Bloom design project). Do not add a color, font or radius in Bloom.

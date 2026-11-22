@@ -4,6 +4,7 @@ import ai.koog.agents.features.eventHandler.feature.EventHandler
 import ai.koog.prompt.llm.LLModel
 import ai.koog.prompt.structure.StructuredResponse
 import lab.doppio.bloom.core.model.BloomTime
+import lab.doppio.bloom.core.port.AgentBudgetExceeded
 import lab.doppio.bloom.core.port.AgentRunRepository
 
 /**
@@ -78,4 +79,4 @@ class RunTracker(
     }
 }
 
-class TokenBudgetExceeded(message: String) : IllegalStateException(message)
+class TokenBudgetExceeded(message: String) : AgentBudgetExceeded(message)

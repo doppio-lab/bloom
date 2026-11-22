@@ -27,4 +27,16 @@ internal object UseCaseMessages {
     const val SUPPRESSED_BOUNCE = "rebond"
     const val SUPPRESSED_UNSUBSCRIBE_LINK = "lien de désinscription"
     fun suppressedByReply(summary: String) = "réponse : $summary"
+
+    // --- PrepareDemandReply -------------------------------------------------------------------------
+    const val DEMAND_TEXT_REQUIRED = "Collez le texte de la demande pour préparer la réponse"
+    const val DEMAND_TEXT_TOO_SHORT = "Le texte collé est trop court pour préparer une réponse"
+
+    /** Added to the cautions of a reply that names an app the research found: what is said of a third party is checked by a person. */
+    fun namedApp(name: String) = "La réponse cite l'application « $name » : vérifier ce qui en est dit"
+
+    // --- ResearchDemand: what a finding says, shown to the writer and on the card -------------------
+    fun appFinding(name: String, seller: String?, rating: Double?, ratingCount: Long?): String =
+        "« $name »" + (seller?.let { " ($it)" } ?: "") +
+            if (rating != null && ratingCount != null && ratingCount > 0) " : ${"%.1f".format(java.util.Locale.FRANCE, rating)}/5 sur $ratingCount avis" else " : pas encore noté"
 }

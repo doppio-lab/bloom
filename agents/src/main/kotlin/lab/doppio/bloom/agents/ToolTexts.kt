@@ -1,6 +1,7 @@
 package lab.doppio.bloom.agents
 
 import lab.doppio.bloom.core.guard.GuardLimits
+import lab.doppio.bloom.core.model.DemandReplyLimits
 import lab.doppio.bloom.core.model.Limits
 
 // Annotation arguments need compile-time constants: every text read from an @LLMDescription is a const val here,
@@ -69,6 +70,21 @@ internal object OutputTexts {
     const val DRAFT_CITED_FACTS = "Identifiants des faits cités"
     const val DRAFT_REFERENCE = "Clé de la référence client utilisée, ou chaîne vide si aucune"
     const val DRAFT_RATIONALE = "Pourquoi cet angle, en une phrase, pour la personne qui valide"
+
+    // --- Reply to a marketplace demand ------------------------------------------------------------------
+    const val DEMAND_REPLY = "Réponse préparée pour une demande publiée sur une place de marché"
+    const val DEMAND_UNDERSTANDING = "Qui est le client et ce qu'il veut, en une ou deux phrases"
+    const val DEMAND_ANGLE = "L'idée différenciante proposée pour ce projet, en une phrase"
+    const val DEMAND_BODY = "Texte de la réponse à coller, ${DemandReplyLimits.REPLY_MAX_WORDS} mots maximum, sans lien ni coordonnées"
+    const val DEMAND_CAUTION = "Consignes ou contraintes explicites trouvées dans la demande, en une ligne, ou chaîne vide"
+    const val DEMAND_REFERENCE = "Clé de la référence client citée, ou chaîne vide si aucune"
+
+    // --- Searches to run before replying to a marketplace demand ---------------------------------------
+    const val RESEARCH_PLAN = "Recherches à lancer avant de répondre à une demande"
+    const val RESEARCH_APP_QUERIES =
+        "${DemandReplyLimits.MAX_APP_QUERIES} recherches App Store au plus, 2 à 4 mots chacune, pour trouver les applications qui répondent déjà au même besoin"
+    const val RESEARCH_WEB_QUERIES =
+        "${DemandReplyLimits.MAX_WEB_QUERIES} recherches web au plus, 3 à 8 mots chacune, sur un logiciel, un service ou une contrainte du métier que la demande cite. Liste vide si rien ne s'y prête"
 
     // --- Dossier written by the research synthesis -----------------------------------------------------
     const val DOSSIER = "Dossier de prospection d'un compte"

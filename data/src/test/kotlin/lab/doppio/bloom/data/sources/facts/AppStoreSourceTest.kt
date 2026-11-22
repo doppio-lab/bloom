@@ -142,4 +142,30 @@ class AppStoreSourceTest {
         assertEquals(listOf(5L), apps.map { it.appId })
         assertEquals(emptyList(), source(MockHttp { failure(HttpStatusCode.BadGateway) }).searchByCompany("Alpha"))
     }
+
+    @Test
+    fun `la recherche d'apps par mots donne le nom, l'éditeur, la note et la fiche de chaque app`() = runTest {
+        val http = MockHttp {
+            json(
+                """{"results":[
+                {"trackId":5,"trackName":"Resa Sport","sellerName":"Resa SAS","averageUserRating":4.61234,"userRatingCount":12345,
+                 "trackViewUrl":"https://apps.apple.com/fr/app/resa-sport/id5?uo=4","description":"Réservez vos cours."},
+                {"trackId":6,"trackName":"Sans note","artistName":"Studio X","trackViewUrl":"https://apps.apple.com/fr/app/sans-note/id6"},
+                {"trackId":7,"trackName":" ","trackViewUrl":"https://apps.apple.com/fr/app/x/id7"},
+                {"trackId":8,"trackName":"Sans fiche"}]}""",
+            )
+        }
+        val apps = source(http).search("réservation cours sport", limit = 3)
+        val request = http.requests.single()
+        assertEquals("https://itunes.apple.com/search", request.url.toString().substringBefore('?'))
+        assertEquals(listOf("réservation cours sport", "software", "fr", "3"), listOf("term", "entity", "country", "limit").map { request.param(it) })
+        assertEquals(
+            listOf(
+                lab.doppio.bloom.core.port.AppFound("Resa Sport", "Resa SAS", 4.61234, 12345, "https://apps.apple.com/fr/app/resa-sport/id5", "Réservez vos cours."),
+                lab.doppio.bloom.core.port.AppFound("Sans note", "Studio X", null, null, "https://apps.apple.com/fr/app/sans-note/id6", ""),
+            ),
+            apps,
+        )
+        assertEquals("App Store HTTP 502", kotlin.test.assertFailsWith<IllegalStateException> { source(MockHttp { failure(HttpStatusCode.BadGateway) }).search("x", 3) }.message)
+    }
 }

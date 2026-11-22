@@ -17,6 +17,7 @@ class DescriptionTextsTest {
         val classes: List<KClass<*>> = listOf(
             SiteResearchTools::class, MetricsTools::class, WriterAgent.DraftOutput::class,
             ResearchAgent.DossierOutput::class, ResearchAgent.Hypothesis::class, ReplyClassifierAgent.Classification::class,
+            DemandReplyAgent.ReplyOutput::class, DemandResearchAgent.PlanOutput::class,
         )
         for (c in classes) {
             val name = c.simpleName

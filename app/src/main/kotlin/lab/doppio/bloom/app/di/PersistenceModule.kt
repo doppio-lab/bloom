@@ -4,6 +4,7 @@ import lab.doppio.bloom.core.port.AccountRepository
 import lab.doppio.bloom.core.port.AgentRunRepository
 import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.DealRepository
+import lab.doppio.bloom.core.port.DemandReplyRepository
 import lab.doppio.bloom.core.port.DiscoveryStateRepository
 import lab.doppio.bloom.core.port.DraftRepository
 import lab.doppio.bloom.core.port.EventRepository
@@ -18,6 +19,7 @@ import lab.doppio.bloom.data.persistence.account.ExposedAccountRepository
 import lab.doppio.bloom.data.persistence.agentrun.ExposedAgentRunRepository
 import lab.doppio.bloom.data.persistence.contact.ExposedContactRepository
 import lab.doppio.bloom.data.persistence.deal.ExposedDealRepository
+import lab.doppio.bloom.data.persistence.discovery.ExposedDemandReplyRepository
 import lab.doppio.bloom.data.persistence.discovery.ExposedDiscoveryStateRepository
 import lab.doppio.bloom.data.persistence.draft.ExposedDraftRepository
 import lab.doppio.bloom.data.persistence.event.ExposedEventRepository
@@ -46,5 +48,6 @@ val persistenceModule: Module = module {
     singleOf(::ExposedEventRepository) { bind<EventRepository>() }
     singleOf(::ExposedAgentRunRepository) { bind<AgentRunRepository>() }
     singleOf(::ExposedDiscoveryStateRepository) { bind<DiscoveryStateRepository>() }
+    singleOf(::ExposedDemandReplyRepository) { bind<DemandReplyRepository>() }
     singleOf(::PostgresInstanceLock) { bind<InstanceLock>() }
 }
