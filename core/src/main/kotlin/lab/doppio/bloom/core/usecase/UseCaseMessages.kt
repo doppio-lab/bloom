@@ -19,6 +19,8 @@ internal object UseCaseMessages {
     /** Role stored when the imported contact has none. */
     const val UNKNOWN_ROLE = "inconnu"
     fun importMissingName(line: Int) = "ligne $line : nom manquant"
+    fun importMissingNameColumn(found: List<String>) =
+        "colonne « name » introuvable (« nom » ou « entreprise » conviennent aussi), colonnes lues : ${found.joinToString(", ").ifBlank { "aucune" }}"
     fun importContactOptedOut(line: Int, email: String) = "ligne $line : $email s'est opposé à la prospection, contact ignoré"
     fun importRowFailed(line: Int, message: String?) = "ligne $line : $message"
 
