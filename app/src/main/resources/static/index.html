@@ -825,7 +825,7 @@ const UNDO_MS = 5000;
 // The sending window is set in Paris time, whatever the browser's time zone
 const PARIS = "Europe/Paris";
 
-let state = { loaded: false, demo: false, view: "parcours", facets: { ...NO_FACETS }, tier: "all", range: "90", hover: null, sel: new Set(), sort: { key: "score", dir: "descending" }, q: { accounts: "", book: "", blacklist: "", board: "" }, overview: null, drafts: [], tasks: [], replies: [], toComplete: [], demands: [], book: [], blacklist: [], lastRun: null, board: { cards: [] }, open: null, openAt: -1, mine: false, col: null, gone: new Set() };
+let state = { loaded: false, demo: false, view: "parcours", facets: { ...NO_FACETS }, tier: "all", range: "90", hover: null, sel: new Set(), sort: { key: "score", dir: "descending" }, q: { accounts: "", book: "", blacklist: "", board: "", demands: "" }, overview: null, drafts: [], tasks: [], replies: [], toComplete: [], demands: [], book: [], blacklist: [], lastRun: null, board: { cards: [] }, open: null, openAt: -1, mine: false, col: null, gone: new Set() };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + " %";
@@ -1019,6 +1019,9 @@ function renderCounts() {
   if (!state.loaded) return;
   renderFacets();
   setCount("#c-parcours", boardCards().filter((c) => c.yours).length); setCount("#c-demands", openDemands().length);
+  // The tab says how many actions wait, so a page left open in the background is worth a glance (every filter set aside)
+  const waiting = state.board.cards.filter((c) => itemOf(c) && c.yours).length;
+  document.title = waiting ? `(${waiting}) Doppio Bloom` : "Doppio Bloom";
   $("#nav-demands").hidden = !state.demands.length;
   setCount("#c-book", state.book.length); setCount("#c-blacklist", state.blacklist.length);
 }
@@ -1344,13 +1347,26 @@ function demandCard(v) {
     <div class="actions" data-main>${actions}</div></article>`;
 }
 
-function renderDemands() { $("#demands").innerHTML = state.demands.map(demandCard).join(""); }
+function renderDemands() {
+  $("#demands").innerHTML = state.demands.map(demandCard).join("") + `<div class="empty" id="demands-none" hidden>${NO_MATCH}</div>`;
+  filterDemands();
+}
+/** The header search looks at the title and the categories of a request. It hides cards instead of drawing them again, so a text being pasted is never lost. */
+function filterDemands() {
+  let shown = 0;
+  state.demands.forEach((v) => {
+    const el = demandEl(v.demand.key); if (!el) return;
+    el.hidden = !matches(state.q.demands || "", v.demand.title, ...(v.demand.categories || []));
+    if (!el.hidden) shown++;
+  });
+  const none = $("#demands-none"); if (none) none.hidden = !state.demands.length || shown > 0;
+}
 
 const demandEl = (key) => [...document.querySelectorAll("#demands article")].find((el) => el.dataset.key === key);
 /** Draws one card again, so a text being pasted in another card is left alone. */
 function redrawDemand(key) {
   const el = demandEl(key), v = demandOf(key);
-  if (el && v) el.outerHTML = demandCard(v);
+  if (el && v) { el.outerHTML = demandCard(v); filterDemands(); }
 }
 
 /** While a reply is being written, the list is read again every 5 seconds and only the cards that changed are redrawn. */
@@ -1569,7 +1585,7 @@ function boardCard(c) {
   const who = c.action === "NONE" ? "" : c.yours ? `<span class="badge default">Vous</span>` : `<span class="badge">Bloom</span>`;
   return `<button type="button" class="bcard${c.yours ? "" : " wait"}" data-card="${esc(cardKey(c))}" aria-current="${state.open === cardKey(c)}">
     <span class="t"><span>${esc(c.title)}</span>${c.score != null ? `<span class="s">${esc(c.score)}</span>` : ""}</span>
-    ${context ? `<span class="c">${esc(context)}</span>` : ""}
+    ${context ? `<span class="c" title="${esc(context)}">${esc(context)}</span>` : ""}
     <span class="a">${who}<span>${esc(actionText(c))}</span></span>
   </button>`;
 }
@@ -2318,10 +2334,10 @@ document.addEventListener("keydown", (e) => {
 // The header search looks for a company or a person: it filters the board, the ranked accounts and the Carnet together
 document.addEventListener("input", (e) => {
   if (e.target.id === "top-search") {
-    state.q.accounts = state.q.book = state.q.board = e.target.value;
+    state.q.accounts = state.q.book = state.q.board = state.q.demands = e.target.value;
     const bookField = document.querySelector('[data-search="book"]'); if (bookField) bookField.value = e.target.value;
-    if (!["pilotage", "book", "parcours"].includes(state.view)) goTab("pilotage");
-    if (state.loaded) { renderAccounts(); renderBook(); renderCounts(); }
+    if (!["pilotage", "book", "parcours", "demands"].includes(state.view)) goTab("pilotage");
+    if (state.loaded) { renderAccounts(); renderBook(); filterDemands(); renderCounts(); }
     return;
   }
   const list = e.target.dataset?.search;

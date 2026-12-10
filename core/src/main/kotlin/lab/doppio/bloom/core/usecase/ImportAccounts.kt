@@ -4,6 +4,7 @@ import java.time.Clock
 import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.discovery.CompanyNames
 import lab.doppio.bloom.core.discovery.Csv
+import lab.doppio.bloom.core.discovery.ImportColumns
 import lab.doppio.bloom.core.discovery.Targeting
 import lab.doppio.bloom.core.model.Account
 import lab.doppio.bloom.core.model.CompanyIds
@@ -25,6 +26,7 @@ import lab.doppio.bloom.core.scoring.Scoring
 /**
  * Import de ta propre liste (réseau, anciens clients, salons). CSV avec en-tête, virgule ou point-virgule :
  * name, domain, siren, ios_app_id, sector, headcount, warm_path, contact_name, contact_role, contact_email, contact_linkedin
+ * (the French names of those columns work too: nom, site web, fonction, e-mail...), see [ImportColumns].
  */
 class ImportAccounts(
     private val accountRepo: AccountRepository,
@@ -35,7 +37,12 @@ class ImportAccounts(
     private val clock: Clock,
 ) {
     suspend operator fun invoke(csv: String): ImportReport {
-        val rows = Csv.parse(csv)
+        val raw = Csv.parse(csv)
+        val rows = raw.map(ImportColumns::rename)
+        // A file with no name column would otherwise report every line as « nom manquant »: say it once, with what was read
+        if (rows.isNotEmpty() && rows.none { ImportColumns.NAME in it }) {
+            return ImportReport(0, 0, 0, listOf(UseCaseMessages.importMissingNameColumn(raw.first().keys.filter { it.isNotBlank() })))
+        }
         var created = 0; var updated = 0; var contacts = 0
         val errors = mutableListOf<String>()
         val knownSlugs = accountRepo.accountsByScore(Limits.IMPORT_KNOWN_ACCOUNTS).map { CompanyNames.normalize(it.account.name) }.toMutableSet()
