@@ -2,6 +2,8 @@ package lab.doppio.bloom.core.discovery
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import lab.doppio.bloom.core.location.Location
+import lab.doppio.bloom.core.location.Locations
 import lab.doppio.bloom.core.model.CompanyIds
 
 data class CapitalNotice(
@@ -14,6 +16,8 @@ data class CapitalNotice(
     val publishedOn: String,
     val description: String,
     val url: String,
+    /** Where the notice was published for: the postal code, the town and the department of the company's address. */
+    val place: Location? = null,
 )
 
 object Bodacc {
@@ -35,7 +39,15 @@ object Bodacc {
             publishedOn = record["dateparution"].text() ?: return null,
             description = record["modificationsgenerales"].embedded()?.get("descriptif").text().orEmpty(),
             url = record["url_complete"].text() ?: "$NOTICE_PAGE_URL$id",
+            place = place(record),
         )
+    }
+
+    /** BODACC gives the address in separate fields: "75002 Paris, Paris (75), Île-de-France". */
+    private fun place(record: JsonObject): Location? {
+        val town = listOfNotNull(record["cp"].text(), record["ville"].text()).joinToString(" ")
+        val department = record["departement_nom_officiel"].text()?.let { name -> record["numerodepartement"].text()?.let { "$name ($it)" } ?: name }
+        return Locations.parse(listOfNotNull(town.ifEmpty { null }, department, record["region_nom_officiel"].text()).joinToString(", "))
     }
 
     /** Cheap filter applied before any lookup: most capital increases come from holdings, farms and property companies. */

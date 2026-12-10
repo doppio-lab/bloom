@@ -2,6 +2,8 @@ package lab.doppio.bloom.core.discovery
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import lab.doppio.bloom.core.location.Location
+import lab.doppio.bloom.core.location.Locations
 
 data class Officer(val fullName: String, val role: String)
 
@@ -22,6 +24,16 @@ object Registry {
         val last = d["nom"].text()?.substringBefore('(')?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
         Officer("${capitalise(first)} ${capitalise(last)}", role)
     }.distinct()
+
+    /**
+     * Where the company's head office is, from the `siege` of a registry record: the postal code and the
+     * town ("75008 PARIS 8"). The registry gives the town in capitals and the arrondissement as a number.
+     */
+    fun headquarters(company: JsonObject): Location? {
+        val siege = company["siege"].obj() ?: return null
+        val town = listOfNotNull(siege["code_postal"].text(), siege["libelle_commune"].text()).joinToString(" ")
+        return Locations.parse(town.ifEmpty { null })
+    }
 
     /** The registry writes names in capitals: "JEAN-PIERRE" becomes "Jean-Pierre". */
     private fun capitalise(name: String): String =

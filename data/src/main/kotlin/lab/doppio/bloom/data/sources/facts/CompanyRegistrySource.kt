@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import lab.doppio.bloom.core.discovery.CompanyNames
 import lab.doppio.bloom.core.discovery.Officer
 import lab.doppio.bloom.core.discovery.Registry
+import lab.doppio.bloom.core.location.Location
 import lab.doppio.bloom.core.model.AccountId
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.FactKind
@@ -35,7 +36,7 @@ class CompanyRegistrySource(private val http: HttpClient, private val clock: Clo
         const val RESULTS_PER_QUERY = 5
     }
 
-    data class Company(val siren: String, val name: String, val headcountRange: String?, val naf: String?, val createdOn: String?)
+    data class Company(val siren: String, val name: String, val headcountRange: String?, val naf: String?, val createdOn: String?, val headquarters: Location? = null)
 
     private suspend fun records(query: String): List<JsonObject> {
         val res = limiter.run {
@@ -54,6 +55,7 @@ class CompanyRegistrySource(private val http: HttpClient, private val clock: Clo
             headcountRange = r["tranche_effectif_salarie"].str(),
             naf = r["activite_principale"].str(),
             createdOn = r["date_creation"].str(),
+            headquarters = Registry.headquarters(r),
         )
     }
 

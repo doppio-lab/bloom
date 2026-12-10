@@ -19,6 +19,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import lab.doppio.bloom.core.discovery.CompanyNames
 import lab.doppio.bloom.core.discovery.HiringRules
+import lab.doppio.bloom.core.location.Location
+import lab.doppio.bloom.core.location.Locations
 import lab.doppio.bloom.core.model.AccountId
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.FactKind
@@ -108,6 +110,13 @@ class FranceTravailSource(
     fun companyName(offer: JsonObject): String? = offer["entreprise"]?.jsonObject?.get("nom").str()?.trim()?.takeIf { it.isNotBlank() }
     fun companyUrl(offer: JsonObject): String? = offer["entreprise"]?.jsonObject?.get("url").str()
     fun offerId(offer: JsonObject): String? = offer["id"].str()
+
+    /** Where the offer is based, from its `lieuTravail` ("75 - PARIS 08" and a postal code), never from the free text. */
+    fun workplace(offer: JsonObject): Location? {
+        val place = offer["lieuTravail"]?.jsonObject ?: return null
+        return Locations.parse(place["libelle"].str(), place["codePostal"].str())
+    }
+
     fun isMobileOffer(offer: JsonObject): Boolean = HiringRules.isMobile(offer["intitule"].str().orEmpty())
 
     /** Faits et signaux tirés d'offres déjà filtrées sur une entreprise. */

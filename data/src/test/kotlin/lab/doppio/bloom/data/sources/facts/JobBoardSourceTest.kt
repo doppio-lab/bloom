@@ -3,6 +3,7 @@ package lab.doppio.bloom.data.sources.facts
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.discovery.BoardProvider
 import lab.doppio.bloom.core.discovery.BoardRef
+import lab.doppio.bloom.core.discovery.Posting
 import lab.doppio.bloom.core.model.SignalType
 import lab.doppio.bloom.data.sources.MockHttp
 import lab.doppio.bloom.data.sources.MutableClock
@@ -60,5 +61,20 @@ class JobBoardSourceTest {
         assertEquals("Offre d'emploi « Staff Mobile Engineer - React Native (x/f/m) »", source.result(7, undated, now).facts.single().statement)
         assertEquals(now.toString(), result.facts.single().retrievedAt)
         assertTrue(SignalType.HIRING_MOBILE in result.signals.map { it.type })
+    }
+
+    @Test
+    fun `beyond the cap, the mobile postings in France are kept before the ones abroad`() {
+        val source = source(MockHttp { json(fixture("greenhouse.json")) })
+        fun posting(title: String, location: String?) = Posting(title, "https://jobs.example/$title", null, location, dateIsFirstPublication = false)
+        val postings = listOf(
+            posting("iOS Berlin", "Berlin, Berlin, Germany"),
+            posting("iOS Unknown", null),
+            posting("iOS Paris", "Paris, Paris, France"),
+            posting("iOS Montreal", "Montreal, QC, Canada"),
+            posting("iOS Lyon", "Lyon (69)"),
+        )
+        val kept = source.result(7, postings, now, max = 3).facts.map { it.sourceUrl.substringAfterLast('/') }
+        assertEquals(listOf("iOS Paris", "iOS Lyon", "iOS Unknown"), kept)
     }
 }

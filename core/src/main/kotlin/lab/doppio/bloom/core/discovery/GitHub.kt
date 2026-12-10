@@ -2,8 +2,15 @@ package lab.doppio.bloom.core.discovery
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import lab.doppio.bloom.core.location.Location
+import lab.doppio.bloom.core.location.Locations
 
-data class GitHubOrg(val login: String, val name: String?, val website: String?, val location: String?, val url: String)
+data class GitHubOrg(val login: String, val name: String?, val website: String?, val location: String?, val url: String) {
+    val place: Location? get() = Locations.parse(location)
+
+    /** Only a location that says France counts: an empty or unknown one is not taken for French. */
+    val inFrance: Boolean get() = place?.inFrance == true
+}
 
 object GitHub {
     private const val SITE_URL = "https://github.com"

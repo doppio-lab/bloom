@@ -3,6 +3,8 @@ package lab.doppio.bloom.core.discovery
 import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import lab.doppio.bloom.core.location.Location
+import lab.doppio.bloom.core.location.Locations
 
 enum class BoardProvider { GREENHOUSE, LEVER, ASHBY, SMARTRECRUITERS }
 
@@ -15,7 +17,10 @@ data class Posting(
     val location: String?,
     /** False when the date can move after the first publication (Ashby republish, Greenhouse update). */
     val dateIsFirstPublication: Boolean,
-)
+) {
+    /** The location as the board wrote it, read into places and a work mode. */
+    val place: Location? get() = Locations.parse(location)
+}
 
 object JobBoards {
     private const val GREENHOUSE_API = "https://boards-api.greenhouse.io/v1/boards"

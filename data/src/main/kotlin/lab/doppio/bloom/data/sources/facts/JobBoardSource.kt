@@ -54,7 +54,8 @@ class JobBoardSource(private val http: HttpClient, private val clock: Clock = Cl
     fun result(accountId: AccountId, postings: List<Posting>, now: Instant = clock.instant(), max: Int = MAX_POSTINGS): SourceResult {
         val facts = mutableListOf<Fact>()
         val signals = mutableListOf<Signal>()
-        postings.filter { HiringRules.isMobile(it.title) }.take(max).forEach { p ->
+        // When more postings than [max] are mobile, the ones in France come first, then those whose place is unknown
+        postings.filter { HiringRules.isMobile(it.title) }.sortedBy { franceRank(it) }.take(max).forEach { p ->
             // An age is stated only when the board gives the first publication date
             val age = p.publishedAt?.takeIf { p.dateIsFirstPublication }?.let { Duration.between(it, now).toDays() }
             val f = fact(
@@ -71,6 +72,12 @@ class JobBoardSource(private val http: HttpClient, private val clock: Clock = Cl
             HiringRules.stuckStrength(age)?.let { signals += Signal(accountId, SignalType.HIRING_STUCK, it, now.toString(), listOf(f.id)) }
         }
         return SourceResult(facts, signals)
+    }
+
+    private fun franceRank(p: Posting): Int = when (p.place?.inFrance) {
+        true -> 0
+        null -> 1
+        false -> 2
     }
 
     companion object {
