@@ -23,7 +23,9 @@ import lab.doppio.bloom.core.usecase.BookEntry
 import lab.doppio.bloom.core.usecase.ContactBook
 import lab.doppio.bloom.core.usecase.FindContactEmail
 import lab.doppio.bloom.core.usecase.ImportAccounts
+import lab.doppio.bloom.core.usecase.ListDemands
 import lab.doppio.bloom.core.usecase.ListToComplete
+import lab.doppio.bloom.core.usecase.PrepareDemandReply
 import lab.doppio.bloom.core.usecase.ResearchBatch
 import lab.doppio.bloom.core.usecase.RunDiscovery
 import org.slf4j.LoggerFactory
@@ -51,6 +53,8 @@ class DiscoveryRoutes(
     private val discoveryState: DiscoveryStateRepository,
     private val contactBook: ContactBook,
     private val importAccounts: ImportAccounts,
+    private val listDemands: ListDemands,
+    private val prepareDemandReply: PrepareDemandReply,
     /** Null when no Dropcontact key is configured: contacts are then entered by hand. */
     private val findContactEmail: FindContactEmail?,
     /** Work that outlives the request that started it. */
@@ -96,8 +100,27 @@ class DiscoveryRoutes(
             call.respond(HttpStatusCode.Accepted, NewContactResult(contact.id, false, ApiMessages.CONTACT_ADDED_SEARCHING_EMAIL))
         }
 
-        /** Requests published on marketplaces, to answer on the platform. Never turned into email sequences. */
-        get("/demands") { call.respond(discoveryState.openDemands()) }
+        /**
+         * Requests published on marketplaces, each with the reply prepared for it. Answered on the platform by the
+         * owner, who pastes the reply: never turned into email sequences, and Bloom posts nothing.
+         */
+        get("/demands") { call.respond(listDemands()) }
+
+        /** Prepares the reply to a demand, or prepares it again. It is written in the background (an LLM call). */
+        post("/demands/reply") {
+            val req = call.receive<DemandReplyRequest>()
+            when (val request = prepareDemandReply.request(req.key, req.text)) {
+                is PrepareDemandReply.Request.Accepted -> {
+                    background.launch {
+                        runCatching { request.run() }.onFailure { log.error("Préparation de la réponse à la demande ${req.key} en échec", it) }
+                    }
+                    call.respond(HttpStatusCode.Accepted, mapOf("status" to ApiMessages.STARTED))
+                }
+                PrepareDemandReply.Request.NotFound -> call.respond(HttpStatusCode.NotFound, mapOf("error" to ApiMessages.DEMAND_NOT_FOUND))
+                PrepareDemandReply.Request.Closed -> call.respond(HttpStatusCode.Conflict, mapOf("error" to ApiMessages.DEMAND_CLOSED))
+                PrepareDemandReply.Request.AlreadyRunning -> call.respond(HttpStatusCode.Conflict, mapOf("status" to ApiMessages.ALREADY_RUNNING))
+            }
+        }
 
         post("/demands/dismiss") {
             if (!discoveryState.dismissDemand(call.receive<DismissDemand>().key)) return@post call.respond(HttpStatusCode.NotFound, mapOf("error" to ApiMessages.DEMAND_NOT_FOUND))

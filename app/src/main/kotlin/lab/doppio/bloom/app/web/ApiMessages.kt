@@ -21,6 +21,7 @@ internal object ApiMessages {
     const val CONTACT_ALREADY_ENROLLED = "Ce contact est déjà inscrit dans une séquence"
     const val NO_FIT = "Le dossier conclut qu'aucune offre ne convient : choisir l'offre explicitement"
     const val DEMAND_NOT_FOUND = "Demande introuvable"
+    const val DEMAND_CLOSED = "Cette demande est fermée sur Codeur"
     const val NAME_REQUIRED = "Nom obligatoire"
 
     /** Reason stored when the account is excluded from the dashboard without one. */

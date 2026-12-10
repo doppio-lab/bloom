@@ -6,6 +6,7 @@ import lab.doppio.bloom.agents.RunTracker
 import lab.doppio.bloom.app.outreach.LoopIntervals
 import lab.doppio.bloom.app.outreach.MailConfig
 import lab.doppio.bloom.app.outreach.MailTexts
+import lab.doppio.bloom.core.model.DemandReplyLimits
 import lab.doppio.bloom.core.model.Mailbox
 import lab.doppio.bloom.core.model.SendingPolicy
 import lab.doppio.bloom.core.discovery.Decp
@@ -37,6 +38,14 @@ data class FranceTravailCredentials(val clientId: String, val clientSecret: Stri
 
 /** How many accounts one research batch handles, and the age after which a dossier is read again. */
 data class ResearchSettings(val batchSize: Int, val staleDays: Long)
+
+/**
+ * Replies prepared for marketplace demands. [readProjectPages] is on by default, by decision of the owner
+ * (2026-11-22): a reply is ready without anything to paste. Codeur's legal notice forbids automated requests
+ * without its authorisation, so the setting exists to turn the reading off. [braveSearchApiKey] is optional:
+ * without it the research before a reply uses the App Store and the pages a request cites, not the web.
+ */
+data class DemandReplySettings(val readProjectPages: Boolean, val perTick: Int, val braveSearchApiKey: String? = null)
 
 /**
  * Discovery knobs. [sources] is the set chosen by DISCOVERY_SOURCES, lowercased. The press feeds are in the
@@ -76,6 +85,7 @@ data class BloomConfig(
     val sending: SendingConfig,
     val discovery: DiscoverySettings,
     val research: ResearchSettings,
+    val demandReplies: DemandReplySettings,
     val loops: LoopIntervals,
     /** Timeout of every request to a public source, in seconds. */
     val httpTimeoutSeconds: Long,
@@ -170,6 +180,11 @@ data class BloomConfig(
                 research = ResearchSettings(
                     batchSize = e.positiveInt("RESEARCH_BATCH_SIZE", ResearchBatch.DEFAULT_BATCH_SIZE),
                     staleDays = e.positiveLong("RESEARCH_STALE_DAYS", ResearchBatch.DEFAULT_STALE_DAYS),
+                ),
+                demandReplies = DemandReplySettings(
+                    readProjectPages = parseFlag("CODEUR_READ_PROJECT_PAGES", env["CODEUR_READ_PROJECT_PAGES"], default = true),
+                    perTick = e.positiveInt("DEMAND_REPLIES_PER_TICK", DemandReplyLimits.DEFAULT_PER_TICK),
+                    braveSearchApiKey = e.optional("BRAVE_SEARCH_API_KEY"),
                 ),
                 loops = LoopIntervals(
                     plan = e.positiveInt("LOOP_PLAN_MINUTES", LoopIntervals.DEFAULT_PLAN.inWholeMinutes.toInt()).minutes,

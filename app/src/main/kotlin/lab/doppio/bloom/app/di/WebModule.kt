@@ -23,6 +23,7 @@ val webModule: Module = module {
         DiscoveryRoutes(
             runDiscovery = get(), researchBatch = get(), eventRepo = get(), toComplete = get(), addContact = get(),
             accountRepo = get(), discoveryState = get(), contactBook = get(), importAccounts = get(),
+            listDemands = get(), prepareDemandReply = get(),
             // Declared only when a Dropcontact key is configured
             findContactEmail = getOrNull<FindContactEmail>(),
             background = get(BACKGROUND),

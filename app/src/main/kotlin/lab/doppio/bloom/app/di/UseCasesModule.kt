@@ -3,6 +3,10 @@ package lab.doppio.bloom.app.di
 import lab.doppio.bloom.app.config.BloomConfig
 import lab.doppio.bloom.app.outreach.MailConfig
 import lab.doppio.bloom.app.outreach.Scheduler
+import lab.doppio.bloom.core.port.AppSearch
+import lab.doppio.bloom.core.port.CitedPages
+import lab.doppio.bloom.core.port.DemandPages
+import lab.doppio.bloom.core.port.WebSearch
 import lab.doppio.bloom.core.usecase.AddContact
 import lab.doppio.bloom.core.usecase.BookMeeting
 import lab.doppio.bloom.core.usecase.CompleteContactEmail
@@ -13,10 +17,14 @@ import lab.doppio.bloom.core.usecase.EnrollContact
 import lab.doppio.bloom.core.usecase.GetBoard
 import lab.doppio.bloom.core.usecase.GetOverview
 import lab.doppio.bloom.core.usecase.ImportAccounts
+import lab.doppio.bloom.core.usecase.ListDemands
 import lab.doppio.bloom.core.usecase.ListToComplete
 import lab.doppio.bloom.core.usecase.PlanDrafts
+import lab.doppio.bloom.core.usecase.PrepareDemandReplies
+import lab.doppio.bloom.core.usecase.PrepareDemandReply
 import lab.doppio.bloom.core.usecase.ProcessReplies
 import lab.doppio.bloom.core.usecase.ResearchBatch
+import lab.doppio.bloom.core.usecase.ResearchDemand
 import lab.doppio.bloom.core.usecase.ReviewQueue
 import lab.doppio.bloom.core.usecase.RunDiscovery
 import lab.doppio.bloom.core.usecase.RunPeriodicJobs
@@ -39,6 +47,12 @@ val useCasesModule: Module = module {
         ResearchBatch(get(), get(), get(), get(), budget = research.batchSize, staleAfterDays = research.staleDays)
     }
     singleOf(::RunDiscovery)
+    // What is looked up before a reply is written. Each source is optional: the web search needs a key
+    single { ResearchDemand(get(), apps = getOrNull<AppSearch>(), web = getOrNull<WebSearch>(), pages = getOrNull<CitedPages>()) }
+    // The page reader is not declared when page reading is turned off: the text is then pasted
+    single { PrepareDemandReply(get(), get(), get(), pages = getOrNull<DemandPages>(), research = get()) }
+    single { PrepareDemandReplies(get(), get(), get(), perTick = get<BloomConfig>().demandReplies.perTick) }
+    singleOf(::ListDemands)
     singleOf(::RunPeriodicJobs)
     // A new enrollment wakes the planner. Resolved on use: the scheduler is declared in its own module.
     single { EnrollContact(get(), get(), get(), get(), get(), afterEnrolled = { get<Scheduler>().planSoon() }) }

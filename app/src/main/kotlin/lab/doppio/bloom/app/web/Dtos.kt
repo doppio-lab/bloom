@@ -28,6 +28,9 @@ import lab.doppio.bloom.core.model.Signal
 @Serializable data class BlockRequest(val name: String, val reason: String? = null)
 @Serializable data class DismissDemand(val key: String)
 
+/** Asks for the reply to a demand. [text] is what the owner pasted from the platform; absent, the page of the project is read when that is on. */
+@Serializable data class DemandReplyRequest(val key: String, val text: String? = null)
+
 @Serializable
 data class LastDiscovery(
     val ranAt: String? = null,

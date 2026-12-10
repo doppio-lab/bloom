@@ -23,6 +23,7 @@ seul mot) qui n'apparaît dans aucun fait cité, une liste fermée d'expressions
 | Validation | humain | file « À valider » du dashboard, édition possible, garde-fou réappliqué |
 | Envoi | code | fenêtre mar-jeu 8h30-11h30, 25/jour/boîte, 3 min entre envois, RFC 8058 |
 | LinkedIn | humain | note préparée, copiée, envoyée à la main (pas d'automatisation) |
+| Demandes Codeur | code + agents Koog + `DemandReplyGuard` + humain | Bloom lit l'annonce, cherche (apps comparables sur l'App Store, pages citées, web si une clé est configurée), rédige la réponse ; vous la copiez et la collez à la main sur la plateforme (Bloom n'y publie rien) |
 | Réponses | agent rapide + code | classification, arrêt de séquence, opposition, date de relance |
 | Coach | agent Koog outillé | note du lundi à partir des métriques |
 
@@ -30,22 +31,22 @@ seul mot) qui n'apparaît dans aucun fait cité, une liste fermée d'expressions
 
 ```
 core/    domaine pur, testé : modèles, scoring, MessageGuard, moteur de séquences, références clients, ports (dépôts, sources de faits, rôles des agents, verrou d'instance, courrier, découverte) et cas d'usage (`usecase/` : planification, envoi, réponses, inscription, validation, tâches périodiques), testés avec des faux en mémoire
-data/    PostgreSQL (Exposed + Flyway) : un dépôt par agrégat, qui implémente un port de core ; une classe par source dans `sources/` (`facts/` : App Store, France Travail, annuaire, pages web ; `discovery/` : BODACC, BOAMP, TED, DECP, Codeur, presse, GitHub ; `http/` : client, limiteur de débit), testées sur des réponses enregistrées (`MockEngine`, sans réseau) ; `DiscoveryService` coordonne la découverte
-agents/  agents Koog : recherche, synthèse, rédaction, classification des réponses, coach ; ne dépend que de core, le LLM (PromptExecutor) est injecté
+data/    PostgreSQL (Exposed + Flyway) : un dépôt par agrégat, qui implémente un port de core ; une classe par source dans `sources/` (`facts/` : App Store, France Travail, annuaire, pages web ; `discovery/` : BODACC, BOAMP, TED, DECP, Codeur et la page d'un projet Codeur, presse, GitHub ; `http/` : client, limiteur de débit), testées sur des réponses enregistrées (`MockEngine`, sans réseau) ; `DiscoveryService` coordonne la découverte
+agents/  agents Koog : recherche, synthèse, rédaction, réponse aux demandes Codeur, classification des réponses, coach ; ne dépend que de core, le LLM (PromptExecutor) est injecté
 app/     serveur Ktor : API, dashboard, envoi SMTP, relève IMAP, boucles de fond, désinscription
 ```
 
 Le câblage est fait par Koin, uniquement dans `app` (`app/.../di/`, un fichier par module) : un module par couche
 (configuration, persistance, sources, agents, courrier, cas d'usage, boucles de fond, routes), chaque
 implémentation liée au port de `core` qu'elle réalise. `core`, `data` et `agents` ne connaissent pas Koin. Un
-composant facultatif (France Travail, Dropcontact) n'est déclaré que si sa clé est configurée. Les tests de
+composant facultatif (France Travail, Dropcontact, la lecture des pages Codeur) n'est déclaré que s'il est configuré. Les tests de
 routes remplacent les ports par les faux en mémoire de `core` (`testFixtures`) et un test vérifie que chaque
 module se résout, donc une dépendance oubliée fait échouer le build.
 
 ## Interface : la source de vérité est dans Claude Design
 
-L'UI et l'UX de Bloom sont conçues dans le projet Claude Design
-[Bloom](https://claude.ai/design/p/4aa99dff-b97a-4abb-a24f-a32b2d73243e), sur le design system Thermos (thème
+L'UI et l'UX de Bloom sont conçues dans le canvas Claude Design
+[Bloom](https://claude.ai/artifact/HdwUT7G9kj5cc8HoLgKDR8), sur le design system Thermos (thème
 clair ou sombre). Le code suit la maquette, jamais l'inverse : tout changement de mise en page, de composant, de texte
 d'interface ou de token commence dans ce projet, puis est reporté dans
 `app/src/main/resources/static/index.html`. Les règles détaillées sont dans `AGENTS.md`.
@@ -202,7 +203,8 @@ curl -u doppio:$ADMIN_PASSWORD -X POST localhost:8080/api/discovery/run
 ```
 
 Attention, la découverte et la recherche appellent le LLM. Avec `anthropic` ou une API payante, elles consomment
-des tokens facturés, même en `DRY_RUN`. La découverte dure plusieurs minutes et tourne en tâche de fond, bien
+des tokens facturés, même en `DRY_RUN`. Préparer la réponse à une demande Codeur appelle aussi le LLM (un appel,
+trois au plus quand le garde-fou la refuse). La découverte dure plusieurs minutes et tourne en tâche de fond, bien
 plus longtemps avec un modèle local.
 
 Lancer la recherche d'un seul compte, pour voir les agents travailler :
@@ -222,6 +224,13 @@ contact inscrit un vendredi ou un week-end n'aura donc son brouillon que le lund
 | envoi | 2 min | envoie les emails approuvés, mar-jeu 8h30-11h30 (journalisés si `DRY_RUN=true`) |
 | relève | 5 min | lit les réponses en IMAP (désactivée si `DRY_RUN=true`) |
 | tâches | vérifiées toutes les 30 min | découverte (chaque nuit entre 2h et 5h, puis recherche), recherche (une fois par jour, dès 5h si la découverte ne l'a pas lancée), note du coach (une fois par semaine, dès le lundi 7h), purge RGPD (une fois par mois, dès le 1er à 4h) |
+
+À chaque passage des tâches, le flux Codeur est relu, puis Bloom prépare la réponse des demandes qui n'en ont
+pas, sans rien attendre de vous : `DEMAND_REPLIES_PER_TICK` réponses et 20 lectures de page par passage au plus
+(une annonce trouvée fermée coûte une lecture, pas une réponse), une seule lecture de page par demande, une recherche (voir « Sources de découverte »), trois essais au plus, espacés d'une heure puis de deux. Une page illisible ou un échec du modèle
+arrête le passage (une annonce trop courte demande seulement son texte, le passage continue). La page lue n'est gardée qu'en mémoire : un redémarrage met fin aux essais automatiques d'une
+demande en échec, « Réessayer » la reprend à la main. Avec `CODEUR_READ_PROJECT_PAGES=false` rien n'est préparé
+d'avance : le texte de la demande se colle dans sa carte.
 
 Garanties :
 
@@ -263,6 +272,9 @@ Garanties :
 | `BODACC_MIN_CAPITAL` | `100000` | capital minimal, en euros, pour étudier une annonce BODACC |
 | `DECP_RENEWAL_MONTHS` | `12` | un marché DECP est gardé s'il arrive à échéance dans ce nombre de mois |
 | `CODEUR_MIN_BUDGET` | `1000` | bas de la tranche de budget, en euros, pour garder un projet Codeur |
+| `CODEUR_READ_PROJECT_PAGES` | `true` | lit la page publique de chaque nouvelle demande Codeur pour préparer sa réponse sans rien coller. Les mentions légales de Codeur interdisent les requêtes automatisées sans son autorisation : `false` arrête cette lecture, le texte se colle alors à la main |
+| `DEMAND_REPLIES_PER_TICK` | `5` | réponses aux demandes préparées par passage des tâches, quand la lecture des pages est active |
+| `BRAVE_SEARCH_API_KEY` | vide | clé de l'API Brave Search (payante, avec des crédits gratuits chaque mois). Avec elle, la recherche avant une réponse interroge aussi le web, deux recherches par demande au plus (à surveiller sur votre quota) ; sans elle, seulement l'App Store et les pages que la demande cite |
 | `GITHUB_TOKEN` | vide | jeton sans permission : 30 recherches GitHub par minute au lieu de 10 |
 | `DROPCONTACT_API_KEY` | vide | recherche d'email par Dropcontact ; sans elle, saisie manuelle |
 | `DISCOVERY_APPS_PER_RUN` | `400` | apps du classement analysées par découverte (environ 5 secondes chacune) |
@@ -407,7 +419,9 @@ semaines, puis renseigner `MAILBOXES` et vérifier la relève IMAP.
 ## Sources de découverte
 
 Chaque source est publique, lue sans contourner de conditions d'utilisation, et chaque fait garde le lien de
-l'annonce, de l'offre ou de l'avis dont il vient. Tout est déterministe : aucun LLM dans la découverte.
+l'annonce, de l'offre ou de l'avis dont il vient. Une exception, active par défaut sur décision du propriétaire :
+la lecture de la page d'un projet Codeur (`CODEUR_READ_PROJECT_PAGES`), que les mentions légales de Codeur
+soumettent à son autorisation. `CODEUR_READ_PROJECT_PAGES=false` l'arrête. Tout est déterministe : aucun LLM dans la découverte.
 
 | Source | Ce qu'elle repère | Signal | Activation |
 |---|---|---|---|
@@ -417,7 +431,7 @@ l'annonce, de l'offre ou de l'avis dont il vient. Tout est déterministe : aucun
 | BOAMP | appel d'offres public ouvert qui demande une application mobile | marché public | `boamp` |
 | TED | marché public européen passé en France pour une application mobile | marché public | `ted` |
 | DECP (données essentielles de la commande publique) | marché d'application mobile déjà attribué qui arrive à échéance dans `DECP_RENEWAL_MONTHS` mois | marché à renouveler | `decp` |
-| Codeur.com | projet mobile publié par une entreprise, budget d'au moins `CODEUR_MIN_BUDGET` | aucun : liste « Demandes à répondre » | `codeur` |
+| Codeur.com | projet mobile publié par une entreprise, budget d'au moins `CODEUR_MIN_BUDGET` | aucun : vue « Demandes », avec une réponse préparée à coller sur la plateforme | `codeur` |
 | GitHub | organisation française qui publie du code Kotlin Multiplatform | code KMP public | `github` |
 | Pages carrières (Greenhouse, Lever, Ashby, SmartRecruiters) | offre mobile d'un compte déjà connu, avec sa date de publication | recrutement mobile, KMP, recrutement bloqué | `jobboards` |
 | Presse (FrenchWeb, Maddyness, JDN, L'Usine Digitale, Siècle Digital) | titre qui annonce une levée de fonds | levée de fonds | `press` |
@@ -441,6 +455,26 @@ Limites à connaître :
 - Codeur ne nomme pas l'entreprise et interdit de la contacter hors de la plateforme : ces projets ne deviennent
   jamais des comptes ni des séquences d'emails. Le flux est relu toutes les 30 minutes, car il ne garde que les
   derniers projets. Seuls le titre, la tranche de budget, les catégories et le lien sont conservés.
+- Réponse à une demande Codeur : Bloom la prépare seul, vous la copiez et la collez vous-même sur la plateforme.
+  Le texte de la demande vient de la page publique du projet ou, avec `CODEUR_READ_PROJECT_PAGES=false`, de ce que
+  vous collez dans la carte (une requête par demande, à l'adresse donnée par le flux, sans redirection suivie ni
+  nouvel essai ; une demande fermée ou retirée est marquée comme telle, et sa carte garde le lien pour le vérifier). Ce texte part vers le fournisseur LLM
+  configuré et n'est pas enregistré : seuls la réponse, ce que Bloom a compris de la demande et les mises en garde
+  le sont, et ils sont supprimés avec la demande au bout de 90 jours. Un garde-fou (`DemandReplyGuard`) refuse un
+  lien, un email, un téléphone, un prix ou un délai chiffré qui ne reprend pas la demande, et un chiffre absent de la
+  demande, de la preuve de la référence citée et des notes des applications trouvées par la recherche. Il demande deux corrections au modèle au plus ; une réponse encore
+  refusée reste affichée avec son rapport, à corriger à la main avant de la coller. Il fonctionne par motifs et ne
+  voit pas tout : relisez avant de coller.
+- Recherche avant une réponse : un agent choisit quelques mots à chercher. Le code écarte toute recherche qui
+  contient un email, une adresse web, un nom de site ou une suite de chiffres ; il ne sait pas reconnaître un nom
+  de personne, que seule la consigne du modèle interdit. Puis le code interroge l'App Store (API de recherche d'Apple) pour les apps qui
+  répondent au même besoin, lit les pages https publiques que la demande cite (deux au plus, sans suivre de
+  redirection, jamais une adresse interne) et, si `BRAVE_SEARCH_API_KEY` est renseignée, le web. Les mots cherchés
+  viennent du texte de la demande et partent donc vers Apple et Brave. La carte liste ce qui a été trouvé, avec
+  le lien de chaque source ; d'un résultat web seuls le site et le lien sont gardés, pas son texte. Une source en
+  panne est ignorée, la réponse est rédigée sans elle. Quand la réponse nomme une application trouvée, la carte le
+  signale, et le garde-fou refuse une phrase qui la critique (par mots-clés : « contrairement », « générique »,
+  « ne permet pas »...). Ce qui est dit d'un tiers se vérifie quand même à la main.
 - LinkedIn : aucun accès conforme à ses offres (pas d'API de lecture, lecture automatique interdite par ses
   conditions). France Travail agrège déjà une centaine de sites partenaires, dont Indeed, HelloWork et l'APEC.
 - Presse : seuls le titre et le lien sont repris. Les conditions de réutilisation des deux flux sont à
@@ -464,7 +498,8 @@ Vélomoov;velomoov.fr;123456789;;MOBILITY_TRANSPORT;120;Recommandé par Julie;Cl
 - Vérifié en local : démarrage, migrations, authentification, `/api/overview`, création d'un compte. Les
   agents de recherche, de synthèse et de rédaction ont tourné de bout en bout sur un modèle local (Ollama, et le
   même modèle par l'API compatible OpenAI). Pas encore exercés : le fournisseur Anthropic avec une vraie clé, le
-  classifieur de réponses, le coach, l'envoi SMTP et la relève IMAP.
+  classifieur de réponses, le coach, la lecture d'une page Codeur réelle, la recherche web Brave (aucune clé),
+  l'envoi SMTP et la relève IMAP.
 - Hypothèses à confirmer au premier lancement : le flux de classement App Store par genre
   (`itunes.apple.com/fr/rss/topfreeapplications/limit=200/genre=…/json`) et le champ `entreprise.url` des offres
   France Travail. Si l'un ne répond plus, la découverte continue avec l'autre source.
@@ -479,3 +514,4 @@ Vélomoov;velomoov.fr;123456789;;MOBILITY_TRANSPORT;120;Recommandé par Julie;Cl
 - Purge mensuelle des contacts sans échange depuis 3 ans (recommandation CNIL).
 - Pas de pixel de suivi d'ouverture, pas de lien dans le premier email, texte brut.
 - Aucune action automatisée sur LinkedIn (CGU, section 8.2).
+- Rien n'est publié sur Codeur : la réponse à une demande est préparée, puis collée à la main sur la plateforme.

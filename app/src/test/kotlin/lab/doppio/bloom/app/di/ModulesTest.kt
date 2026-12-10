@@ -5,7 +5,19 @@ import lab.doppio.bloom.app.config.BloomConfig
 import lab.doppio.bloom.app.outreach.LoopIntervals
 import lab.doppio.bloom.app.outreach.Scheduler
 import lab.doppio.bloom.core.model.SendingPolicy
+import lab.doppio.bloom.core.port.AppSearch
+import lab.doppio.bloom.core.port.CitedPages
+import lab.doppio.bloom.core.port.DemandPages
+import lab.doppio.bloom.core.port.DemandResearchPlanner
+import lab.doppio.bloom.core.port.WebSearch
+import lab.doppio.bloom.core.usecase.ResearchDemand
+import lab.doppio.bloom.data.sources.discovery.BraveSearchSource
+import lab.doppio.bloom.core.port.DemandReplyWriter
 import lab.doppio.bloom.core.port.Discovery
+import lab.doppio.bloom.core.usecase.ListDemands
+import lab.doppio.bloom.core.usecase.PrepareDemandReplies
+import lab.doppio.bloom.core.usecase.PrepareDemandReply
+import lab.doppio.bloom.data.sources.discovery.CodeurProjectPageSource
 import lab.doppio.bloom.core.usecase.ResearchBatch
 import kotlin.time.Duration.Companion.minutes
 import lab.doppio.bloom.app.testConfig
@@ -73,7 +85,7 @@ class ModulesTest {
         try {
             val koin = app.koin
             // The roots: what the server and the scheduler ask for
-            listOf(ApiRoutes::class, DiscoveryRoutes::class, UnsubscribeRoutes::class, Scheduler::class, Llm::class).forEach {
+            listOf(ApiRoutes::class, DiscoveryRoutes::class, UnsubscribeRoutes::class, Scheduler::class, Llm::class, DemandReplyWriter::class, ListDemands::class).forEach {
                 assertNotNull(koin.getOrNull<Any>(it), "${it.simpleName} resolves")
             }
         } finally {
@@ -109,12 +121,58 @@ class ModulesTest {
     }
 
     @Test
+    fun `le lecteur de pages Codeur n'est déclaré que si le réglage l'active`() {
+        // One application at a time: useCasesModule is a shared object, its singles live until the application closes
+        fun <T> with(vararg extra: Pair<String, String>, block: (org.koin.core.Koin) -> T): T {
+            val app = koinApplication { modules(allModules(testConfig(*extra))) }
+            return try { block(app.koin) } finally { app.close(); stopKoin() }
+        }
+        with("CODEUR_READ_PROJECT_PAGES" to "false") { koin ->
+            assertNull(koin.getOrNull<DemandPages>())
+            assertTrue(!koin.get<PrepareDemandReply>().readsPages)
+        }
+        // The default: replies are prepared without anything to paste
+        with { koin ->
+            assertTrue(koin.getOrNull<DemandPages>() is CodeurProjectPageSource)
+            assertTrue(koin.get<PrepareDemandReply>().readsPages)
+        }
+        // Without the Codeur source there is no demand to read a page for
+        with("CODEUR_READ_PROJECT_PAGES" to "true", "DISCOVERY_SOURCES" to "bodacc") { koin ->
+            assertNull(koin.getOrNull<DemandPages>())
+            assertTrue(!koin.get<PrepareDemandReply>().readsPages)
+        }
+    }
+
+    @Test
+    fun `la recherche avant réponse a toujours l'App Store et les pages citées, le web seulement avec une clé`() {
+        fun <T> with(vararg extra: Pair<String, String>, block: (org.koin.core.Koin) -> T): T {
+            val app = koinApplication { modules(allModules(testConfig(*extra))) }
+            return try { block(app.koin) } finally { app.close(); stopKoin() }
+        }
+        with { koin ->
+            assertNotNull(koin.getOrNull<AppSearch>())
+            assertNotNull(koin.getOrNull<CitedPages>())
+            assertNotNull(koin.getOrNull<DemandResearchPlanner>())
+            assertNull(koin.getOrNull<WebSearch>())
+            val research = koin.get<ResearchDemand>()
+            assertNotNull(privateField(research, "apps"))
+            assertNotNull(privateField(research, "pages"))
+            assertNull(privateField(research, "web"))
+            assertNotNull(privateField(koin.get<PrepareDemandReply>(), "research"))
+        }
+        with("BRAVE_SEARCH_API_KEY" to "clé") { koin ->
+            assertTrue(koin.getOrNull<WebSearch>() is BraveSearchSource)
+            assertNotNull(privateField(koin.get<ResearchDemand>(), "web"))
+        }
+    }
+
+    @Test
     fun `the operating knobs reach the components`() {
         val config = testConfig(
             "RESEARCH_BATCH_SIZE" to "5", "RESEARCH_STALE_DAYS" to "21", "DISCOVERY_JOBS_WITHIN_DAYS" to "14",
             "DISCOVERY_LEADS_PER_SOURCE" to "11", "DISCOVERY_JOB_BOARD_LOOKUPS" to "12", "DISCOVERY_OFFICER_LOOKUPS" to "13",
             "DISCOVERY_RECHECK_DAYS" to "45", "LOOP_PLAN_MINUTES" to "1", "LOOP_SEND_MINUTES" to "3", "LOOP_REPLIES_MINUTES" to "4",
-            "LOOP_PERIODIC_MINUTES" to "60", "MAX_PER_MAILBOX_PER_DAY" to "9",
+            "LOOP_PERIODIC_MINUTES" to "60", "MAX_PER_MAILBOX_PER_DAY" to "9", "DEMAND_REPLIES_PER_TICK" to "7",
         )
         val app = koinApplication { modules(allModules(config)) }
         try {
@@ -132,6 +190,7 @@ class ModulesTest {
             assertEquals(12, discoveryConfig.jobBoardLookupsPerRun)
             assertEquals(13, discoveryConfig.officerLookupsPerRun)
             assertEquals(45L, discoveryConfig.recheckAfterDays)
+            assertEquals(7, privateField(koin.get<PrepareDemandReplies>(), "perTick"))
         } finally {
             app.close()
             stopKoin()

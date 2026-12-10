@@ -22,6 +22,9 @@ import lab.doppio.bloom.core.model.Signal
 import lab.doppio.bloom.core.model.SignalType
 import lab.doppio.bloom.core.model.SourceResult
 import lab.doppio.bloom.core.model.fact
+import io.ktor.http.isSuccess
+import lab.doppio.bloom.core.port.AppFound
+import lab.doppio.bloom.core.port.AppSearch
 import lab.doppio.bloom.core.port.AppStoreFacts
 import lab.doppio.bloom.data.sources.FactTemplates
 import lab.doppio.bloom.data.sources.http.RateLimiter
@@ -40,7 +43,7 @@ class AppStoreSource(
     private val http: HttpClient,
     private val country: String = "fr",
     clock: Clock = Clock.systemDefaultZone(),
-) : AppStoreFacts {
+) : AppStoreFacts, AppSearch {
     private val limiter = RateLimiter(MIN_INTERVAL, clock)
 
     companion object {
@@ -247,6 +250,33 @@ class AppStoreSource(
                 sellerName = r["sellerName"].str() ?: r["artistName"].str(),
                 sellerUrl = r["sellerUrl"].str(),
                 genreId = r["primaryGenreId"]?.jsonPrimitive?.intOrNull,
+            )
+        }
+    }
+
+    /**
+     * Apps of the storefront that match a few words, with their rating: what already exists for a need. Same
+     * Search API and same pace as the company search. Throws on an HTTP error: the caller decides what a failure means.
+     */
+    override suspend fun search(term: String, limit: Int): List<AppFound> {
+        val res = limiter.run {
+            val response = http.get(SEARCH_URL) {
+                parameter("term", term)
+                parameter("entity", "software")
+                parameter("country", country)
+                parameter("limit", limit)
+            }
+            if (!response.status.isSuccess()) error("App Store HTTP ${response.status.value}")
+            sourcesJson.parseToJsonElement(response.bodyAsText()).jsonObject
+        }
+        return res["results"]?.jsonArray.orEmpty().map { it.jsonObject }.mapNotNull { r ->
+            AppFound(
+                name = r["trackName"].str()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null,
+                seller = r["sellerName"].str() ?: r["artistName"].str(),
+                rating = r["averageUserRating"]?.jsonPrimitive?.doubleOrNull,
+                ratingCount = r["userRatingCount"]?.jsonPrimitive?.content?.toLongOrNull(),
+                url = r["trackViewUrl"].str()?.substringBefore('?') ?: return@mapNotNull null,
+                description = r["description"].str().orEmpty(),
             )
         }
     }

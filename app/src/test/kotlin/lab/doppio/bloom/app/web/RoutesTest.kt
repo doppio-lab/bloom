@@ -262,4 +262,90 @@ class RoutesTest {
         assertTrue("\"error\"" in response.bodyAsText(), response.bodyAsText())
         assertTrue(ports.sequences.enrollments.isEmpty())
     }
+
+    // --- Demandes ------------------------------------------------------------------------------
+
+    private val json = ContentType.Application.Json
+
+    private suspend fun waitFor(what: String, condition: () -> Boolean) = kotlinx.coroutines.withTimeout(5_000) {
+        while (!condition()) kotlinx.coroutines.delay(10)
+    }.let { check(condition()) { what } }
+
+    @Test
+    fun `la liste des demandes donne chaque demande avec sa réponse et son état`() = routeTest { ports ->
+        ports.demands.add("codeur:1")
+        ports.demands.add("codeur:2", title = "Autre demande")
+        ports.demands.saveReply(
+            lab.doppio.bloom.core.model.DemandReply(
+                "codeur:1", "Un réseau de salles veut une app.", "Commencer hors ligne.", "Bonjour, une question ?", listOf("À relire"),
+                "playguide", listOf("[WARN] exclamation : ton trop vendeur"), lab.doppio.bloom.core.model.DemandReplyBasis.PASTED, "2026-11-04T09:00:00Z",
+                listOf(lab.doppio.bloom.core.model.DemandFinding(lab.doppio.bloom.core.model.DemandFindingKind.APP, "« Resa Sport » : pas encore noté", "https://apps.apple.com/fr/app/id1", excerpt = "jamais renvoyé")),
+            ),
+        )
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/demands").status)
+        assertEquals(
+            """[{"demand":{"key":"codeur:1","source":"Codeur","title":"Application mobile de réservation","url":"https://www.codeur.com/projects/1-projet",""" +
+                """"budget":"1 000 € à 10 000 €","categories":["Application mobile"],"publishedAt":"2026-11-03T09:00:00Z"},"state":"READY","running":false,"canReadPage":false,""" +
+                """"reply":{"demandKey":"codeur:1","understanding":"Un réseau de salles veut une app.","angle":"Commencer hors ligne.","body":"Bonjour, une question ?",""" +
+                """"cautions":["À relire"],"referenceKey":"playguide","guardReport":["[WARN] exclamation : ton trop vendeur"],"basis":"PASTED","createdAt":"2026-11-04T09:00:00Z",""" +
+                """"research":[{"kind":"APP","summary":"« Resa Sport » : pas encore noté","url":"https://apps.apple.com/fr/app/id1"}]},""" +
+                """"referenceClient":"PlayGuide","error":null,"closedAs":null},""" +
+                """{"demand":{"key":"codeur:2","source":"Codeur","title":"Autre demande","url":"https://www.codeur.com/projects/2-projet",""" +
+                """"budget":"1 000 € à 10 000 €","categories":["Application mobile"],"publishedAt":"2026-11-03T09:00:00Z"},"state":"NEEDS_TEXT","running":false,"canReadPage":false,"reply":null,"referenceClient":null,"error":null,"closedAs":null}]""",
+            client.get("/api/demands") { admin() }.bodyAsText(),
+        )
+    }
+
+    @Test
+    fun `préparer une réponse à partir d'un texte collé répond 202 et confie le texte au rédacteur`() = routeTest { ports ->
+        ports.demands.add()
+        val text = lab.doppio.bloom.core.usecase.REQUEST_TEXT
+        val response = client.post("/api/demands/reply") { admin(); contentType(json); setBody("""{"key":"codeur:1","text":"$text"}""") }
+        assertEquals(HttpStatusCode.Accepted, response.status)
+        assertEquals("""{"status":"lancée"}""", response.bodyAsText())
+        waitFor("the reply is stored") { ports.demands.row().reply != null }
+        assertEquals(text, ports.replyWriter.calls.single().second)
+        assertTrue(""""state":"READY"""" in client.get("/api/demands") { admin() }.bodyAsText())
+    }
+
+    @Test
+    fun `préparer sans texte et sans lecture de page répond 400`() = routeTest { ports ->
+        ports.demands.add()
+        val missing = client.post("/api/demands/reply") { admin(); contentType(json); setBody("""{"key":"codeur:1"}""") }
+        assertEquals(HttpStatusCode.BadRequest, missing.status)
+        assertEquals("""{"error":"Collez le texte de la demande pour préparer la réponse"}""", missing.bodyAsText())
+        val short = client.post("/api/demands/reply") { admin(); contentType(json); setBody("""{"key":"codeur:1","text":"Trop court."}""") }
+        assertEquals(HttpStatusCode.BadRequest, short.status)
+        assertEquals("""{"error":"Le texte collé est trop court pour préparer une réponse"}""", short.bodyAsText())
+        assertTrue(ports.replyWriter.calls.isEmpty())
+    }
+
+    @Test
+    fun `une demande inconnue répond 404, une demande fermée 409`() = routeTest { ports ->
+        val body = """{"key":"codeur:1","text":"${lab.doppio.bloom.core.usecase.REQUEST_TEXT}"}"""
+        val unknown = client.post("/api/demands/reply") { admin(); contentType(json); setBody(body) }
+        assertEquals(HttpStatusCode.NotFound, unknown.status)
+        assertEquals("""{"error":"Demande introuvable"}""", unknown.bodyAsText())
+
+        ports.demands.add()
+        ports.demands.markClosed("codeur:1", lab.doppio.bloom.core.model.DemandClosure.CLOSED, java.time.Instant.EPOCH)
+        val closed = client.post("/api/demands/reply") { admin(); contentType(json); setBody(body) }
+        assertEquals(HttpStatusCode.Conflict, closed.status)
+        assertEquals("""{"error":"Cette demande est fermée sur Codeur"}""", closed.bodyAsText())
+        assertTrue(""""state":"CLOSED","running":false,"canReadPage":false,"reply":null,"referenceClient":null,"error":null,"closedAs":"CLOSED"""" in client.get("/api/demands") { admin() }.bodyAsText())
+    }
+
+    @Test
+    fun `une préparation déjà en cours répond 409`() = routeTest { ports ->
+        ports.demands.add()
+        ports.replyWriter.gate = kotlinx.coroutines.CompletableDeferred()
+        val body = """{"key":"codeur:1","text":"${lab.doppio.bloom.core.usecase.REQUEST_TEXT}"}"""
+        assertEquals(HttpStatusCode.Accepted, client.post("/api/demands/reply") { admin(); contentType(json); setBody(body) }.status)
+        val second = client.post("/api/demands/reply") { admin(); contentType(json); setBody(body) }
+        assertEquals(HttpStatusCode.Conflict, second.status)
+        assertEquals("""{"status":"déjà en cours"}""", second.bodyAsText())
+        assertTrue(""""running":true""" in client.get("/api/demands") { admin() }.bodyAsText())
+        ports.replyWriter.gate!!.complete(Unit)
+        waitFor("the reply is stored") { ports.demands.row().reply != null }
+    }
 }

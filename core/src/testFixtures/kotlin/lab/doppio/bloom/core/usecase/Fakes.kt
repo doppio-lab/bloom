@@ -7,6 +7,15 @@ import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.Contact
 import lab.doppio.bloom.core.model.ContactId
 import lab.doppio.bloom.core.model.Demand
+import lab.doppio.bloom.core.model.DemandClosure
+import lab.doppio.bloom.core.model.DemandFinding
+import lab.doppio.bloom.core.model.DemandPage
+import lab.doppio.bloom.core.model.DemandPageResult
+import lab.doppio.bloom.core.model.DemandPageStatus
+import lab.doppio.bloom.core.model.DemandReply
+import lab.doppio.bloom.core.model.DemandReplyAttempt
+import lab.doppio.bloom.core.model.DemandReplyDraft
+import lab.doppio.bloom.core.model.DemandReplyOutcome
 import lab.doppio.bloom.core.model.DiscoveryReport
 import lab.doppio.bloom.core.model.Dossier
 import lab.doppio.bloom.core.model.Draft
@@ -34,6 +43,18 @@ import lab.doppio.bloom.core.port.InstanceLock
 import lab.doppio.bloom.core.port.AccountRow
 import lab.doppio.bloom.core.port.Blocked
 import lab.doppio.bloom.core.port.Coach
+import lab.doppio.bloom.core.port.AppFound
+import lab.doppio.bloom.core.port.AppSearch
+import lab.doppio.bloom.core.port.CitedPage
+import lab.doppio.bloom.core.port.CitedPages
+import lab.doppio.bloom.core.port.DemandPages
+import lab.doppio.bloom.core.port.DemandResearchPlan
+import lab.doppio.bloom.core.port.DemandResearchPlanner
+import lab.doppio.bloom.core.port.WebResult
+import lab.doppio.bloom.core.port.WebSearch
+import lab.doppio.bloom.core.port.DemandReplyRepository
+import lab.doppio.bloom.core.port.DemandReplyWriter
+import lab.doppio.bloom.core.port.DemandRow
 import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.Discovery
 import lab.doppio.bloom.core.port.DiscoveryStateRepository
@@ -53,6 +74,7 @@ import lab.doppio.bloom.core.port.Researcher
 import lab.doppio.bloom.core.port.SequenceRepository
 import lab.doppio.bloom.core.scoring.ScoreBreakdown
 import java.time.Clock
+import kotlinx.coroutines.CompletableDeferred
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -344,4 +366,91 @@ class FakeAgentRunRepository : AgentRunRepository {
 
 class FakeInstanceLock(var held: Boolean = true) : InstanceLock {
     override fun tryHold(): Boolean = held
+}
+
+/** What a client could have written: long enough to be accepted as the text of a request. */
+const val REQUEST_TEXT = "Nous cherchons un studio pour créer une application mobile de réservation pour notre réseau de salles de sport, sur iOS et Android."
+
+class FakeDemandReplyRepository : DemandReplyRepository {
+    val rows = linkedMapOf<String, DemandRow>()
+    val dismissed = mutableSetOf<String>()
+
+    fun add(key: String = "codeur:1", title: String = "Application mobile de réservation"): Demand {
+        val d = Demand(key, "Codeur", title, "https://www.codeur.com/projects/${key.substringAfter(':')}-projet", "1 000 € à 10 000 €", listOf("Application mobile"), "2026-11-03T09:00:00Z")
+        rows[key] = DemandRow(d)
+        return d
+    }
+
+    fun row(key: String = "codeur:1"): DemandRow = rows.getValue(key)
+
+    override suspend fun demandRows(limit: Int): List<DemandRow> = rows.values.filter { it.demand.key !in dismissed }.take(limit)
+    override suspend fun demandRow(key: String): DemandRow? = rows[key]?.takeIf { key !in dismissed }
+    override suspend fun saveReply(reply: DemandReply) {
+        rows[reply.demandKey] = row(reply.demandKey).copy(reply = reply, attempt = DemandReplyAttempt())
+    }
+    override suspend fun recordAttempt(key: String, outcome: DemandReplyOutcome, error: String?, counts: Boolean, at: Instant) {
+        val before = row(key).attempt
+        rows[key] = row(key).copy(attempt = DemandReplyAttempt(before.attempts + if (counts) 1 else 0, at, outcome, error))
+    }
+    override suspend fun markPageRead(key: String, at: Instant) { rows[key] = row(key).copy(pageReadAt = at) }
+    override suspend fun markClosed(key: String, closure: DemandClosure, at: Instant) { rows[key] = row(key).copy(closure = closure) }
+}
+
+class FakeDemandReplyWriter(var failure: Exception? = null) : DemandReplyWriter {
+    val calls = mutableListOf<Pair<Demand, String>>()
+    var draft = DemandReplyDraft("Un réseau de salles de sport veut une app de réservation.", "Commencer par la réservation hors ligne.", "Bonjour, une question ?")
+
+    /** When set, the writer waits for it: lets a test observe a preparation in progress. */
+    var gate: CompletableDeferred<Unit>? = null
+
+    /** The findings handed over with each call. */
+    val findings = mutableListOf<List<DemandFinding>>()
+
+    override suspend fun write(demand: Demand, requestText: String, findings: List<DemandFinding>): DemandReplyDraft {
+        calls += demand to requestText
+        this.findings += findings
+        gate?.await()
+        failure?.let { throw it }
+        return draft
+    }
+}
+
+fun openPage(description: String = REQUEST_TEXT, status: DemandPageStatus = DemandPageStatus.OPEN) =
+    DemandPageResult.Read(DemandPage("Application mobile de réservation", description, status, 12))
+
+class FakeDemandPages(var result: DemandPageResult = openPage()) : DemandPages {
+    val reads = mutableListOf<String>()
+    var failure: Exception? = null
+
+    override suspend fun read(demand: Demand): DemandPageResult {
+        reads += demand.key
+        failure?.let { throw it }
+        return result
+    }
+}
+
+class FakeDemandResearchPlanner(var plan: DemandResearchPlan = DemandResearchPlan(listOf("réservation cours sport"), listOf("Resamania API")), var failure: Exception? = null) : DemandResearchPlanner {
+    var calls = 0
+
+    override suspend fun plan(demand: Demand, requestText: String): DemandResearchPlan { calls++; failure?.let { throw it }; return plan }
+}
+
+class FakeAppSearch(var failure: Exception? = null) : AppSearch {
+    val terms = mutableListOf<String>()
+    var results = listOf(AppFound("Resa Sport", "Resa SAS", 4.6, 12345, "https://apps.apple.com/fr/app/id1", "Réservez vos cours de sport."))
+
+    override suspend fun search(term: String, limit: Int): List<AppFound> { terms += term; failure?.let { throw it }; return results.take(limit) }
+}
+
+class FakeWebSearch(var failure: Exception? = null) : WebSearch {
+    val queries = mutableListOf<String>()
+    var results = listOf(WebResult("API Resamania", "https://www.resamania.com/api", "Une API REST pour le planning."))
+
+    override suspend fun search(query: String, limit: Int): List<WebResult> { queries += query; failure?.let { throw it }; return results.take(limit) }
+}
+
+class FakeCitedPages(var page: CitedPage? = CitedPage("Notre salle", "Douze salles en Bretagne.")) : CitedPages {
+    val urls = mutableListOf<String>()
+
+    override suspend fun read(url: String, maxChars: Int): CitedPage? { urls += url; return page }
 }

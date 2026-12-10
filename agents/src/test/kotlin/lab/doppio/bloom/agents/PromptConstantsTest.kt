@@ -1,5 +1,8 @@
 package lab.doppio.bloom.agents
 
+import lab.doppio.bloom.core.guard.DemandReplyGuard
+import lab.doppio.bloom.core.guard.DemandReplyGuardInput
+import lab.doppio.bloom.core.guard.Severity
 import lab.doppio.bloom.core.model.EventType
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.ReplyIntent
@@ -28,5 +31,14 @@ class PromptConstantsTest {
         val lines = Prompts.replyClassifier.lines()
         assertEquals("Intentions possibles : INTERESTED, MEETING_REQUEST, NOT_NOW, WRONG_PERSON, REFERRAL, NOT_INTERESTED,", lines[1])
         assertEquals("UNSUBSCRIBE, OUT_OF_OFFICE, BOUNCE, OTHER.", lines[2])
+    }
+
+    @Test
+    fun `les expressions interdites citées dans le prompt des demandes sont refusées par le garde-fou`() {
+        fun blocked(body: String) = DemandReplyGuard.check(DemandReplyGuardInput("$body ?", "", null)).filter { it.severity == Severity.BLOCK }.map { it.rule }
+        DEMAND_REPLY_BANNED.forEach { assertEquals(listOf("vocabulaire"), blocked("Nous voulons dire $it ici"), it) }
+        DEMAND_REPLY_SUPERLATIVES.forEach { assertEquals(listOf("superlatif"), blocked("Nous sommes $it ici"), it) }
+        val prompt = Prompts.demandReply("Renaud")
+        (DEMAND_REPLY_BANNED + DEMAND_REPLY_SUPERLATIVES).forEach { assertTrue("« $it »" in prompt, it) }
     }
 }

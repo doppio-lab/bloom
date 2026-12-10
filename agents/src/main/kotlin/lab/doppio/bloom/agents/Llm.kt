@@ -169,4 +169,6 @@ object AgentName {
     const val RESEARCH_EXPLORE = "research-explore"
     const val RESEARCH_SYNTHESIS = "research-synthesis"
     const val WRITER = "writer"
+    const val DEMAND_REPLY = "demand-reply"
+    const val DEMAND_RESEARCH = "demand-research"
 }

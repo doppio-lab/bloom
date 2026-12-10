@@ -17,6 +17,9 @@ import lab.doppio.bloom.core.port.AgentRunRepository
 import lab.doppio.bloom.core.port.Coach
 import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.DealRepository
+import lab.doppio.bloom.core.port.DemandReplyRepository
+import lab.doppio.bloom.core.port.DemandReplyWriter
+import lab.doppio.bloom.core.port.DemandResearchPlanner
 import lab.doppio.bloom.core.port.Discovery
 import lab.doppio.bloom.core.port.DiscoveryStateRepository
 import lab.doppio.bloom.core.port.DraftRepository
@@ -35,6 +38,9 @@ import lab.doppio.bloom.core.port.SequenceRepository
 import lab.doppio.bloom.core.usecase.FakeAccountRepository
 import lab.doppio.bloom.core.usecase.FakeAgentRunRepository
 import lab.doppio.bloom.core.usecase.FakeDealRepository
+import lab.doppio.bloom.core.usecase.FakeDemandReplyRepository
+import lab.doppio.bloom.core.usecase.FakeDemandReplyWriter
+import lab.doppio.bloom.core.usecase.FakeDemandResearchPlanner
 import lab.doppio.bloom.core.usecase.FakeInstanceLock
 import lab.doppio.bloom.core.usecase.FakeClassifier
 import lab.doppio.bloom.core.usecase.FakeCoach
@@ -78,6 +84,8 @@ class TestPorts {
     val replies = FakeReplyRepository()
     val deals = FakeDealRepository()
     val events = FakeEventRepository()
+    val demands = FakeDemandReplyRepository()
+    val replyWriter = FakeDemandReplyWriter()
     val tokens = UnsubscribeTokens(UNSUBSCRIBE_SECRET)
 
     /** Binds every port the use cases and the routes need to its fake. Declared after the real modules, it wins. */
@@ -102,6 +110,9 @@ class TestPorts {
         single<MailSender> { FakeMailSender() }
         single<Inbox> { FakeInbox() }
         single<Discovery> { FakeDiscovery() }
+        single<DemandReplyRepository> { demands }
+        single<DemandReplyWriter> { replyWriter }
+        single<DemandResearchPlanner> { FakeDemandResearchPlanner() }
         single { tokens }
     }
 }

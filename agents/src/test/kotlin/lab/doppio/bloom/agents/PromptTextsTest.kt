@@ -34,6 +34,12 @@ class PromptTextsTest {
     fun `coach prompt`() = assertEquals(golden("coach"), Prompts.coach)
 
     @Test
+    fun `le prompt des réponses aux demandes`() = assertEquals(golden("demand-reply"), Prompts.demandReply("{S}"))
+
+    @Test
+    fun `le prompt des recherches avant réponse`() = assertEquals(golden("demand-research"), Prompts.demandResearch)
+
+    @Test
     fun `tool descriptions keep their numbers`() {
         fun fn(c: kotlin.reflect.KClass<*>, name: String) = c.memberFunctions.first { it.name == name }.findAnnotation<LLMDescription>()!!.value
         assertEquals("Liste les 15 comptes les mieux classés avec score, offre recommandée et raisons", fn(MetricsTools::class, "topAccounts"))
@@ -63,5 +69,8 @@ class PromptTextsTest {
         assertEquals(4_000, ReplyLimits.REPLY_CHARS)
         assertEquals(400, ReplyLimits.HARD_STOP_SCAN_CHARS)
         assertEquals(15, CoachLimits.MAX_ITERATIONS)
+        assertEquals(2, DemandReplyAgentLimits.MAX_REPAIRS)
+        assertEquals("=====", DemandReplyAgentLimits.DELIMITER)
+        assertEquals(200, DemandReplyAgentLimits.FIELD_CHARS)
     }
 }

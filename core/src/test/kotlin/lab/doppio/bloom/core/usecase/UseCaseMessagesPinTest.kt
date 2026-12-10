@@ -108,6 +108,20 @@ class UseCaseMessagesPinTest {
     }
 
     @Test
+    fun `les refus de préparer une réponse à une demande gardent leurs phrases`() = runTest {
+        val demands = FakeDemandReplyRepository().apply { add() }
+        val prepare = PrepareDemandReply(demands, FakeDemandReplyWriter(), clockAt(WEDNESDAY_MORNING))
+        assertEquals(
+            "Collez le texte de la demande pour préparer la réponse",
+            assertFailsWith<IllegalArgumentException> { prepare.request("codeur:1") }.message,
+        )
+        assertEquals(
+            "Le texte collé est trop court pour préparer une réponse",
+            assertFailsWith<IllegalArgumentException> { prepare.request("codeur:1", "Trop court.") }.message,
+        )
+    }
+
+    @Test
     fun `exclusion reasons`() {
         assertEquals("liste d'exclusion : capgemini", Exclusions.reason("Capgemini"))
         assertEquals("mot-clé : consulting", Exclusions.reason("Acme Consulting Partners"))
