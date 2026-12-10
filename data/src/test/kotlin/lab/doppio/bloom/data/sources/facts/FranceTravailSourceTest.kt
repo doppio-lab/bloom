@@ -137,6 +137,17 @@ class FranceTravailSourceTest {
     }
 
     @Test
+    fun `workplace reads the lieuTravail of an offer`() {
+        val source = source(http())
+        val paris = parseJson("""{"id":"1","lieuTravail":{"libelle":"75 - PARIS 08","latitude":48.87,"longitude":2.31,"codePostal":"75008","commune":"75108"}}""").jsonObject
+        val place = source.workplace(paris)!!.places.single()
+        assertEquals(listOf("Paris", "75008", "75", "Île-de-France", "FR", 8), listOf(place.city, place.postalCode, place.department, place.region, place.country, place.arrondissement))
+        val national = parseJson("""{"id":"2","lieuTravail":{"libelle":"France"}}""").jsonObject
+        assertEquals(true, source.workplace(national)!!.inFrance)
+        assertEquals(null, source.workplace(parseJson(offer("3")).jsonObject))
+    }
+
+    @Test
     fun `the offer accessors read the company and the id`() {
         val source = source(http())
         val o = parseJson(offer("9", company = "  Acme  ")).jsonObject

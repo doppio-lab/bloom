@@ -31,6 +31,14 @@ class CompanyRegistrySourceTest {
     }
 
     @Test
+    fun `the head office of a record is read from its siege`() = runTest {
+        val record = """{"results":[{"siren":"824012173","nom_complet":"SWILE","siege":{"code_postal":"75008","libelle_commune":"PARIS 8","departement":"75"}}]}"""
+        val place = source(MockHttp { json(record) }).search("swile").single().headquarters!!.places.single()
+        assertEquals(listOf("Paris", "75008", "75", 8), listOf(place.city, place.postalCode, place.department, place.arrondissement))
+        assertNull(source(registry).search("swile").single().headquarters)
+    }
+
+    @Test
     fun `bySiren looks the SIREN up as a query and checks it`() = runTest {
         val http = registry
         assertEquals("SWILE (SWILE)", source(http).bySiren("824012173")?.name)

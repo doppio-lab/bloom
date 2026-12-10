@@ -44,7 +44,6 @@ class GitHubSource(
     override val label = "GitHub"
     override val recheckAfterDays: Long = RECHECK_AFTER_DAYS
     private val limiter = RateLimiter(MIN_INTERVAL, clock)
-    private val france = Regex("(?i)france|paris|lyon|nantes|bordeaux|toulouse|lille|marseille|rennes|montpellier|grenoble|strasbourg")
 
     private suspend fun api(path: String, query: String? = null): JsonObject = limiter.run {
         val res = http.get("$API_URL$path") {
@@ -69,7 +68,7 @@ class GitHubSource(
             if (lookups++ >= maxLookups) break
             val org = GitHub.parseOrg(api("/orgs/$login"))
             // Organisations outside France, or without a website to tie them to a company, are remembered and skipped
-            if (org == null || org.website == null || org.location?.let { france.containsMatchIn(it) } != true) {
+            if (org == null || org.website == null || !org.inFrance) {
                 markSeen(seenKey, false, DiscoveryNotes.ORGANISATION_OUT_OF_SCOPE)
                 continue
             }

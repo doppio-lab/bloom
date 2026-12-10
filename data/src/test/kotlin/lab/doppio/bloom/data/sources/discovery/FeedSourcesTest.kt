@@ -165,6 +165,19 @@ class FeedSourcesTest {
     }
 
     @Test
+    fun `GitHub reads the usual French spellings of a location and refuses the foreign homonyms`() = runTest {
+        fun org(location: String) = """{"login":"xemantic","name":"Xemantic","blog":"https://xemantic.com","location":"$location","html_url":"https://github.com/xemantic","type":"Organization"}"""
+        for (location in listOf("Paris, France", "Lyon (69)", "75008 Paris", "Île-de-France", "Toulouse, Occitanie", "FR", "Remote - France")) {
+            assertEquals(1, github(githubApi(org(location))).leads(now).size, location)
+        }
+        for (location in listOf("Berlin", "Paris, Texas, USA", "Montreal, QC, Canada", "Remote", "")) {
+            val seen = Seen()
+            assertEquals(emptyList(), github(githubApi(org(location)), seen).leads(now), location)
+            assertEquals("organisation hors France ou sans site", seen.marked.single().third)
+        }
+    }
+
+    @Test
     fun `GitHub skips organisations already seen and respects the lookup budget`() = runTest {
         val seen = Seen().apply { known += "github:xemantic" }
         val http = githubApi()
