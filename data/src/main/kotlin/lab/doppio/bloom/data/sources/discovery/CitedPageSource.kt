@@ -6,7 +6,7 @@ import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.charset
 import io.ktor.http.contentType
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import io.ktor.http.isSuccess
 import java.net.InetAddress
@@ -46,7 +46,7 @@ class CitedPageSource(
                 http.prepareGet(url).execute { response ->
                     if (!response.status.isSuccess() || response.contentType()?.match(ContentType.Text.Html) != true) return@execute null
                     // The body is read as it comes and no further than the cap: a server cannot fill the memory
-                    val bytes = response.bodyAsChannel().readRemaining(MAX_PAGE_BYTES.toLong()).readByteArray()
+                    val bytes = response.bodyAsChannel().readBuffer(MAX_PAGE_BYTES.toLong()).readByteArray()
                     val doc = Jsoup.parse(String(bytes, response.charset() ?: Charsets.UTF_8), url)
                     doc.select("script, style, nav, footer, noscript, svg").remove()
                     CitedPage(doc.title().trim(), doc.body().text().take(maxChars))
