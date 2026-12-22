@@ -32,7 +32,8 @@ services:
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/bloom
       # Read by the Gradle start script: leave room for Postgres and Caddy on a small VPS
-      JAVA_OPTS: -XX:MaxRAMPercentage=60
+      # Out of memory, the process stops and Docker restarts it, instead of staying up half dead
+      JAVA_OPTS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
     # Loopback only: tailscale serve publishes the dashboard on the tailnet, Caddy the public paths
     ports:
       - "127.0.0.1:8080:8080"

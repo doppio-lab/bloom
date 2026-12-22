@@ -1,0 +1,35 @@
+# Weekly library updates in two pull requests at most, monthly for what moves slowly. CI runs the whole build on each.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    # A week of hindsight: a broken or hijacked release is usually pulled within days
+    cooldown:
+      default-days: 7
+    groups:
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ["org.jetbrains.kotlin*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  # Java and PostgreSQL majors need a migration plan, not a pull request
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy]
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]

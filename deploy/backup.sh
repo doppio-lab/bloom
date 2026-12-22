@@ -6,7 +6,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 set -a; source ./restic.env; set +a
 
-docker compose -f docker-compose.prod.yml exec -T db pg_dump -U "${DB_USER:-bloom}" -Fc bloom \
-  | restic backup --stdin --stdin-filename bloom.dump --tag bloom
+# Dumped to a private file and read back before it is sent: piped straight into restic, a dump that dies halfway
+# would still become the latest snapshot, the one a restore takes.
+dump="$(mktemp)"
+trap 'rm -f "$dump"' EXIT
+db=(docker compose -f docker-compose.prod.yml exec -T db)
+"${db[@]}" pg_dump -U "${DB_USER:-bloom}" -Fc bloom > "$dump"
+"${db[@]}" pg_restore --list < "$dump" > /dev/null
+
+restic backup --stdin --stdin-filename bloom.dump --tag bloom < "$dump"
 
 restic forget --tag bloom --keep-daily 14 --keep-weekly 8 --prune
