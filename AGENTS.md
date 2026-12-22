@@ -29,7 +29,7 @@ Never put logic in a route or an adapter that a use case could hold: that is wha
 
 ## Checking an interface change
 
-The dashboard sits behind basic auth. To see it without the password: `scripts/ui-demo.sh`, then open `http://localhost:8099/?demo=1` (example data, no server). `ProjectRulesTest` (in `:app:test`) fails on a colour literal or font outside the Thermos tokens, and on a sentence that `marketing/claims-audit.md` marks False. A hook runs it after edits to `index.html` and `README.md`. When you lift or add a False claim, edit the list in that test.
+The dashboard sits behind basic auth. To see it without the password: `scripts/ui-demo.sh`, then open `http://localhost:8099/?demo=1` (example data, no server). `ProjectRulesTest` (in `:app:test`) fails on a colour literal, a font outside the Prisme tokens or a resource loaded from another host, and on a sentence that `marketing/claims-audit.md` marks False. A hook runs it after edits to `index.html` and `README.md`. When you lift or add a False claim, edit the list in that test.
 
 ## Definition of done
 
@@ -52,14 +52,17 @@ The code follows the design, never the other way round.
 | --- | --- |
 | `project/Main.dc.html` (formerly `Bloom.dc.html`, version 4 on Thermos, with the Parcours board of version 5) | `app/src/main/resources/static/index.html` (the design's inline styles become CSS classes, value for value) |
 | the other artboards of `project/canvas.json` (`Parcours-*`, `Demandes`, `Pilotage*`, `Carnet`, `Resultats`, `Methode`, `Liste-noire`, `Etat-*`) | views and states of `Main.dc.html`, each one a `<dc-import name="Main" view="...">` |
-| `project/thermos/tokens/` (and `project/ds/thermos/tokens.json`) | the token block at the top of the `<style>` block of `index.html` (light on `:root`, dark on `.dark`) |
+| the Prisme design system, https://claude.ai/artifact/1MRg7qTJbLiQfAUQfpKgNS (tokens, `pz-*` components, refraction) | `app/src/main/resources/static/prisme/`, copied as is and never edited here (light on `[data-theme="light"]`, dark on `[data-theme="dark"]`); the `<style>` block of `index.html` only holds the page layer |
+
+The move to Prisme (glass rail, Pilotage as a bento and as the landing view) was made in the code first. Until it is
+published to the canvas, the canvas still shows Thermos: publish it before the next UI change.
 
 Rules for any change that touches layout, components, interface copy or visual tokens:
 
 1. Read the design first (Artifact tool, `action: "read"` on the URL above with `path: "project/README.md"`, then `project/Main.dc.html`). Design changes are published to the same URL.
 2. If the design already covers the change, port it to the code as it is. Do not reinterpret it.
 3. If it does not, update the design project first, then the code, in the same piece of work. Never ship a UI change that exists only in the repo.
-4. Tokens come from the Thermos design system (copied into `thermos/` of the Bloom design project). Do not add a color, font or radius in Bloom.
+4. Tokens and components come from the Prisme design system. Do not add a color, font or radius in Bloom. Its glass rules hold: no text on the canvas, at most two nested glass levels, no blur on rows, one primary button per view.
 5. Accepted differences are listed under "Known differences" in the design project's `README.md`. Anything else that differs is a bug in the code.
 
 Not designed yet, so the code is the only reference for now: the unsubscribe page in `app/.../web/UnsubscribeRoutes.kt`. Design it in the project before reworking it.

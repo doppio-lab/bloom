@@ -7,6 +7,6 @@ port="${1:-8099}"
 src="$(cd "$(dirname "$0")/.." && pwd)/app/src/main/resources/static"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-cp "$src/index.html" "$tmp/"
+cp -R "$src/." "$tmp/"
 echo "Dashboard demo: http://localhost:$port/?demo=1"
 cd "$tmp" && exec python3 -m http.server "$port" --bind 127.0.0.1
