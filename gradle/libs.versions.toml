@@ -14,7 +14,7 @@ angus-mail = "2.0.5"
 jsoup = "1.24.1"
 logback = "1.6.10"
 # Koog pulls Jackson 2.21.3, which has published advisories: remove once Koog moves past 2.21.7
-jackson = "2.21.7"
+jackson = "2.23.1"
 testcontainers = "2.0.5"
 
 [libraries]
