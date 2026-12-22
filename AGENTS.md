@@ -50,12 +50,12 @@ The code follows the design, never the other way round.
 
 | Design file | Implemented by |
 | --- | --- |
-| `project/Main.dc.html` (formerly `Bloom.dc.html`, version 4 on Thermos, with the Parcours board of version 5) | `app/src/main/resources/static/index.html` (the design's inline styles become CSS classes, value for value) |
-| the other artboards of `project/canvas.json` (`Parcours-*`, `Demandes`, `Pilotage*`, `Carnet`, `Resultats`, `Methode`, `Liste-noire`, `Etat-*`) | views and states of `Main.dc.html`, each one a `<dc-import name="Main" view="...">` |
+| `project/*.dc.html`: `Main` (Parcours) and the other artboards of `project/canvas.json` (`Parcours-*`, `Demandes`, `Pilotage*`, `Carnet`, `Resultats`, `Methode`, `Liste-noire`, `Etat-*`), each one a state of the page in plain markup | the views and states of `app/src/main/resources/static/index.html` |
+| `project/bloom.css` | the `<style>` block of `index.html`, rule for rule |
 | the Prisme design system, https://claude.ai/artifact/1MRg7qTJbLiQfAUQfpKgNS (tokens, `pz-*` components, refraction) | `app/src/main/resources/static/prisme/`, copied as is and never edited here (light on `[data-theme="light"]`, dark on `[data-theme="dark"]`); the `<style>` block of `index.html` only holds the page layer |
 
-The move to Prisme (glass rail, Pilotage as a bento and as the landing view) was made in the code first. Until it is
-published to the canvas, the canvas still shows Thermos: publish it before the next UI change.
+The artboards are drawn from the page with its example data; only the links of the rail work. Change an artboard and
+`bloom.css` first, then port it to `index.html`.
 
 Rules for any change that touches layout, components, interface copy or visual tokens:
 

@@ -55,6 +55,8 @@ svg.i { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor;
 .rail-open #nav .lb { display: block; flex: 1; text-align: left; }
 .rail-open #nav .pz-badge { position: static; }
 #nav .pz-badge:empty { display: none; }
+/* Until the first load, Pilotage only shows its first pane: the others would be empty glass */
+.cold .pz-bento > :not(.todo) { display: none; }
 #tip { position: fixed; z-index: 40; pointer-events: none; }
 .main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .bar.pz-topbar { position: sticky; top: calc(var(--space-4) + env(safe-area-inset-top, 0px)); z-index: 11; height: auto; min-height: var(--bar); padding: var(--space-2); gap: var(--space-2); }
@@ -401,7 +403,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 </style>
 
 <div class="pz-stage canvas" aria-hidden="true"></div>
-<div class="app" id="app">
+<div class="app cold" id="app">
   <div class="side" id="side">
     <nav class="pz-glass-thin pz-refract pz-nav pz-nav--rail" id="nav" aria-label="Rubriques">
       <a class="pz-nav__item" href="#pilotage" data-view="pilotage" data-tip="Pilotage" aria-label="Pilotage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg><span class="lb">Pilotage</span></a>
@@ -869,6 +871,7 @@ function setBanner(kind) {
   b.hidden = !kind;
   if (!kind) return;
   b.dataset.kind = kind;
+  if (!state.loaded) ["#headline", "#todo-title"].forEach((s) => { if ($(s)) $(s).textContent = "Données indisponibles"; });
   $("#banner-title").textContent = kind === "expired" ? "Session expirée." : "Le serveur ne répond pas.";
   $("#banner-text").textContent = kind === "expired" ? "Rechargez la page pour vous reconnecter."
     : state.loaded ? "Les données affichées datent du dernier chargement réussi." : "Rien n'est affiché tant qu'il ne répond pas.";
@@ -919,6 +922,7 @@ function watchRun() {
 
 function render() {
   // Drafts, replies and tasks have no list of their own: the panel of the board draws them (renderCounts draws the board)
+  $("#app").classList.remove("cold");
   renderShell(); renderRun(); renderPilotage(); renderDemands();
   renderBlacklist(); renderBook(); renderResults(); renderCounts();
 }

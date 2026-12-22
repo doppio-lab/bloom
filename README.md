@@ -47,9 +47,9 @@ module se résout, donc une dépendance oubliée fait échouer le build.
 
 L'UI et l'UX de Bloom sont conçues dans le canvas Claude Design
 [Bloom](https://claude.ai/artifact/HdwUT7G9kj5cc8HoLgKDR8), sur le design system
-[Prisme](https://claude.ai/artifact/1MRg7qTJbLiQfAUQfpKgNS) (verre liquide, thème clair ou sombre ; le canvas montre
-encore la version Thermos tant que cette refonte n'y est pas publiée). Le code suit la maquette, jamais l'inverse : tout changement de mise en page, de composant, de texte
-d'interface ou de token commence dans ce projet, puis est reporté dans
+[Prisme](https://claude.ai/artifact/1MRg7qTJbLiQfAUQfpKgNS) (verre liquide, thème clair ou sombre).
+Le code suit la maquette, jamais l'inverse : tout changement de mise en page, de composant, de texte d'interface ou de
+token commence dans ce projet, puis est reporté dans
 `app/src/main/resources/static/index.html`. Les règles détaillées sont dans `AGENTS.md`.
 
 ## Lancer le serveur en local
