@@ -1,6 +1,12 @@
 package lab.doppio.bloom.data.persistence.reply
 
+import java.time.Clock
 import java.time.Instant
+import java.time.temporal.ChronoUnit
+import lab.doppio.bloom.core.model.Retention
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.neq
 import java.time.LocalDate
 import lab.doppio.bloom.core.model.ReplyIntent
 import lab.doppio.bloom.core.port.LastReply
@@ -22,7 +28,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 
-class ExposedReplyRepository : ReplyRepository {
+class ExposedReplyRepository(private val clock: Clock = Clock.systemDefaultZone()) : ReplyRepository {
 
     override suspend fun saveReply(
         enrollmentId: Long?, from: String, subject: String?, body: String, intent: ReplyIntent,
@@ -63,6 +69,11 @@ class ExposedReplyRepository : ReplyRepository {
 
     override suspend fun markReplyHandled(id: Long) {
         dbQuery { RepliesTable.update({ RepliesTable.id eq id }) { it[handled] = true } }
+    }
+
+    override suspend fun purgeOldReplyBodies(now: Instant?): Int = dbQuery {
+        val limit = (now ?: clock.instant()).minus(Retention.REPLY_BODY_DAYS, ChronoUnit.DAYS)
+        RepliesTable.update({ (RepliesTable.receivedAt less limit) and (RepliesTable.body neq "") }) { it[body] = "" }
     }
 
     override suspend fun isSuppressed(email: String): Boolean = dbQuery {

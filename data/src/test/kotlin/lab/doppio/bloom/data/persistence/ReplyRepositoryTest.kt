@@ -1,5 +1,8 @@
 package lab.doppio.bloom.data.persistence
 
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import lab.doppio.bloom.data.persistence.reply.RepliesTable
+import java.time.temporal.ChronoUnit
 import kotlin.test.assertNull
 import kotlin.test.assertEquals
 import java.time.LocalDate
@@ -52,5 +55,19 @@ class ReplyRepositoryTest {
         assertEquals(ReplyIntent.NOT_INTERESTED, replies.lastReply(7, "alex@client.fr")?.intent)
         assertNull(replies.lastReply(7, "autre@client.fr"))
         assertNull(replies.lastReply(7, null))
+    }
+
+    @Test
+    fun `le texte des réponses de plus de 12 mois est effacé, l'intention et le résumé restent`() = runTest {
+        val now = Instant.parse("2026-11-10T08:00:00Z")
+        val old = replies.saveReply(null, "a@x.fr", "Re", "texte ancien", ReplyIntent.NOT_NOW, 0.9, null, "Plus tard", now.minus(400, ChronoUnit.DAYS), "<old@x>")
+        replies.saveReply(null, "b@x.fr", "Re", "texte récent", ReplyIntent.INTERESTED, 0.9, null, "Intéressé", now.minus(10, ChronoUnit.DAYS), "<new@x>")
+
+        assertEquals(1, replies.purgeOldReplyBodies(now))
+        assertEquals(0, replies.purgeOldReplyBodies(now), "a second run has nothing left to blank")
+
+        val rows = dbQuery { RepliesTable.selectAll().associate { it[RepliesTable.id] to (it[RepliesTable.body] to it[RepliesTable.summary]) } }
+        assertEquals("" to "Plus tard", rows.getValue(old))
+        assertEquals(listOf("texte récent"), rows.filterKeys { it != old }.values.map { it.first })
     }
 }

@@ -16,6 +16,8 @@ import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.Discovery
 import lab.doppio.bloom.core.port.DiscoveryStateRepository
 import lab.doppio.bloom.core.port.EventRepository
+import lab.doppio.bloom.core.port.FactRepository
+import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.JobRunRepository
 import lab.doppio.bloom.core.port.OfficerRepository
 import org.slf4j.LoggerFactory
@@ -47,6 +49,8 @@ class RunPeriodicJobs(
     private val officerRepo: OfficerRepository,
     private val discoveryState: DiscoveryStateRepository,
     private val prepareDemandReplies: PrepareDemandReplies,
+    private val replyRepo: ReplyRepository,
+    private val factRepo: FactRepository,
     policy: SendingPolicy,
     private val clock: Clock,
 ) {
@@ -75,7 +79,8 @@ class RunPeriodicJobs(
             }
         }
 
-        if (now.hour in 2..4) job(JobName.DISCOVERY, today, spawn) {
+        // A manual run in progress would make the night job a no-op recorded as done: it is not claimed, the next tick retries
+        if (now.hour in 2..4 && !runDiscovery.running) job(JobName.DISCOVERY, today, spawn) {
             runDiscovery()
             if (jobRunRepo.claimJob(JobName.RESEARCH.key, today)) run(JobName.RESEARCH) { researchBatch() }
         }
@@ -92,7 +97,11 @@ class RunPeriodicJobs(
             val purged = contactRepo.purgeStaleContacts()
             val officers = officerRepo.purgeStaleOfficers()
             val demands = discoveryState.purgeOldDemands()
-            eventRepo.logEvent(EventType.GDPR_PURGE, payload = GdprPurgePayload(purged, officers, demands).toJson())
+            val replyBodies = replyRepo.purgeOldReplyBodies()
+            // Not personal data, but nothing reads them any more
+            val signals = factRepo.purgeOldSignals()
+            val seenKeys = discoveryState.purgeOldSeen()
+            eventRepo.logEvent(EventType.GDPR_PURGE, payload = GdprPurgePayload(purged, officers, demands, replyBodies, signals, seenKeys).toJson())
         }
     }
 

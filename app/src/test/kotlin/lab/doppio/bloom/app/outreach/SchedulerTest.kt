@@ -31,7 +31,7 @@ class SchedulerTest {
         val loops = Job()
         try {
             val koin = app.koin
-            val scheduler = Scheduler(FakeInstanceLock(leader), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), time = time)
+            val scheduler = Scheduler(LeaderGate(FakeInstanceLock(held = leader, free = leader)), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), time = time)
             scheduler.start(CoroutineScope(loops + StandardTestDispatcher(testScheduler)))
             runCurrent()
             check(scheduler)

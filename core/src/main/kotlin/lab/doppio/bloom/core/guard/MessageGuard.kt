@@ -54,7 +54,9 @@ object MessageGuard {
     )
     internal val emojiRegex = Regex("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{1F000}-\\x{1F2FF}]")
     internal val urlRegex = Regex("""https?://\S+|www\.\S+""")
-    internal val numberRegex = Regex("""\d+(?:[  .,]\d+)*""")
+    // Thousands separators: space, no-break space, narrow no-break space (French), dot, comma
+    private const val NUMBER_SEPARATORS = "[ \u00A0\u202F.,]"
+    internal val numberRegex = Regex("\\d+(?:$NUMBER_SEPARATORS\\d+)*")
 
     internal val ambiguousNames = setOf("routine", "proton")
 
@@ -73,13 +75,18 @@ object MessageGuard {
     )
     internal val numberWordRegex = Regex("""(?<![\p{L}-])(?:${numberWords.keys.joinToString("|")})(?![\p{L}-])""")
 
+    /** Marker plus the space before it: "paiement [F:a2]." gives "paiement.", and "minutes ? [F:a2]" keeps its French space. */
+    private val citationWithSpaceRegex = Regex(" ?" + citationRegex.pattern)
+
     fun stripCitations(text: String): String =
-        citationRegex.replace(text, "").replace(Regex(" {2,}"), " ").replace(Regex(" +([.,;:!?])"), "$1").trim()
+        citationWithSpaceRegex.replace(text, "").replace(Regex(" {2,}"), " ").trim()
 
     fun check(input: GuardInput): List<Violation> {
         val v = mutableListOf<Violation>()
         val plain = stripCitations(input.body)
-        val lower = (input.subject.orEmpty() + "\n" + plain).lowercase()
+        // Subject and body together: a number or a link in the subject reaches the prospect just the same
+        val full = input.subject.orEmpty() + "\n" + plain
+        val lower = full.lowercase()
 
         // 1. Typographie et ton
         if ('—' in lower || " – " in lower) {
@@ -134,7 +141,7 @@ object MessageGuard {
             append(' ').append(input.offer.label)
         }
         val known = knownNumbers(provenanceText)
-        writtenNumbers(input.subject.orEmpty() + "\n" + plain)
+        writtenNumbers(full)
             .filter { it !in GuardLimits.ALWAYS_ALLOWED_NUMBERS && it !in known }
             .forEach { v += Violation("chiffre-non-sourcé", Severity.BLOCK, GuardMessages.unsourcedNumber(it)) }
 
@@ -155,10 +162,10 @@ object MessageGuard {
         }
 
         // 6. Délivrabilité
-        if (input.channel == Channel.EMAIL && input.stepIndex == 0 && urlRegex.containsMatchIn(plain)) {
+        if (input.channel == Channel.EMAIL && input.stepIndex == 0 && urlRegex.containsMatchIn(full)) {
             v += Violation("lien", Severity.BLOCK, GuardMessages.NO_LINK_IN_FIRST_EMAIL)
         }
-        urlRegex.findAll(plain).map { it.value }.filterNot(::isOwnLink).forEach {
+        urlRegex.findAll(full).map { it.value }.filterNot(::isOwnLink).forEach {
             v += Violation("lien", Severity.BLOCK, GuardMessages.externalLink(it))
         }
 
@@ -200,6 +207,6 @@ object MessageGuard {
             .filter { it.key != declaredKey }
             .filter { ref -> ref.client.substringBefore(" (").lowercase().let { name -> Regex("\\b${Regex.escape(name)}\\b").containsMatchIn(lower) } }
 
-    internal fun String.normalizeNumber(): String = replace(Regex("[  .,]"), "")
+    internal fun String.normalizeNumber(): String = replace(Regex(NUMBER_SEPARATORS), "")
     private fun String.normalizeNumbers(): String = numberRegex.replace(this) { it.value.normalizeNumber() }
 }

@@ -1,5 +1,6 @@
 package lab.doppio.bloom.core.port
 
+import java.time.Instant
 import lab.doppio.bloom.core.model.ContactId
 import lab.doppio.bloom.core.model.Enrollment
 import lab.doppio.bloom.core.model.EnrollmentStatus
