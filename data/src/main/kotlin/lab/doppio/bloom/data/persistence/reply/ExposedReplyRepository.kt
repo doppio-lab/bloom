@@ -3,6 +3,7 @@ package lab.doppio.bloom.data.persistence.reply
 import java.time.Instant
 import java.time.LocalDate
 import lab.doppio.bloom.core.model.ReplyIntent
+import lab.doppio.bloom.core.port.LastReply
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.ReplyRow
 import lab.doppio.bloom.data.persistence.account.AccountsTable
@@ -13,6 +14,8 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
@@ -34,6 +37,14 @@ class ExposedReplyRepository : ReplyRepository {
 
     override suspend fun replyRecorded(inboundKey: String): Boolean = dbQuery {
         RepliesTable.selectAll().where { RepliesTable.inboundKey eq inboundKey }.any()
+    }
+
+    override suspend fun lastReply(enrollmentId: Long, email: String?): LastReply? = dbQuery {
+        val ofEnrollment = RepliesTable.enrollmentId eq enrollmentId
+        RepliesTable.selectAll()
+            .where { if (email == null) ofEnrollment else ofEnrollment or (RepliesTable.fromAddress.lowerCase() eq email.lowercase()) }
+            .orderBy(RepliesTable.receivedAt, SortOrder.DESC).limit(1).firstOrNull()
+            ?.let { LastReply(ReplyIntent.valueOf(it[RepliesTable.intent]), it[RepliesTable.followUpOn], it[RepliesTable.receivedAt]) }
     }
 
     override suspend fun openReplies(): List<ReplyRow> = dbQuery {

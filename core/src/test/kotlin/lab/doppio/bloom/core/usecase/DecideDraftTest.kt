@@ -1,5 +1,6 @@
 package lab.doppio.bloom.core.usecase
 
+import lab.doppio.bloom.core.port.DraftRepository
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.Account
 import lab.doppio.bloom.core.model.DraftStatus
@@ -78,5 +79,18 @@ class DecideDraftTest {
         assertEquals(DecideDraft.Result.Done, decide.reject(draft.id))
         assertEquals(DraftStatus.REJECTED, drafts.status(draft.id))
         assertEquals(listOf(EventType.DRAFT_REJECTED), events.types)
+    }
+
+    @Test
+    fun `un brouillon décidé ailleurs entre la lecture et l'écriture garde sa première décision`() = runTest {
+        val draft = pending()
+        // The other decision lands right after this one read the draft
+        val racing = object : DraftRepository by drafts {
+            override suspend fun draft(id: Long) = drafts.draft(id).also { drafts.decideDraft(id, DraftStatus.REJECTED) }
+        }
+        val result = DecideDraft(racing, sequences, contacts, accounts, FakeFactRepository(), events).approve(draft.id)
+        assertEquals(DecideDraft.Result.NotPending, result)
+        assertEquals(DraftStatus.REJECTED, drafts.status(draft.id))
+        assertTrue(events.events.isEmpty())
     }
 }

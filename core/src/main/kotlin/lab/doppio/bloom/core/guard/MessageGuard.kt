@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.Brand
 import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.Fact
+import lab.doppio.bloom.core.model.FactKind
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.Sector
 import lab.doppio.bloom.core.references.Reference
@@ -124,12 +125,16 @@ object MessageGuard {
         // 4. Chiffres inventés : tout nombre doit figurer dans un fait cité ou dans la preuve de la référence
         val reference = input.referenceKey?.let { ReferenceLibrary.byKey(it) }
         val provenanceText = buildString {
-            cited.mapNotNull { factsById[it] }.forEach { append(it.statement).append(' ').append(it.excerpt.orEmpty()).append(' ') }
+            cited.mapNotNull { factsById[it] }.forEach {
+                // The statement of a web page fact holds a sentence written by the model: only the quote was checked
+                if (it.kind != FactKind.WEB_PAGE || it.excerpt == null) append(it.statement).append(' ')
+                append(it.excerpt.orEmpty()).append(' ')
+            }
             reference?.let { append(it.proof) }
             append(' ').append(input.offer.label)
         }
         val known = knownNumbers(provenanceText)
-        writtenNumbers(plain)
+        writtenNumbers(input.subject.orEmpty() + "\n" + plain)
             .filter { it !in GuardLimits.ALWAYS_ALLOWED_NUMBERS && it !in known }
             .forEach { v += Violation("chiffre-non-sourcé", Severity.BLOCK, GuardMessages.unsourcedNumber(it)) }
 
@@ -153,7 +158,7 @@ object MessageGuard {
         if (input.channel == Channel.EMAIL && input.stepIndex == 0 && urlRegex.containsMatchIn(plain)) {
             v += Violation("lien", Severity.BLOCK, GuardMessages.NO_LINK_IN_FIRST_EMAIL)
         }
-        urlRegex.findAll(plain).map { it.value }.filterNot { Brand.DOMAIN in it }.forEach {
+        urlRegex.findAll(plain).map { it.value }.filterNot(::isOwnLink).forEach {
             v += Violation("lien", Severity.BLOCK, GuardMessages.externalLink(it))
         }
 
@@ -165,6 +170,13 @@ object MessageGuard {
             v += Violation("appel-à-l'action", Severity.WARN, GuardMessages.TOO_MANY_QUESTIONS)
         }
         return v
+    }
+
+    /** True for the site of [Brand.DOMAIN] itself: "doppio.example.com" or "example.com/?u=doppio..." only look like it. */
+    internal fun isOwnLink(url: String): Boolean {
+        val authority = url.lowercase().substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+        val host = authority.substringAfterLast('@').substringBefore(':').trimEnd('.', ',', ';', '!', ')')
+        return host == Brand.DOMAIN || host.endsWith("." + Brand.DOMAIN)
     }
 
     fun isPublishable(violations: List<Violation>): Boolean = violations.none { it.severity == Severity.BLOCK }

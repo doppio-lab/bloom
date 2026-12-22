@@ -1,0 +1,399 @@
+/* Prisme: glass components for the web. Every value comes from a token (tokens.json). */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; font-family: var(--font-sans); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+*, *::before, *::after { box-sizing: border-box; }
+
+/* ---------- Canvas ----------
+   Glass is only visible against something. ::before paints the soft glows,
+   ::after paints three crisp-edged orbs: the sharp edge outside the glass and the
+   blurred edge behind it are what the eye reads as glass. */
+.pz-stage { position: relative; isolation: isolate; overflow: hidden; min-height: 100%; padding: var(--space-5); background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.pz-stage::before, .pz-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.pz-stage::before { background:
+  radial-gradient(60% 90% at 8% 12%, var(--glow-a), transparent 72%),
+  radial-gradient(50% 80% at 96% 92%, var(--glow-b), transparent 72%),
+  radial-gradient(38% 60% at 66% 0%, var(--glow-c), transparent 72%); }
+.pz-stage::after { background:
+  radial-gradient(circle at var(--pz-orb-a, 9% 96%), color-mix(in srgb, var(--orb-a) 72%, white) 0, var(--orb-a) 84px, transparent 85px),
+  radial-gradient(circle at var(--pz-orb-c, 47% -6%), color-mix(in srgb, var(--orb-c) 72%, white) 0, var(--orb-c) 52px, transparent 53px),
+  radial-gradient(circle at var(--pz-orb-b, 88% 30%), color-mix(in srgb, var(--orb-b) 72%, white) 0, var(--orb-b) 68px, transparent 69px); }
+.pz-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.pz-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* ---------- The material ----------
+   The host element carries no filter: the glass is its ::before (tint, blur, grain, sheen,
+   shadows) and its edge is its ::after (gradient rim). So glass inside glass still blurs
+   the canvas, and content is never part of the filtered layer. */
+.pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn { position: relative; isolation: isolate; color: var(--text); --pz-tint: var(--glass); --pz-drop: var(--shadow-float); --pz-backdrop: blur(var(--blur-regular)) saturate(var(--backdrop-saturate)); }
+.pz-glass, .pz-glass-thin, .pz-glass-thick { border-radius: var(--radius-lg); }
+.pz-glass-thin, .pz-btn, .pz-iconbtn { --pz-tint: var(--glass-thin); --pz-backdrop: blur(var(--blur-thin)) saturate(var(--backdrop-saturate)); }
+.pz-glass-thick { --pz-tint: var(--glass-thick); --pz-drop: var(--shadow-lift); --pz-backdrop: blur(var(--blur-thick)) saturate(var(--backdrop-saturate)); }
+
+.pz-glass::before, .pz-glass-thin::before, .pz-glass-thick::before, .pz-btn::before, .pz-iconbtn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-color: var(--pz-tint);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(150deg, var(--sheen) 0%, transparent 42%);
+  -webkit-backdrop-filter: var(--pz-backdrop); backdrop-filter: var(--pz-backdrop);
+  box-shadow: var(--shadow-rim), var(--pz-drop);
+  transition: background-color var(--duration-state) var(--ease-standard), box-shadow var(--duration-state) var(--ease-standard);
+}
+.pz-glass::after, .pz-glass-thin::after, .pz-glass-thick::after, .pz-btn::after, .pz-iconbtn::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; padding: 1.25px;
+  background: linear-gradient(135deg, var(--rim-hi) 0%, var(--rim-lo) 30%, var(--rim-lo) 66%, var(--rim-hi) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.pz-pad { padding: var(--space-5); }
+
+/* Solid mode: same layout, no transparency. Automatic without blur support or when the
+   system asks for it; data-glass="solid" on <html> exposes it as an app setting. */
+[data-glass="solid"] :is(.pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn)::before { background-color: var(--surface); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn)::before { background-color: var(--surface); background-image: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :is(.pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn)::before { background-color: var(--surface); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) { :is(.pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn)::after { background: var(--control-border); } }
+
+/* ---------- Text ---------- */
+.pz-display { font: 800 40px/44px var(--font-display); letter-spacing: -.02em; margin: 0; }
+.pz-title { font: 700 28px/34px var(--font-display); letter-spacing: -.01em; margin: 0; }
+.pz-heading { font: 700 20px/26px var(--font-display); margin: 0; }
+.pz-body { font: 400 15px/22px var(--font-sans); margin: 0; color: var(--text-2); }
+.pz-label { font: 600 13px/18px var(--font-sans); margin: 0; color: var(--text-3); }
+.pz-caption { font: 500 12px/16px var(--font-sans); margin: 0; color: var(--text-3); }
+.pz-numeric { font: 500 13px/18px var(--font-mono); }
+
+/* Keyboard focus, shared by every control */
+:is(.pz-btn, .pz-iconbtn, .pz-input, .pz-seg__item, .pz-switch, .pz-nav__item, .pz-listrow, .pz-menu__item, .pz-slider, .pz-card--link):focus-visible, .pz-check input:focus-visible, .pz-search:focus-within, .pz-composer:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.pz-listrow:focus-visible { outline-offset: -2px; }
+:is(.pz-btn, .pz-iconbtn, .pz-seg__item, .pz-switch, .pz-nav__item, .pz-listrow, .pz-menu__item, .pz-check) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* ---------- Button ---------- */
+.pz-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); background: none; font: 600 15px/22px var(--font-sans); white-space: nowrap; cursor: pointer; transition: background-color var(--duration-state) var(--ease-standard), scale var(--duration-state) var(--ease-spring); }
+.pz-btn svg { width: 18px; height: 18px; flex: none; }
+.pz-btn:where(:not(:disabled, [aria-disabled="true"])):active { scale: .97; transition-duration: var(--duration-press); }
+.pz-btn:where(:not(:disabled, [aria-disabled="true"])):active::before { background-color: var(--lens); }
+.pz-btn--primary, .pz-btn--quiet { --pz-tint: transparent; }
+.pz-btn--primary::before, .pz-btn--quiet::before, .pz-btn--quiet::after { content: none; }
+.pz-btn--primary { background-color: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-primary); }
+.pz-btn--primary:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--primary-strong); }
+.pz-btn--quiet { background-color: var(--fill); color: var(--primary-text); padding: 0 var(--space-4); }
+.pz-btn--quiet:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--lens); }
+.pz-btn[disabled] { color: color-mix(in srgb, var(--text) 45%, transparent); cursor: not-allowed; scale: none; }
+.pz-btn[disabled]::before { opacity: .5; }
+.pz-btn--primary[disabled] { opacity: .45; color: var(--on-primary); }
+.pz-btn[aria-busy="true"] { pointer-events: none; }
+.pz-btn__spinner { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: pz-spin .8s linear infinite; }
+
+/* ---------- IconButton ---------- */
+.pz-iconbtn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; cursor: pointer; transition: background-color var(--duration-state) var(--ease-standard), scale var(--duration-state) var(--ease-spring); }
+.pz-iconbtn svg { width: 20px; height: 20px; }
+.pz-iconbtn:where(:not(:disabled, [aria-disabled="true"])):active { scale: .94; transition-duration: var(--duration-press); }
+.pz-iconbtn:where(:not(:disabled, [aria-disabled="true"])):active::before { background-color: var(--lens); }
+.pz-iconbtn--plain::before, .pz-iconbtn--plain::after, .pz-iconbtn--primary::before, .pz-iconbtn--fab::before { content: none; }
+.pz-iconbtn--plain:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--lens); }
+.pz-iconbtn--primary, .pz-iconbtn--fab { background-color: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-primary); }
+.pz-iconbtn--primary:where(:not(:disabled, [aria-disabled="true"])):active, .pz-iconbtn--fab:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--primary-strong); }
+.pz-iconbtn--fab { width: 56px; height: 56px; }
+.pz-iconbtn--fab svg { width: 24px; height: 24px; }
+.pz-fab-corner { position: fixed; z-index: 10; right: calc(var(--space-4) + env(safe-area-inset-right, 0px)); bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- Field ---------- */
+.pz-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 220px; }
+.pz-input { height: 44px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--fill); box-shadow: inset 0 0 0 1px var(--control-border), var(--shadow-well); color: var(--text); font: 400 16px/22px var(--font-sans); }
+.pz-input::placeholder { color: var(--text-3); opacity: 1; }
+.pz-input[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--danger-text), var(--shadow-well); }
+.pz-input:disabled { opacity: .45; cursor: not-allowed; }
+.pz-field__help { font: 500 12px/16px var(--font-sans); color: var(--text-3); margin: 0; }
+.pz-field__error { align-self: flex-start; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--fill); font: 500 12px/16px var(--font-sans); color: var(--danger-text); margin: 0; }
+.pz-field__error svg { width: 14px; height: 14px; flex: none; }
+
+/* ---------- Segmented: a lens in a groove ---------- */
+.pz-seg { display: inline-flex; padding: var(--space-1); gap: var(--space-1); border-radius: var(--radius-pill); background: var(--fill); box-shadow: var(--shadow-well); }
+.pz-seg__item { position: relative; height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-2); font: 600 13px/18px var(--font-sans); white-space: nowrap; cursor: pointer; }
+.pz-seg__item::before { content: ""; position: absolute; inset: -4px 0; }
+.pz-seg__item[aria-pressed="true"] { background: var(--lens); color: var(--text); box-shadow: var(--shadow-lens); }
+.pz-seg__item:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--lens); }
+
+/* ---------- Switch: a white bead in a groove ---------- */
+.pz-switch { position: relative; flex: none; width: 52px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--fill-strong); box-shadow: inset 0 0 0 1px var(--control-border), var(--shadow-well); cursor: pointer; transition: background-color var(--duration-state) var(--ease-standard); }
+.pz-switch::before { content: ""; position: absolute; inset: -6px -4px; }
+.pz-switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--knob); box-shadow: 0 0 0 1px var(--control-border), var(--shadow-knob); transition: translate var(--duration-state) var(--ease-spring), width var(--duration-state) var(--ease-spring), box-shadow var(--duration-state) var(--ease-standard); }
+.pz-switch[aria-checked="true"] { background: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-text), var(--shadow-primary); }
+.pz-switch[aria-checked="true"]::after { translate: 20px 0; box-shadow: var(--shadow-knob); }
+.pz-switch:where(:not(:disabled, [aria-disabled="true"])):active::after { width: 30px; }
+.pz-switch[aria-checked="true"]:where(:not(:disabled, [aria-disabled="true"])):active::after { translate: 14px 0; }
+.pz-switch-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); min-width: 260px; }
+
+/* ---------- Checkbox and Radio ---------- */
+.pz-check { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; font: 400 15px/22px var(--font-sans); color: var(--text); cursor: pointer; }
+.pz-check input { -webkit-appearance: none; appearance: none; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; border-radius: 8px; background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--control-border), var(--shadow-well); cursor: pointer; }
+.pz-check input::after { content: ""; width: 6px; height: 11px; border: solid var(--on-primary); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); opacity: 0; scale: .4; }
+.pz-check input:checked { background: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-text), var(--shadow-primary); }
+.pz-check input:checked::after { opacity: 1; scale: 1; }
+.pz-check input[type="radio"] { border-radius: 50%; }
+.pz-check input[type="radio"]::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--on-primary); transform: none; }
+.pz-check:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.pz-check input:disabled { cursor: not-allowed; }
+
+/* ---------- SearchField ---------- */
+.pz-search { display: flex; align-items: center; gap: var(--space-2); height: 48px; padding: 0 var(--space-1) 0 var(--space-4); border-radius: var(--radius-pill); }
+.pz-search::after { background: var(--control-border); }
+.pz-search > svg { width: 20px; height: 20px; flex: none; color: var(--text-2); }
+.pz-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: 400 16px/22px var(--font-sans); -webkit-appearance: none; appearance: none; }
+.pz-search input::placeholder { color: var(--text-3); opacity: 1; }
+.pz-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+/* ---------- Slider ---------- */
+.pz-slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; --pz-value: 50%; }
+.pz-slider::-webkit-slider-runnable-track { height: 8px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--primary-text) var(--pz-value), var(--fill-strong) var(--pz-value)), var(--fill); box-shadow: var(--shadow-well); }
+.pz-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: 0 0 0 1px var(--control-border), var(--shadow-knob); }
+.pz-slider::-moz-range-track { height: 8px; border-radius: var(--radius-pill); background: linear-gradient(var(--fill-strong), var(--fill-strong)), var(--fill); box-shadow: var(--shadow-well); }
+.pz-slider::-moz-range-progress { height: 8px; border-radius: var(--radius-pill); background: var(--primary-text); }
+.pz-slider::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: 0 0 0 1px var(--control-border), var(--shadow-knob); }
+
+/* ---------- Chip ---------- */
+.pz-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: 26px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--fill); color: var(--text); font: 600 13px/18px var(--font-sans); white-space: nowrap; }
+.pz-chip::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); margin-right: 2px; }
+.pz-chip--primary { background: linear-gradient(var(--primary-soft), var(--primary-soft)), var(--fill); color: var(--primary-text); }
+.pz-chip--primary::before { background: var(--primary-text); }
+.pz-chip--success { color: var(--success-text); }
+.pz-chip--success::before { background: var(--success); }
+.pz-chip--warning { color: var(--warning-text); }
+.pz-chip--warning::before { background: var(--warning); border-radius: 2px; }
+.pz-chip--danger { color: var(--danger-text); }
+.pz-chip--danger::before { background: var(--danger); border-radius: 0; transform: rotate(45deg); }
+.pz-chip--info { color: var(--info-text); }
+.pz-chip--info::before { background: none; box-shadow: inset 0 0 0 2px var(--info-text); }
+
+/* ---------- Badge ---------- */
+.pz-badged, .pz-nav__item { position: relative; }
+.pz-badge { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--secondary); color: var(--on-secondary); font: 700 11px/18px var(--font-sans); text-align: center; pointer-events: none; }
+.pz-badge--dot { min-width: 10px; width: 10px; height: 10px; padding: 0; }
+.pz-nav__item .pz-badge { top: 3px; left: calc(50% + 2px); }
+.pz-nav__item .pz-badge--dot { top: 9px; left: calc(50% + 4px); }
+
+/* ---------- Card and Bento ---------- */
+.pz-card { min-width: 220px; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+.pz-card__value { font: 800 40px/44px var(--font-display); letter-spacing: -.02em; margin: 0; color: var(--text); }
+.pz-card__unit { font: 500 15px/22px var(--font-sans); color: var(--text-2); letter-spacing: 0; }
+.pz-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--separator); }
+.pz-card--link { text-decoration: none; cursor: pointer; transition: scale var(--duration-state) var(--ease-spring); }
+.pz-card--link:active { scale: .99; transition-duration: var(--duration-press); }
+.pz-bento { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(148px, auto); gap: var(--space-4); }
+.pz-bento__cell { min-width: 0; }
+.pz-bento__cell--w2 { grid-column: span 2; }
+.pz-bento__cell--w4 { grid-column: 1 / -1; }
+.pz-bento__cell--h2 { grid-row: span 2; }
+@media (max-width: 900px) { .pz-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) {
+  .pz-bento { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .pz-bento__cell--w2, .pz-bento__cell--w4 { grid-column: auto; }
+  .pz-bento__cell--h2 { grid-row: auto; }
+}
+
+/* ---------- ListRow ---------- */
+.pz-list { display: flex; flex-direction: column; padding: var(--space-2); }
+.pz-listrow { position: relative; display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-md); background: none; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.pz-listrow + .pz-listrow::before { content: ""; position: absolute; top: 0; left: calc(var(--space-4) + 52px); right: var(--space-4); border-top: 1px solid var(--separator); }
+.pz-listrow:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--lens); }
+.pz-listrow[aria-current="true"] { background: linear-gradient(var(--primary-soft), var(--primary-soft)), var(--fill); box-shadow: var(--shadow-lens); }
+.pz-listrow[aria-current="true"]::before, .pz-listrow[aria-current="true"] + .pz-listrow::before { content: none; }
+.pz-listrow__lead { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); box-shadow: var(--shadow-well); color: var(--text-2); }
+.pz-listrow__lead svg { width: 20px; height: 20px; }
+.pz-listrow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pz-listrow__title { font: 600 15px/22px var(--font-sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz-listrow__sub { font: 500 13px/18px var(--font-sans); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz-listrow__trail { flex: none; display: flex; align-items: center; gap: var(--space-2); color: var(--text-3); font: 500 13px/18px var(--font-sans); }
+.pz-listrow__trail svg { width: 18px; height: 18px; }
+
+/* ---------- Avatar ---------- */
+.pz-avatar { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: linear-gradient(var(--fill-strong), var(--fill-strong)), var(--fill); box-shadow: var(--shadow-lens); color: var(--text); font: 700 14px/1 var(--font-sans); }
+.pz-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pz-avatar--sm { width: 32px; height: 32px; font-size: 12px; }
+.pz-avatar--lg { width: 56px; height: 56px; font-size: 20px; }
+.pz-avatars { display: inline-flex; }
+.pz-avatars .pz-avatar { background: linear-gradient(var(--fill-strong), var(--fill-strong)), var(--surface); }
+.pz-avatars .pz-avatar + .pz-avatar { margin-left: calc(var(--space-1) * -1); }
+
+/* ---------- Progress and Skeleton ---------- */
+.pz-progress { height: 8px; border-radius: var(--radius-pill); background: linear-gradient(var(--fill-strong), var(--fill-strong)), var(--fill); box-shadow: var(--shadow-well); overflow: hidden; }
+.pz-progress__bar { width: var(--pz-value, 0%); height: 100%; border-radius: var(--radius-pill); background: var(--primary-text); transition: width var(--duration-enter) var(--ease-enter); }
+.pz-ringwrap { position: relative; flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--fill); }
+.pz-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pz-ring__track { fill: none; stroke: var(--fill-strong); stroke-width: 6; }
+.pz-ring__value { fill: none; stroke: var(--primary-text); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray var(--duration-enter) var(--ease-enter); }
+.pz-ringwrap__label { color: var(--text); }
+.pz-skel { display: block; border-radius: var(--radius-sm); background: var(--fill-strong); animation: pz-pulse 1.4s ease-in-out infinite; }
+.pz-skel--text { height: 12px; border-radius: var(--radius-pill); }
+.pz-skel--circle { border-radius: 50%; }
+
+/* ---------- EmptyState ---------- */
+.pz-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-5); text-align: center; }
+.pz-empty__icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--fill); box-shadow: var(--shadow-well); color: var(--text-2); }
+.pz-empty__icon svg { width: 24px; height: 24px; }
+.pz-empty .pz-body { max-width: 320px; }
+
+/* ---------- NavBar and TopBar ---------- */
+.pz-nav { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-2); border-radius: var(--radius-pill); }
+.pz-nav__item { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; min-width: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-2); font: 600 13px/18px var(--font-sans); text-decoration: none; cursor: pointer; }
+.pz-nav__item svg { width: 20px; height: 20px; flex: none; }
+.pz-nav__item:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--lens); }
+.pz-nav__item[aria-current="page"] { background: var(--lens); color: var(--text); box-shadow: var(--shadow-lens); padding: 0 var(--space-4); }
+.pz-nav--bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); z-index: 10; }
+.pz-nav--rail { flex-direction: column; border-radius: var(--radius-lg); }
+.pz-nav--rail .pz-nav__item, .pz-nav--rail .pz-nav__item[aria-current="page"] { width: 44px; padding: 0; }
+.pz-topbar { display: flex; align-items: center; gap: var(--space-1); height: 56px; padding: 0 var(--space-2); border-radius: var(--radius-pill); }
+.pz-topbar__title { flex: 1; min-width: 0; margin: 0; padding: 0 var(--space-2); font: 600 15px/22px var(--font-sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz-topbar--top { position: fixed; z-index: 10; left: var(--space-4); right: var(--space-4); top: calc(var(--space-2) + env(safe-area-inset-top, 0px)); }
+
+/* ---------- MessageBubble and Composer ---------- */
+.pz-thread { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.pz-msg { display: flex; align-items: flex-end; gap: var(--space-2); max-width: min(520px, 86%); }
+.pz-msg--own { align-self: flex-end; flex-direction: row-reverse; }
+.pz-msg__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.pz-msg--own .pz-msg__body { align-items: flex-end; }
+.pz-bubble { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); border-bottom-left-radius: 6px; background: var(--lens); box-shadow: var(--shadow-lens); color: var(--text); font: 400 15px/22px var(--font-sans); overflow-wrap: anywhere; }
+.pz-msg--own .pz-bubble { border-bottom-left-radius: var(--radius-md); border-bottom-right-radius: 6px; background: var(--primary); box-shadow: var(--shadow-primary); color: var(--on-primary); }
+.pz-msg--failed .pz-bubble { box-shadow: inset 0 0 0 1.5px var(--danger-text); background: var(--fill); color: var(--text); }
+.pz-msg__meta { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); font: 500 12px/16px var(--font-sans); color: var(--text-3); }
+.pz-composer { display: flex; align-items: flex-end; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-lg); }
+.pz-composer::after { background: var(--control-border); }
+.pz-composer textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 11px var(--space-2); border: 0; outline: 0; resize: none; background: none; color: var(--text); font: 400 16px/22px var(--font-sans); field-sizing: content; }
+.pz-composer textarea::placeholder { color: var(--text-3); opacity: 1; }
+
+/* ---------- Overlays ---------- */
+.pz-scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); display: grid; place-items: center; padding: var(--space-5); }
+.pz-scrim--sheet { place-items: end center; padding: 0; }
+.pz-dialog { width: min(420px, 100%); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+.pz-dialog__actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-3); }
+.pz-sheet { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.pz-sheet__grabber { align-self: center; width: 36px; height: 5px; margin-bottom: var(--space-2); border-radius: var(--radius-pill); background: var(--text-3); }
+.pz-toast { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-pill); font: 500 15px/22px var(--font-sans); }
+.pz-toast > svg { width: 20px; height: 20px; flex: none; color: var(--text-2); }
+.pz-toast > span { padding-right: var(--space-2); white-space: nowrap; }
+.pz-toast--bottom { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(var(--space-4) + var(--pz-toast-offset, 0px) + env(safe-area-inset-bottom, 0px)); }
+.pz-menu { display: inline-flex; flex-direction: column; min-width: 220px; padding: var(--space-2); border-radius: var(--radius-md); }
+.pz-menu__item { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font: 500 15px/22px var(--font-sans); text-align: left; cursor: pointer; }
+.pz-menu__item svg { width: 18px; height: 18px; flex: none; }
+.pz-menu__item:where(:not(:disabled, [aria-disabled="true"])):active { background-color: var(--lens); }
+.pz-menu__item--danger { color: var(--danger-text); }
+.pz-menu__item[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.pz-menu__sep { height: 1px; margin: var(--space-1) var(--space-3); background: var(--separator); }
+.pz-tooltip { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 240px; padding: 6px var(--space-3); border-radius: var(--radius-sm); font: 600 12px/16px var(--font-sans); }
+.pz-tooltip kbd { padding: 0 var(--space-1); border-radius: 4px; background: var(--fill); font: 500 11px/16px var(--font-mono); color: var(--text-2); }
+
+/* ---------- Hover: pointers only. Glass brightens, it does not darken. ---------- */
+@media (hover: hover) {
+  :is(.pz-btn, .pz-iconbtn):where(:not(:disabled, [aria-disabled="true"])):hover::before { background-color: var(--lens); }
+  .pz-btn--primary:where(:not(:disabled, [aria-disabled="true"])):hover, .pz-iconbtn--primary:where(:not(:disabled, [aria-disabled="true"])):hover, .pz-iconbtn--fab:where(:not(:disabled, [aria-disabled="true"])):hover { background-color: var(--primary-strong); }
+  .pz-btn--quiet:where(:not(:disabled, [aria-disabled="true"])):hover, .pz-iconbtn--plain:where(:not(:disabled, [aria-disabled="true"])):hover, .pz-menu__item:where(:not(:disabled, [aria-disabled="true"])):hover, .pz-listrow:not([aria-current="true"]):where(:not(:disabled, [aria-disabled="true"])):hover { background-color: var(--lens); }
+  .pz-nav__item:where(:not(:disabled, [aria-disabled="true"])):hover, .pz-seg__item:where(:not(:disabled, [aria-disabled="true"])):hover { color: var(--text); }
+  .pz-input:not(:disabled):not([aria-invalid="true"]):hover { box-shadow: inset 0 0 0 1px var(--text), var(--shadow-well); }
+  .pz-card--link:hover { --pz-drop: var(--shadow-lift); }
+}
+
+/* ---------- Motion ----------
+   Animate translate, scale and opacity. Never the blur radius. Never the opacity of a
+   glass host or of anything around it: that switches the backdrop blur off. A surface
+   materialises instead: the host scales or slides, its glass layers and children fade. */
+:is(.pz-seg__item, .pz-nav__item, .pz-listrow, .pz-menu__item, .pz-check input, .pz-input) { transition: background-color var(--duration-state) var(--ease-standard), color var(--duration-state) var(--ease-standard), box-shadow var(--duration-state) var(--ease-standard); }
+.pz-listrow:where(:not(:disabled, [aria-disabled="true"])):active, .pz-menu__item:where(:not(:disabled, [aria-disabled="true"])):active { transition-duration: var(--duration-press); }
+.pz-check input::after { transition: opacity var(--duration-state) var(--ease-standard), scale var(--duration-state) var(--ease-spring); }
+@keyframes pz-spin { to { rotate: 360deg; } }
+@keyframes pz-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes pz-fade-in { from { opacity: 0; } }
+@keyframes pz-fade-out { to { opacity: 0; } }
+@keyframes pz-scrim-in { from { background-color: rgba(0, 0, 0, 0); } }
+@keyframes pz-scrim-out { to { background-color: rgba(0, 0, 0, 0); } }
+@keyframes pz-grow-in { from { scale: .92; } }
+@keyframes pz-grow-out { to { scale: .96; } }
+@keyframes pz-rise-in { from { translate: 0 16px; } }
+@keyframes pz-rise-out { to { translate: 0 8px; } }
+@keyframes pz-row-in { from { opacity: 0; translate: 0 16px; } }
+@keyframes pz-sheet-in { from { translate: 0 100%; } }
+@keyframes pz-sheet-out { to { translate: 0 100%; } }
+
+/* Entrances: played when the element is inserted or shown */
+.pz-scrim { animation: pz-scrim-in var(--duration-state) var(--ease-standard) both; }
+.pz-dialog { animation: pz-grow-in var(--duration-enter) var(--ease-enter) both; }
+.pz-menu, .pz-tooltip { transform-origin: var(--pz-origin, top left); animation: pz-grow-in var(--duration-state) var(--ease-enter) both; }
+.pz-toast { animation: pz-rise-in var(--duration-enter) var(--ease-enter) both; }
+.pz-sheet { animation: pz-sheet-in var(--duration-enter) var(--ease-enter) both; }
+:is(.pz-dialog, .pz-menu, .pz-toast, .pz-tooltip)::before, :is(.pz-dialog, .pz-menu, .pz-toast, .pz-tooltip)::after, :is(.pz-dialog, .pz-menu, .pz-toast, .pz-tooltip) > * { animation: pz-fade-in var(--duration-state) var(--ease-standard) backwards; }
+.pz-list--stagger .pz-listrow { animation: pz-row-in var(--duration-enter) var(--ease-enter) both; animation-delay: calc(var(--pz-i, 5) * var(--stagger-step)); }
+.pz-list--stagger .pz-listrow:nth-child(1) { --pz-i: 0; }
+.pz-list--stagger .pz-listrow:nth-child(2) { --pz-i: 1; }
+.pz-list--stagger .pz-listrow:nth-child(3) { --pz-i: 2; }
+.pz-list--stagger .pz-listrow:nth-child(4) { --pz-i: 3; }
+.pz-list--stagger .pz-listrow:nth-child(5) { --pz-i: 4; }
+
+/* Exits: add is-leaving, then remove the element on its own animationend */
+.pz-scrim.is-leaving { animation: pz-scrim-out var(--duration-exit) var(--ease-exit) both; }
+:is(.pz-dialog, .pz-menu, .pz-tooltip).is-leaving { animation: pz-grow-out var(--duration-exit) var(--ease-exit) both; }
+.pz-toast.is-leaving { animation: pz-rise-out var(--duration-exit) var(--ease-exit) both; }
+.pz-sheet.is-leaving { animation: pz-sheet-out var(--duration-exit) var(--ease-exit) both; }
+:is(.pz-dialog, .pz-menu, .pz-toast, .pz-tooltip).is-leaving::before, :is(.pz-dialog, .pz-menu, .pz-toast, .pz-tooltip).is-leaving::after, :is(.pz-dialog, .pz-menu, .pz-toast, .pz-tooltip).is-leaving > * { animation: pz-fade-out var(--duration-exit) var(--ease-exit) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="pz-"], [class*="pz-"]::before, [class*="pz-"]::after, :is(.pz-dialog, .pz-menu, .pz-toast, .pz-tooltip) > * { animation: none !important; transition: none !important; }
+  :is(.pz-btn, .pz-iconbtn, .pz-card--link):active { scale: none; }
+  .pz-switch:where(:not(:disabled, [aria-disabled="true"])):active::after { width: 24px; }
+  .pz-switch[aria-checked="true"]:where(:not(:disabled, [aria-disabled="true"])):active::after { translate: 20px 0; }
+}
+
+/* ---------- Disabled, highlighted rows, long overlays, small screens, forced colours ---------- */
+
+/* Disabled: one look for every control. Hover and press are switched off in the rules above. */
+.pz-iconbtn:disabled, .pz-switch:disabled, .pz-seg__item:disabled, .pz-nav__item:disabled, .pz-slider:disabled, .pz-listrow:disabled, .pz-listrow[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+
+/* A chip on a highlighted row sits on the opaque surface: two stacked tints would drop its text below 4.5:1 */
+.pz-listrow[aria-current="true"] .pz-chip, .pz-listrow:where(:not(:disabled, [aria-disabled="true"])):active .pz-chip { background: var(--surface); }
+@media (hover: hover) { .pz-listrow:where(:not(:disabled, [aria-disabled="true"])):hover .pz-chip { background: var(--surface); } }
+
+/* Dialog and sheet never outgrow the window: the body scrolls, title and actions stay in view.
+   The scroll is on the body, never on the glass itself: it would clip the drop shadow. */
+.pz-dialog { max-height: calc(100vh - 2 * var(--space-5)); max-height: calc(100dvh - 2 * var(--space-5)); }
+.pz-sheet { max-height: 80vh; max-height: 80dvh; }
+.pz-dialog > *, .pz-sheet > * { flex: none; }
+.pz-dialog > .pz-body, .pz-sheet > .pz-body, .pz-dialog > .pz-dialog__body, .pz-sheet > .pz-sheet__body { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.pz-dialog__body, .pz-sheet__body { margin: calc(var(--space-1) * -1); padding: var(--space-1); }
+
+@media (max-width: 360px) {
+  .pz-dialog__actions { flex-direction: column-reverse; }
+  .pz-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); max-width: 100%; }
+  .pz-seg__item { padding: 0 var(--space-2); }
+  .pz-switch-row { min-width: 0; }
+}
+
+/* Forced colours (Windows contrast themes): shadows and tints are dropped by the system, so edges and states use system colours */
+@media (forced-colors: active) {
+  :is(.pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn)::before { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(.pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn)::after { content: none; }
+  .pz-glass, .pz-glass-thin, .pz-glass-thick, .pz-btn, .pz-iconbtn, .pz-input, .pz-search, .pz-seg, .pz-chip, .pz-bubble, .pz-switch, .pz-check input, .pz-progress, .pz-skel { border: 1px solid CanvasText; }
+  .pz-switch::after { top: 3px; left: 3px; background: CanvasText; forced-color-adjust: none; }
+  .pz-switch[aria-checked="true"], .pz-check input:checked, .pz-progress__bar { background: Highlight; forced-color-adjust: none; }
+  .pz-switch[aria-checked="true"]::after { background: HighlightText; }
+  .pz-check input::after { border-color: HighlightText; }
+  .pz-check input[type="radio"]::after { background: HighlightText; }
+  .pz-seg__item[aria-pressed="true"], .pz-nav__item[aria-current="page"], .pz-listrow[aria-current="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .pz-listrow[aria-current="true"] :is(.pz-listrow__title, .pz-listrow__sub, .pz-listrow__trail) { color: HighlightText; }
+  .pz-input[aria-invalid="true"] { border-width: 2px; }
+  .pz-chip::before { background: CanvasText; forced-color-adjust: none; }
+  .pz-chip--info::before { background: none; box-shadow: inset 0 0 0 2px CanvasText; }
+  .pz-badge { border: 1px solid CanvasText; }
+  .pz-ring__track { stroke: GrayText; }
+  .pz-ring__value { stroke: Highlight; }
+  .pz-slider { forced-color-adjust: none; }
+  .pz-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, Highlight var(--pz-value), GrayText var(--pz-value)); }
+  .pz-slider::-webkit-slider-thumb { background: CanvasText; }
+  .pz-slider::-moz-range-track { background: GrayText; }
+  .pz-slider::-moz-range-progress { background: Highlight; }
+  .pz-slider::-moz-range-thumb { background: CanvasText; }
+  .pz-btn:disabled, .pz-iconbtn:disabled, .pz-seg__item:disabled, .pz-nav__item:disabled, .pz-listrow:disabled, .pz-input:disabled { color: GrayText; opacity: 1; }
+}

@@ -18,6 +18,7 @@ import lab.doppio.bloom.core.model.fact
 import lab.doppio.bloom.core.port.CompanyRegistryFacts
 import lab.doppio.bloom.data.sources.FactTemplates
 import lab.doppio.bloom.data.sources.http.RateLimiter
+import lab.doppio.bloom.data.sources.http.orFail
 import lab.doppio.bloom.data.sources.http.str
 import java.time.Clock
 import java.time.Duration
@@ -43,7 +44,7 @@ class CompanyRegistrySource(private val http: HttpClient, private val clock: Clo
             http.get(SEARCH_URL) {
                 parameter("q", query)
                 parameter("per_page", RESULTS_PER_QUERY)
-            }.body<JsonObject>()
+            }.orFail("Annuaire des entreprises").body<JsonObject>()
         }
         return res["results"]?.jsonArray.orEmpty().map { it.jsonObject }
     }
@@ -62,10 +63,11 @@ class CompanyRegistrySource(private val http: HttpClient, private val clock: Clo
     /**
      * Companies that carry this name. The name is tried as written, then without its legal form and
      * punctuation, then part by part: the search finds nothing for "Finary SAS" but finds "Finary".
+     * An outage throws: an empty list means the registry answered and does not know the name.
      */
     suspend fun matches(name: String): List<Company> {
         for (query in CompanyNames.registryQueries(name)) {
-            val found = runCatching { search(query) }.getOrDefault(emptyList()).filter { CompanyNames.sameCompany(it.name, query) }
+            val found = search(query).filter { CompanyNames.sameCompany(it.name, query) }
             if (found.isNotEmpty()) return found
         }
         return emptyList()

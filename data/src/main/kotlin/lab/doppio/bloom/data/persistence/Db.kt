@@ -53,6 +53,11 @@ object Db {
         Database.connect(ds)
     }
 
+    /** True when a connection of the pool answers within a few seconds. */
+    fun answers(): Boolean = runCatching { dataSource?.connection?.use { it.isValid(CHECK_TIMEOUT_SECONDS) } ?: false }.getOrDefault(false)
+
+    private const val CHECK_TIMEOUT_SECONDS = 3
+
     /** Releases the single-instance lock and the pool, so a replacement instance can take over at once. */
     @Synchronized
     fun close() {

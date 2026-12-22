@@ -30,7 +30,7 @@ enum class JobName(val key: String) {
 
 /**
  * Tâches périodiques, réservées en base pour leur période : un redémarrage ne les relance pas et ne les
- * oublie pas. Chacune tourne à part, une découverte longue ne fait plus sauter la recherche ni la purge.
+ * oublie pas. Une tâche en échec ou interrompue est reprise une heure plus tard, dans la même période. Chacune tourne à part, une découverte longue ne fait plus sauter la recherche ni la purge.
  *  - découverte : chaque nuit entre 2h et 5h, suivie de la recherche ;
  *  - recherche (agent IA) : une fois par jour, à partir de 5h si la découverte ne l'a pas lancée ;
  *  - note du coach : une fois par semaine, à partir du lundi 7h ;
@@ -94,6 +94,12 @@ class RunPeriodicJobs(
             val demands = discoveryState.purgeOldDemands()
             eventRepo.logEvent(EventType.GDPR_PURGE, payload = GdprPurgePayload(purged, officers, demands).toJson())
         }
+    }
+
+    /** To call once, before the first pass: the jobs a restart cut short run again. */
+    suspend fun reconcileInterrupted() {
+        val interrupted = jobRunRepo.reconcileInterruptedJobs()
+        if (interrupted > 0) log.warn("$interrupted tâche(s) périodique(s) interrompue(s) par un arrêt, reprises dans l'heure")
     }
 
     private suspend fun job(name: JobName, period: LocalDate, spawn: suspend (suspend () -> Unit) -> Unit, block: suspend () -> Unit) {

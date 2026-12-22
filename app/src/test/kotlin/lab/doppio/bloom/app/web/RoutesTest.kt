@@ -348,4 +348,76 @@ class RoutesTest {
         ports.replyWriter.gate!!.complete(Unit)
         waitFor("the reply is stored") { ports.demands.row().reply != null }
     }
+
+    @Test
+    fun `un JSON illisible répond 400, pas 500`() = routeTest { ports ->
+        val contact = ports.contacts.add(email = null)
+        val response = client.post("/api/contacts/${contact.id}/email") { admin(); contentType(ContentType.Application.Json); setBody("{") }
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+    }
+
+    @Test
+    fun `une correction illisible n'approuve pas le texte d'origine`() = routeTest { ports ->
+        val contact = ports.contacts.add()
+        val draft = ports.drafts.add(ports.sequences.addEnrollment(contact.id).id, DraftStatus.PENDING_REVIEW)
+        val response = client.post("/api/drafts/${draft.id}/approve") { admin(); contentType(ContentType.Application.Json); setBody("{\"body\":") }
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals(DraftStatus.PENDING_REVIEW, ports.drafts.status(draft.id))
+    }
+
+    @Test
+    fun `chaque réponse interdit les cadres et les ressources d'un autre hôte`() = routeTest {
+        val page = client.get("/") { admin() }
+        assertEquals(HttpStatusCode.OK, page.status)
+        val policy = page.headers["Content-Security-Policy"].orEmpty()
+        assertTrue("default-src 'self'" in policy && "frame-ancestors 'none'" in policy, policy)
+        assertEquals("nosniff", page.headers["X-Content-Type-Options"])
+        assertEquals(HttpStatusCode.OK, client.get("/prisme/tokens.css") { admin() }.status)
+    }
+
+    @Test
+    fun `le tableau de bord est compressé quand le navigateur l'accepte`() = routeTest {
+        val page = client.get("/") { admin(); header(HttpHeaders.AcceptEncoding, "gzip") }
+        assertEquals("gzip", page.headers[HttpHeaders.ContentEncoding])
+    }
+
+    @Test
+    fun `une cellule du carnet n'est jamais lue comme une formule`() {
+        assertEquals("\"'=HYPERLINK(1)\"", csvCell("=HYPERLINK(1)"))
+        assertEquals("\"Jane \"\"JD\"\" Doe\"", csvCell("Jane \"JD\" Doe"))
+    }
+
+    @Test
+    fun `health says which part is down, without credentials`() = routeTest { ports ->
+        ports.databaseUp = false
+        val down = client.get("/health")
+        assertEquals(HttpStatusCode.ServiceUnavailable, down.status)
+        assertEquals("database", down.bodyAsText())
+        assertEquals(HttpStatusCode.ServiceUnavailable, client.head("/health").status)
+    }
+
+    @Test
+    fun `un envoi en échec se règle depuis le tableau de bord, une seule fois`() = routeTest { ports ->
+        val enrollment = ports.sequences.addEnrollment(ports.contacts.add().id)
+        val failed = ports.drafts.add(enrollment.id, DraftStatus.FAILED)
+        suspend fun resolve(outcome: String) = client.post("/api/drafts/${failed.id}/failed") { admin(); contentType(ContentType.Application.Json); setBody("""{"outcome":"$outcome"}""") }
+        assertEquals(HttpStatusCode.BadRequest, resolve("AUTRE").status)
+        assertEquals(HttpStatusCode.OK, resolve("RETRY").status)
+        assertEquals(DraftStatus.APPROVED, ports.drafts.status(failed.id))
+        val again = resolve("SENT")
+        assertEquals(HttpStatusCode.Conflict, again.status)
+        assertEquals("""{"error":"cet envoi n'est plus en échec"}""", again.bodyAsText())
+    }
+
+    @Test
+    fun `une opposition notée à la main arrête la séquence et interdit de la relancer`() = routeTest { ports ->
+        val contact = ports.contacts.add(email = "jane@client.test")
+        ports.sequences.addEnrollment(contact.id)
+        assertEquals(HttpStatusCode.OK, client.post("/api/contacts/${contact.id}/oppose") { admin() }.status)
+        assertTrue("jane@client.test" in ports.replies.suppressed)
+        val again = client.post("/api/contacts/${contact.id}/enroll") { admin(); contentType(ContentType.Application.Json); setBody("{}") }
+        assertTrue("opposé" in again.bodyAsText())
+        val noEmail = client.post("/api/contacts/${ports.contacts.add(email = null).id}/oppose") { admin() }
+        assertEquals(HttpStatusCode.BadRequest, noEmail.status)
+    }
 }

@@ -1,14 +1,21 @@
 package lab.doppio.bloom.app.web
 
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.UserIdPrincipal
 import io.ktor.server.auth.basic
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.calllogging.processingTimeMillis
+import io.ktor.server.plugins.compression.Compression
+import io.ktor.server.plugins.compression.gzip
+import io.ktor.server.plugins.compression.matchContentType
+import io.ktor.server.plugins.compression.minimumSize
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.ratelimit.RateLimit
 import io.ktor.server.plugins.ratelimit.RateLimitName
@@ -25,6 +32,8 @@ private const val ADMIN_USER = "doppio"
 
 /** Admin API requests allowed per minute: a dashboard session never gets close, a script gone wrong does. */
 private const val ADMIN_REQUESTS_PER_MINUTE = 600
+
+private const val COMPRESS_ABOVE_BYTES = 1024L
 
 private val unsubscribeToken = Regex("^/u/[^/?]+")
 
@@ -44,8 +53,34 @@ internal fun Application.installJson() {
     install(ContentNegotiation) { json(Json { encodeDefaults = true; ignoreUnknownKeys = true }) }
 }
 
+/** Text answers only: fonts are compressed already. The board and the overview are the large ones. */
+internal fun Application.installCompression() {
+    install(Compression) {
+        gzip {
+            minimumSize(COMPRESS_ABOVE_BYTES)
+            matchContentType(ContentType.Text.Any, ContentType.Application.Json, ContentType.Application.JavaScript)
+        }
+    }
+}
+
+/** The page only loads its own files; its script and style are inline. No other site may show it in a frame. */
+private const val CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+internal fun Application.installSecurityHeaders() {
+    install(createApplicationPlugin("SecurityHeaders") {
+        onCall { call ->
+            call.response.headers.append("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+            call.response.headers.append("X-Content-Type-Options", "nosniff")
+            call.response.headers.append("Referrer-Policy", "no-referrer")
+        }
+    })
+}
+
 internal fun Application.installStatusPages() {
     install(StatusPages) {
+        // Malformed JSON or a missing field: the caller's mistake, not an error of the server
+        exception<BadRequestException> { call, _ -> call.respond(HttpStatusCode.BadRequest, mapOf("error" to ApiMessages.INVALID_REQUEST)) }
         exception<IllegalArgumentException> { call, e -> call.respond(HttpStatusCode.BadRequest, mapOf("error" to e.message)) }
         exception<Throwable> { call, e ->
             this@installStatusPages.environment.log.error("Erreur", e)

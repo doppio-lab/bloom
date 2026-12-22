@@ -111,4 +111,15 @@ class AccountRepositoryTest {
         assertEquals(DraftStatus.SENT, drafts.draft(sent)!!.status, "what already left is history")
         assertTrue(accounts.accountsByScore().none { it.account.id == accountId }, "an excluded account leaves every list")
     }
+
+    @Test
+    fun `réimporter une liste incomplète n'efface rien de ce que Bloom savait`() = runTest {
+        val full = Account(name = "Zeta", domain = "zeta.fr", siren = "123456789", sector = Sector.BANK_INSURANCE, headcount = 120, iosAppId = 42, warmPath = "ancien client", ownerNote = "à revoir")
+        val id = accounts.upsertAccount(full)
+        assertEquals(id, accounts.upsertAccount(Account(name = "Zeta", headcount = 150)))
+        assertEquals(full.copy(id = id, headcount = 150, source = accounts.account(id)!!.source), accounts.account(id))
+        // Matched by its domain: the account keeps its own name
+        assertEquals(id, accounts.upsertAccount(Account(name = "Zeta Groupe International", domain = "zeta.fr")))
+        assertEquals("Zeta", accounts.account(id)!!.name)
+    }
 }

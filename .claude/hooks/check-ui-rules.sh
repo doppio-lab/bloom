@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PostToolUse hook (Edit|Write): after a change to index.html or README.md, run the mechanical rule checks
-# (Thermos tokens only, no claim the audit marks False). A failure goes back to the agent (exit 2).
+# (Prisme tokens only, nothing loaded from another host, no claim the audit marks False). A failure goes back to the agent (exit 2).
 input="$(cat)"
 file="$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty')"
 case "$file" in

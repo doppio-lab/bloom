@@ -16,12 +16,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
-      # Only used on main, to publish the image the VPS pulls
-      packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -37,9 +35,31 @@ jobs:
           path: '**/build/reports/tests/'
       - name: Build the Docker image
         run: docker build -t bloom:ci .
-      - name: Publish the image to GHCR
+      - name: Hand the image over to the publish job
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save bloom:ci | gzip > bloom.tar.gz
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: image
+          path: bloom.tar.gz
+          retention-days: 1
+
+  # Apart from the build: the token that can write packages never sits next to the code of the dependencies
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+      - name: Publish the image to GHCR
         run: |
+          docker load -i bloom.tar.gz
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           for tag in "${{ github.sha }}" latest; do
             docker tag bloom:ci "ghcr.io/doppio-lab/bloom:$tag"

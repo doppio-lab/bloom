@@ -1,5 +1,7 @@
 package lab.doppio.bloom.core.usecase
 
+import java.time.LocalDate
+import lab.doppio.bloom.core.port.LastReply
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.EnrollmentStatus
 import lab.doppio.bloom.core.model.EventType
@@ -18,7 +20,7 @@ class ProcessRepliesTest {
     private val events = FakeEventRepository()
     private val contact = contacts.add()
 
-    private fun process() = ProcessReplies(inbox, classifier, replies, drafts, sequences, contacts, events, StopContactSequences(sequences))
+    private fun process() = ProcessReplies(inbox, classifier, replies, drafts, sequences, contacts, events, StopContactSequences(sequences), ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clockAt(WEDNESDAY_MORNING)))
 
     @Test
     fun `a bounce suppresses the contact of the original email, found by its message id`() = runTest {
@@ -77,5 +79,68 @@ class ProcessRepliesTest {
         process()()
         assertTrue(replies.saved.isEmpty())
         assertEquals(listOf(1L), inbox.seen[mailboxA.address])
+    }
+
+    @Test
+    fun `un courrier sans rapport avec la prospection reste non lu, sans modèle ni enregistrement`() = runTest {
+        classifier.failure = RuntimeException("the model must not be called")
+        inbox.mails = listOf(inbound(1, from = "client@ailleurs.test"))
+        process()()
+        assertTrue(replies.saved.isEmpty())
+        assertTrue(events.types.isEmpty())
+        assertEquals(null, inbox.seen[mailboxA.address])
+    }
+
+    @Test
+    fun `une réponse envoyée d'une autre adresse est rattachée par le message d'origine`() = runTest {
+        val e = sequences.addEnrollment(contact.id)
+        drafts.messageIdToEnrollment["<orig@doppio.test>"] = e.id
+        classifier.intent = ReplyIntent.UNSUBSCRIBE
+        inbox.mails = listOf(inbound(1, from = "Alias@perso.test", inReplyTo = listOf("<orig@doppio.test>")))
+        process()()
+        assertEquals(setOf("alias@perso.test", contact.email!!.lowercase()), replies.suppressed.keys)
+    }
+
+    @Test
+    fun `le mailto de désinscription est honoré sans modèle, même d'un expéditeur inconnu`() = runTest {
+        classifier.failure = RuntimeException("the model must not be called")
+        inbox.mails = listOf(inbound(1, from = "alias@perso.test").copy(subject = "unsubscribe"))
+        process()()
+        assertTrue("alias@perso.test" in replies.suppressed)
+        assertEquals(listOf(1L), inbox.seen[mailboxA.address])
+    }
+
+    @Test
+    fun `si le modèle est en panne, la séquence de la personne qui a répondu est déjà en pause`() = runTest {
+        val e = sequences.addEnrollment(contact.id)
+        classifier.failure = RuntimeException("llm down")
+        inbox.mails = listOf(inbound(1))
+        process()()
+        assertEquals(EnrollmentStatus.PAUSED, sequences.status(e.id))
+        classifier.failure = null
+        classifier.intent = ReplyIntent.INTERESTED
+        process()()
+        assertEquals(EnrollmentStatus.REPLIED, sequences.status(e.id))
+    }
+
+    @Test
+    fun `un courrier sans rapport est laissé de côté pour ne pas être relu`() = runTest {
+        inbox.mails = listOf(inbound(1, from = "client@ailleurs.test"), inbound(2))
+        process()()
+        assertEquals(listOf(1L), inbox.skipped[mailboxA.address])
+        assertEquals(listOf(2L), inbox.seen[mailboxA.address])
+    }
+
+    @Test
+    fun `une séquence en pause pour absence ne reprend pas tant qu'un nouveau message n'est pas classé`() = runTest {
+        val e = sequences.addEnrollment(contact.id, EnrollmentStatus.PAUSED)
+        replies.last[contact.email!!] = LastReply(ReplyIntent.OUT_OF_OFFICE, LocalDate.parse("2026-11-01"), WEDNESDAY_MORNING)
+        classifier.failure = RuntimeException("llm down")
+        inbox.mails = listOf(inbound(1))
+        process()()
+        assertEquals(EnrollmentStatus.PAUSED, sequences.status(e.id))
+        inbox.mails = emptyList()
+        process()()
+        assertEquals(EnrollmentStatus.ACTIVE, sequences.status(e.id))
     }
 }

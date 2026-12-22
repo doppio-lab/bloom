@@ -30,6 +30,7 @@ import lab.doppio.bloom.data.sources.FactTemplates
 import lab.doppio.bloom.data.sources.http.RateLimiter
 import lab.doppio.bloom.data.sources.http.label
 import lab.doppio.bloom.data.sources.http.sourcesJson
+import lab.doppio.bloom.data.sources.http.orFail
 import lab.doppio.bloom.data.sources.http.str
 import java.time.Clock
 import java.time.Duration
@@ -117,7 +118,7 @@ class AppStoreSource(
         val signals = mutableListOf<Signal>()
 
         val lookupUrl = lookupUrl(appId, country)
-        val lookup = limiter.run { sourcesJson.parseToJsonElement(http.get(lookupUrl).bodyAsText()).jsonObject }
+        val lookup = limiter.run { sourcesJson.parseToJsonElement(http.get(lookupUrl).orFail("App Store").bodyAsText()).jsonObject }
         val app = lookup["results"]?.jsonArray?.firstOrNull()?.jsonObject ?: return SourceResult(emptyList(), emptyList())
         val name = app["trackName"].str() ?: "l'app"
         val storeUrl = app["trackViewUrl"].str() ?: lookupUrl
@@ -211,8 +212,8 @@ class AppStoreSource(
     /** Classement d'un genre sur le storefront (gratuites par défaut, ou « topgrossingapplications »). Flux public sans clé. */
     suspend fun topChart(genreId: Int, limit: Int = CHART_SIZE, chart: String = "topfreeapplications"): List<ChartApp> {
         val url = chartUrl(country, chart, limit, genreId)
-        val feed = runCatching { limiter.run { sourcesJson.parseToJsonElement(http.get(url).bodyAsText()).jsonObject } }
-            .getOrNull()?.get("feed")?.jsonObject ?: return emptyList()
+        // An outage throws: an empty chart and a chart nobody could read are not the same thing
+        val feed = limiter.run { sourcesJson.parseToJsonElement(http.get(url).orFail("App Store").bodyAsText()).jsonObject }["feed"]?.jsonObject ?: return emptyList()
         val entries = when (val e = feed["entry"]) {
             is JsonArray -> e.map { it.jsonObject }
             is JsonObject -> listOf(e)
@@ -229,20 +230,18 @@ class AppStoreSource(
         }
     }
 
-    /** Recherche d'apps par nom d'entreprise : sert à retrouver l'app et le site d'une entreprise qui recrute. */
+    /** Recherche d'apps par nom d'entreprise : sert à retrouver l'app et le site d'une entreprise qui recrute. Une panne lève une erreur. */
     suspend fun searchByCompany(company: String, limit: Int = SEARCH_RESULTS): List<AppMeta> {
-        val res = runCatching {
-            limiter.run {
-                sourcesJson.parseToJsonElement(
-                    http.get(SEARCH_URL) {
-                        parameter("term", company)
-                        parameter("entity", "software")
-                        parameter("country", country)
-                        parameter("limit", limit)
-                    }.bodyAsText(),
-                ).jsonObject
-            }
-        }.getOrNull() ?: return emptyList()
+        val res = limiter.run {
+            sourcesJson.parseToJsonElement(
+                http.get(SEARCH_URL) {
+                    parameter("term", company)
+                    parameter("entity", "software")
+                    parameter("country", country)
+                    parameter("limit", limit)
+                }.orFail("App Store").bodyAsText(),
+            ).jsonObject
+        }
         return res["results"]?.jsonArray.orEmpty().map { it.jsonObject }.mapNotNull { r ->
             AppMeta(
                 appId = r["trackId"]?.jsonPrimitive?.content?.toLongOrNull() ?: return@mapNotNull null,

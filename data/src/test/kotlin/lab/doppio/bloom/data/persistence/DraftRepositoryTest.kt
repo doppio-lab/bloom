@@ -30,6 +30,8 @@ class DraftRepositoryTest {
     private val sequences = ExposedSequenceRepository()
     private val drafts = ExposedDraftRepository()
 
+    private suspend fun nextToSend(now: Instant? = null) = drafts.dueToSend(now).firstOrNull()
+
     @BeforeTest
     fun clean() = TestDatabase.reset()
 
@@ -48,7 +50,7 @@ class DraftRepositoryTest {
         val d = approvedDraft()
         assertTrue(drafts.claimForSending(d.id, "<a@x>", "me@x"))
         assertFalse(drafts.claimForSending(d.id, "<b@x>", "me@x"))
-        assertNull(drafts.nextToSend())
+        assertNull(nextToSend())
     }
 
     @Test
@@ -71,7 +73,7 @@ class DraftRepositoryTest {
 
         assertEquals(1, drafts.reconcileInterruptedSends())
         assertEquals(DraftStatus.FAILED, drafts.draft(d.id)!!.status)
-        assertNull(drafts.nextToSend())
+        assertNull(nextToSend())
         // The error a human reads in the review queue
         val lastError = org.jetbrains.exposed.v1.jdbc.transactions.transaction {
             lab.doppio.bloom.data.persistence.draft.DraftsTable.selectAll().single()[lab.doppio.bloom.data.persistence.draft.DraftsTable.lastError]
@@ -87,8 +89,8 @@ class DraftRepositoryTest {
 
         drafts.claimForSending(bad.id, "<1@x>", "me@x")
         assertEquals(DraftStatus.APPROVED, drafts.recordSendFailure(bad.id, "550 mailbox unavailable", now))
-        assertEquals(good.id, drafts.nextToSend(now)?.id, "the failing draft waits, the next one goes out")
-        assertEquals(bad.id, drafts.nextToSend(now.plus(16, ChronoUnit.MINUTES))?.id)
+        assertEquals(good.id, nextToSend(now)?.id, "the failing draft waits, the next one goes out")
+        assertEquals(bad.id, nextToSend(now.plus(16, ChronoUnit.MINUTES))?.id)
 
         drafts.claimForSending(bad.id, "<2@x>", "me@x")
         assertEquals(DraftStatus.APPROVED, drafts.recordSendFailure(bad.id, "550", now))
@@ -127,5 +129,58 @@ class DraftRepositoryTest {
         drafts.claimForSending(pending, "<p@x>", "me@x")
         drafts.recordSent(drafts.draft(pending)!!, "<p@x>")
         assertTrue(drafts.humanEditedExamples().isEmpty(), "only human edits become style examples")
+    }
+
+    @Test
+    fun `un envoi incertain est abandonné tout de suite et garde son Message-ID`() = runTest {
+        val d = approvedDraft()
+        drafts.claimForSending(d.id, "<perdu@x>", "me@x")
+        assertEquals(DraftStatus.FAILED, drafts.recordSendFailure(d.id, "Read timed out", maxAttempts = 1))
+        assertNull(nextToSend())
+        assertEquals(d.enrollmentId, drafts.enrollmentByMessageId("<perdu@x>"))
+    }
+
+    @Test
+    fun `un brouillon en cours d'envoi ou envoyé ne change plus de décision`() = runTest {
+        val d = approvedDraft()
+        drafts.claimForSending(d.id, "<a@x>", "me@x")
+        assertFalse(drafts.decideDraft(d.id, DraftStatus.REJECTED))
+        drafts.recordSent(d, "<a@x>")
+        assertFalse(drafts.decideDraft(d.id, DraftStatus.REJECTED))
+        assertEquals(DraftStatus.SENT, drafts.draft(d.id)!!.status)
+    }
+
+    @Test
+    fun `la boîte d'une inscription est celle de son dernier email parti`() = runTest {
+        val d = approvedDraft()
+        assertNull(drafts.mailboxOf(d.enrollmentId))
+        drafts.claimForSending(d.id, "<a@x>", "me@x")
+        assertNull(drafts.mailboxOf(d.enrollmentId), "not sent yet")
+        drafts.recordSent(d, "<a@x>")
+        assertEquals("me@x", drafts.mailboxOf(d.enrollmentId))
+    }
+
+    @Test
+    fun `un envoi en échec confirmé parti avance la séquence dans le même fil`() = runTest {
+        val d = approvedDraft()
+        assertFalse(drafts.confirmSent(d), "only a failed send is confirmed by hand")
+        drafts.claimForSending(d.id, "<perdu@x>", "me@x")
+        drafts.recordSendFailure(d.id, "Read timed out", maxAttempts = 1)
+        assertTrue(drafts.confirmSent(d))
+        assertEquals(DraftStatus.SENT, drafts.draft(d.id)!!.status)
+        assertEquals(1, sequences.enrollment(d.enrollmentId)!!.nextStep)
+        assertEquals("<perdu@x>", sequences.threadMessageId(d.enrollmentId))
+    }
+
+    @Test
+    fun `un envoi en échec relancé repart avec tous ses essais`() = runTest {
+        val d = approvedDraft()
+        assertFalse(drafts.requeueFailed(d.id))
+        drafts.claimForSending(d.id, "<perdu@x>", "me@x")
+        drafts.recordSendFailure(d.id, "Read timed out", maxAttempts = 1)
+        assertTrue(drafts.requeueFailed(d.id))
+        assertEquals(d.id, nextToSend()?.id)
+        drafts.claimForSending(d.id, "<b@x>", "me@x")
+        assertEquals(DraftStatus.APPROVED, drafts.recordSendFailure(d.id, "550"), "first of three attempts again")
     }
 }

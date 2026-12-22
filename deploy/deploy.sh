@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
-# Pulls an image and restarts the stack. Usage, from /opt/bloom: ./deploy.sh <tag>   (tag = commit sha on main)
+# Backs up the database, pulls an image and restarts the stack. Usage, from /opt/bloom: ./deploy.sh <tag>
+# (tag = commit sha on main). SKIP_BACKUP=1 deploys without the backup, for a first install or a broken repository.
 set -euo pipefail
 cd "$(dirname "$0")"
+
+# A new version may run migrations when it starts, and those cannot be undone
+if [[ -z "${SKIP_BACKUP:-}" && -n "$(docker compose -f docker-compose.prod.yml ps -q db 2>/dev/null)" ]]; then
+  ./backup.sh || { echo "Backup failed, nothing was deployed (SKIP_BACKUP=1 to go on without it)" >&2; exit 1; }
+fi
+previous="$(grep '^BLOOM_TAG=' .env | cut -d= -f2 || true)"
 
 tag="${1:-}"
 if [[ -n "$tag" ]]; then
@@ -21,6 +28,6 @@ for _ in $(seq 1 60); do
   fi
   sleep 2
 done
-echo "Bloom did not answer within 2 minutes:" >&2
+echo "Bloom did not answer within 2 minutes (previous version: ${previous:-none}):" >&2
 "${compose[@]}" logs --tail 50 app >&2
 exit 1

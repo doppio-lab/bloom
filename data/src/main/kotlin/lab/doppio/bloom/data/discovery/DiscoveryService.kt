@@ -141,7 +141,8 @@ class DiscoveryService(
         val company = registry.matches(name).firstOrNull()
         if (company != null) Exclusions.reason(company.name, company.naf, blocked)?.let { return Outcome.Excluded }
 
-        val app: AppMeta? = appStore.searchByCompany(name).firstOrNull { a -> a.sellerName?.let { CompanyNames.sameCompany(it, name) } == true }
+        // The app only completes the account of a company that hires: without the App Store the offer still counts
+        val app: AppMeta? = runCatching { appStore.searchByCompany(name) }.getOrDefault(emptyList()).firstOrNull { a -> a.sellerName?.let { CompanyNames.sameCompany(it, name) } == true }
         val domain = CompanyNames.domainOf(ft.companyUrl(offers.first())) ?: CompanyNames.domainOf(app?.sellerUrl)
 
         val isNew = ingest.mergeAndPersist(
@@ -163,8 +164,14 @@ class DiscoveryService(
     // --- Classements App Store ------------------------------------------------------------------
 
     private suspend fun fromCharts(now: Instant): DiscoveryReport {
-        val candidates = config.chartGenres
-            .flatMap { g -> config.chartKinds.flatMap { kind -> runCatching { appStore.topChart(g, chart = kind) }.getOrDefault(emptyList()) } }
+        val errors = mutableListOf<String>()
+        val charts = config.chartGenres.flatMap { g -> config.chartKinds.map { kind -> g to kind } }
+        val listed = charts.flatMap { (genre, kind) ->
+            runCatching { appStore.topChart(genre, chart = kind) }.getOrElse { errors += it.message ?: it.javaClass.simpleName; emptyList() }
+        }
+        // Every chart failed: say so instead of reporting zero apps
+        if (charts.isNotEmpty() && errors.size == charts.size) error(errors.first())
+        val candidates = listed
             .distinctBy { it.appId }
             .filter { !discoveryState.wasSeen(SeenKeys.app(it.appId), config.recheckAfterDays) }
             .take(config.appsPerRun)
@@ -176,13 +183,14 @@ class DiscoveryService(
             val byName = Exclusions.reason(app.artist, extra = blocked)
             if (byName != null) { discoveryState.markSeen(key, false, byName); excluded++; continue }
             // On ne garde que les éditeurs immatriculés en France : le classement français contient aussi Netflix ou Uber.
-            val company = registry.matches(app.artist).firstOrNull()
+            // A registry or App Store outage proves nothing about the app: it stays unseen and is read again next night
+            val company = runCatching { registry.matches(app.artist) }.getOrElse { log.warn("Annuaire en échec pour ${app.artist}", it); continue }.firstOrNull()
             if (company == null) { discoveryState.markSeen(key, false, DiscoveryNotes.PUBLISHER_NOT_IN_REGISTRY); continue }
             val byRegistry = Exclusions.reason(company.name, company.naf, blocked)
             if (byRegistry != null) { discoveryState.markSeen(key, false, byRegistry); excluded++; continue }
 
-            val analysis = runCatching { appStore.analyze(0, app.appId, now) }.getOrNull()
-            if (analysis == null || analysis.signals.isEmpty()) {
+            val analysis = runCatching { appStore.analyze(0, app.appId, now) }.getOrElse { log.warn("App Store en échec pour ${app.artist}", it); continue }
+            if (analysis.signals.isEmpty()) {
                 discoveryState.markSeen(key, false, DiscoveryNotes.NO_DIFFICULTY_SIGNAL); continue
             }
             val isNew = ingest.mergeAndPersist(

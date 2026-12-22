@@ -65,7 +65,9 @@ class ImportAccounts(
                 )
                 val id = accountRepo.upsertAccount(account)
                 if (existed) updated++ else created++
-                accountRepo.saveScore(Scoring.score(account.copy(id = id), factRepo.signalsOf(id), clock.instant(), factRepo.factsOf(id)))
+                // The stored account, not the row: the file may give only some of its fields
+                val stored = accountRepo.account(id) ?: account.copy(id = id)
+                accountRepo.saveScore(Scoring.score(stored, factRepo.signalsOf(id), clock.instant(), factRepo.factsOf(id)))
                 val contactName = r["contact_name"].orEmpty()
                 if (contactName.isNotBlank()) {
                     val email = r["contact_email"]?.trim()?.takeIf { it.contains('@') }

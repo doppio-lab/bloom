@@ -16,6 +16,7 @@ import lab.doppio.bloom.core.port.AccountRepository
 import lab.doppio.bloom.core.port.AgentRunRepository
 import lab.doppio.bloom.core.port.Coach
 import lab.doppio.bloom.core.port.ContactRepository
+import lab.doppio.bloom.core.port.DatabaseCheck
 import lab.doppio.bloom.core.port.DealRepository
 import lab.doppio.bloom.core.port.DemandReplyRepository
 import lab.doppio.bloom.core.port.DemandReplyWriter
@@ -88,6 +89,8 @@ class TestPorts {
     val replyWriter = FakeDemandReplyWriter()
     val tokens = UnsubscribeTokens(UNSUBSCRIBE_SECRET)
 
+    var databaseUp = true
+
     /** Binds every port the use cases and the routes need to its fake. Declared after the real modules, it wins. */
     fun module(): Module = module {
         single<AccountRepository> { accounts }
@@ -103,6 +106,7 @@ class TestPorts {
         single<JobRunRepository> { FakeJobRunRepository() }
         single<DiscoveryStateRepository> { FakeDiscoveryStateRepository() }
         single<InstanceLock> { FakeInstanceLock() }
+        single<DatabaseCheck> { object : DatabaseCheck { override suspend fun reachable() = databaseUp } }
         single<Drafter> { FakeDrafter() }
         single<Researcher> { FakeResearcher() }
         single<ReplyClassifier> { FakeClassifier() }

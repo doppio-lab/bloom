@@ -62,10 +62,10 @@ class CompanyRegistrySourceTest {
     }
 
     @Test
-    fun `an HTTP error makes search fail but matches swallow it`() = runTest {
+    fun `an HTTP error makes search and matches fail, never an unknown company`() = runTest {
         val broken = MockHttp { failure() }
         assertFailsWith<Exception> { source(broken).search("swile") }
-        assertEquals(emptyList(), source(MockHttp { failure() }).matches("Swile"))
+        assertFailsWith<Exception> { source(MockHttp { failure() }).matches("Swile") }
     }
 
     @Test

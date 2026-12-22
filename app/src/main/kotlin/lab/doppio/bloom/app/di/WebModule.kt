@@ -2,6 +2,7 @@ package lab.doppio.bloom.app.di
 
 import lab.doppio.bloom.app.web.ApiRoutes
 import lab.doppio.bloom.app.web.DiscoveryRoutes
+import lab.doppio.bloom.app.web.HealthRoutes
 import lab.doppio.bloom.app.web.UnsubscribeRoutes
 import lab.doppio.bloom.core.usecase.FindContactEmail
 import org.koin.core.module.Module
@@ -16,7 +17,7 @@ val webModule: Module = module {
             reviewQueue = get(), decideDraft = get(), completeTask = get(),
             getBoard = get(), bookMeeting = get(), completeContactEmail = get(),
             replyRepo = get(), dealRepo = get(),
-            eventRepo = get(), research = get(), background = get(BACKGROUND),
+            eventRepo = get(), research = get(), resolveFailedSend = get(), opposeContact = get(), background = get(BACKGROUND),
         )
     }
     single {
@@ -30,4 +31,5 @@ val webModule: Module = module {
         )
     }
     singleOf(::UnsubscribeRoutes)
+    singleOf(::HealthRoutes)
 }

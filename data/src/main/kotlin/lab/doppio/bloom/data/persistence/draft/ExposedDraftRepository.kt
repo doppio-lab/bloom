@@ -62,16 +62,15 @@ class ExposedDraftRepository(private val clock: Clock = Clock.systemDefaultZone(
         }.orderBy(DraftsTable.createdAt).map { it.toDraft() }
     }
 
-    override suspend fun decideDraft(id: Long, status: DraftStatus, editedSubject: String?, editedBody: String?) {
+    override suspend fun decideDraft(id: Long, status: DraftStatus, editedSubject: String?, editedBody: String?, from: Set<DraftStatus>): Boolean =
         dbQuery {
-            DraftsTable.update({ DraftsTable.id eq id }) {
+            DraftsTable.update({ (DraftsTable.id eq id) and (DraftsTable.status inList from.map { it.name }) }) {
                 it[this.status] = status.name
                 it[decidedAt] = clock.instant()
                 if (editedBody != null) { it[body] = editedBody; it[editedByHuman] = true }
                 if (editedSubject != null) { it[subject] = editedSubject; it[editedByHuman] = true }
-            }
+            } > 0
         }
-    }
 
     override suspend fun humanEditedExamples(limit: Int): List<Draft> = dbQuery {
         DraftsTable.selectAll().where { (DraftsTable.editedByHuman eq true) and (DraftsTable.status eq DraftStatus.SENT.name) }
@@ -80,12 +79,17 @@ class ExposedDraftRepository(private val clock: Clock = Clock.systemDefaultZone(
 
     // --- Envoi : réserver, envoyer, constater. Un brouillon réservé n'est jamais renvoyé. ------------
 
-    override suspend fun nextToSend(now: Instant?): Draft? = dbQuery {
+    override suspend fun dueToSend(now: Instant?, limit: Int): List<Draft> = dbQuery {
         val at = now ?: clock.instant()
         DraftsTable.selectAll().where {
             (DraftsTable.status eq DraftStatus.APPROVED.name) and (DraftsTable.channel eq Channel.EMAIL.name) and
                 (DraftsTable.nextAttemptAt.isNull() or DraftsTable.nextAttemptAt.lessEq(at))
-        }.orderBy(DraftsTable.createdAt).limit(1).firstOrNull()?.toDraft()
+        }.orderBy(DraftsTable.createdAt).limit(limit).map { it.toDraft() }
+    }
+
+    override suspend fun mailboxOf(enrollmentId: Long): String? = dbQuery {
+        DraftsTable.selectAll().where { (DraftsTable.enrollmentId eq enrollmentId) and (DraftsTable.status eq DraftStatus.SENT.name) }
+            .orderBy(DraftsTable.sentAt, SortOrder.DESC_NULLS_LAST).limit(1).firstOrNull()?.get(DraftsTable.mailbox)
     }
 
     override suspend fun claimForSending(id: Long, messageId: String, mailbox: String): Boolean = dbQuery {
@@ -116,7 +120,8 @@ class ExposedDraftRepository(private val clock: Clock = Clock.systemDefaultZone(
             it[status] = next.name
             it[sendAttempts] = attempts
             it[lastError] = error.take(Limits.ERROR_TEXT_CHARS)
-            it[messageId] = null
+            // Kept on a draft given up: it may have left, and a reply must still find its sequence
+            if (next == DraftStatus.APPROVED) it[messageId] = null
             it[nextAttemptAt] = if (next == DraftStatus.APPROVED) at.plus(DraftRepository.RETRY_STEP_MINUTES * attempts, ChronoUnit.MINUTES) else null
         }
         next
@@ -127,6 +132,29 @@ class ExposedDraftRepository(private val clock: Clock = Clock.systemDefaultZone(
             it[status] = DraftStatus.FAILED.name
             it[lastError] = DraftMessages.INTERRUPTED_SEND
         }
+    }
+
+    override suspend fun confirmSent(draft: Draft, now: Instant?): Boolean = dbQuery {
+        val at = now ?: clock.instant()
+        val messageId = DraftsTable.selectAll().where { DraftsTable.id eq draft.id }.firstOrNull()?.get(DraftsTable.messageId)
+        val confirmed = DraftsTable.update({ (DraftsTable.id eq draft.id) and (DraftsTable.status eq DraftStatus.FAILED.name) }) {
+            it[status] = DraftStatus.SENT.name; it[sentAt] = at; it[lastError] = null
+        } > 0
+        if (confirmed) {
+            val thread = EnrollmentsTable.selectAll().where { EnrollmentsTable.id eq draft.enrollmentId }.firstOrNull()?.get(EnrollmentsTable.threadMessageId)
+            EnrollmentsTable.update({ EnrollmentsTable.id eq draft.enrollmentId }) {
+                it[nextStep] = draft.stepIndex + 1
+                it[lastActionAt] = at
+                it[threadMessageId] = thread ?: messageId
+            }
+        }
+        confirmed
+    }
+
+    override suspend fun requeueFailed(id: Long): Boolean = dbQuery {
+        DraftsTable.update({ (DraftsTable.id eq id) and (DraftsTable.status eq DraftStatus.FAILED.name) }) {
+            it[status] = DraftStatus.APPROVED.name; it[sendAttempts] = 0; it[nextAttemptAt] = null; it[lastError] = null; it[messageId] = null
+        } > 0
     }
 
     override suspend fun sentTodayBy(mailbox: String, since: Instant): Int = dbQuery {

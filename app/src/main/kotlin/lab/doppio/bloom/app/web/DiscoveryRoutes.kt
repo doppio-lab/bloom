@@ -34,11 +34,17 @@ private val log = LoggerFactory.getLogger("DiscoveryRoutes")
 
 private val lenientJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
+/** Quoted, and never read as a formula by a spreadsheet: names and roles come from outside sources. */
+internal fun csvCell(value: String): String =
+    "\"" + (if (value.firstOrNull() in FORMULA_STARTS) "'$value" else value).replace("\"", "\"\"") + "\""
+
+private val FORMULA_STARTS = setOf('=', '+', '-', '@', '\t', '\r')
+
 private fun bookCsv(book: List<BookEntry>): String {
     val lines = listOf(ApiMessages.CSV_HEADER) + book.flatMap { e ->
         e.contacts.map { c -> listOf(e.name, c.contact.fullName, c.contact.role, c.contact.email.orEmpty(), c.contact.linkedinUrl.orEmpty(), ApiMessages.CSV_STATUS_CONTACT, c.contact.dataSource) } +
             e.officers.map { o -> listOf(e.name, o.fullName, o.role, "", "", ApiMessages.CSV_STATUS_SUGGESTION, o.sourceUrl) }
-    }.map { cells -> cells.joinToString(";") { "\"" + it.replace("\"", "\"\"") + "\"" } }
+    }.map { cells -> cells.joinToString(";", transform = ::csvCell) }
     return "﻿" + lines.joinToString("\r\n")
 }
 

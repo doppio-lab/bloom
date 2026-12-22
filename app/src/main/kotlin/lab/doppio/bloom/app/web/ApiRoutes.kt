@@ -1,8 +1,10 @@
 package lab.doppio.bloom.app.web
 
+import kotlinx.serialization.json.Json
 import lab.doppio.bloom.core.model.latestPerTopic
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -23,7 +25,6 @@ import lab.doppio.bloom.core.port.EventRepository
 import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.ReplyRow
-import lab.doppio.bloom.core.port.Researcher
 import lab.doppio.bloom.core.usecase.BookMeeting
 import lab.doppio.bloom.core.usecase.CompleteContactEmail
 import lab.doppio.bloom.core.usecase.CompleteTask
@@ -31,6 +32,9 @@ import lab.doppio.bloom.core.usecase.DecideDraft
 import lab.doppio.bloom.core.usecase.EnrollContact
 import lab.doppio.bloom.core.usecase.GetBoard
 import lab.doppio.bloom.core.usecase.GetOverview
+import lab.doppio.bloom.core.usecase.OpposeContact
+import lab.doppio.bloom.core.usecase.ResearchOnce
+import lab.doppio.bloom.core.usecase.ResolveFailedSend
 import lab.doppio.bloom.core.usecase.ReviewQueue
 
 /** Window of the overview counters when the request gives none. */
@@ -54,14 +58,16 @@ class ApiRoutes(
     private val replyRepo: ReplyRepository,
     private val dealRepo: DealRepository,
     private val eventRepo: EventRepository,
-    private val research: Researcher,
+    private val research: ResearchOnce,
+    private val resolveFailedSend: ResolveFailedSend,
+    private val opposeContact: OpposeContact,
     /** Work that outlives the request that started it. */
     private val background: CoroutineScope,
 ) {
     /** The research agent takes minutes: it never runs inside an HTTP request. */
     private fun launchResearch(accountId: Long) {
         background.launch {
-            runCatching { research.research(accountId) }.onFailure { researchLog.warn("Recherche échouée pour le compte $accountId", it) }
+            runCatching { research(accountId) }.onFailure { researchLog.warn("Recherche échouée pour le compte $accountId", it) }
         }
     }
 
@@ -126,6 +132,15 @@ class ApiRoutes(
             }
         }
 
+        /** The person asked, by phone or on LinkedIn, not to be contacted any more. */
+        post("/contacts/{id}/oppose") {
+            when (opposeContact(call.parameters["id"]!!.toLong())) {
+                OpposeContact.Result.DONE -> call.respond(HttpStatusCode.OK, mapOf("status" to ApiMessages.OPPOSITION_RECORDED))
+                OpposeContact.Result.NOT_FOUND -> call.respond(HttpStatusCode.NotFound)
+                OpposeContact.Result.NO_EMAIL -> throw IllegalArgumentException(ApiMessages.OPPOSITION_NEEDS_EMAIL)
+            }
+        }
+
         // --- Parcours ---------------------------------------------------------------------------------
         get("/board") { call.respond(getBoard()) }
 
@@ -144,7 +159,8 @@ class ApiRoutes(
         }
 
         post("/drafts/{id}/approve") {
-            val req = runCatching { call.receive<DecisionRequest>() }.getOrDefault(DecisionRequest())
+            // No body means "as it is". A body that cannot be read is refused: approving would send the text the user meant to change
+            val req = call.receiveText().let { if (it.isBlank()) DecisionRequest() else Json.decodeFromString<DecisionRequest>(it) }
             when (val result = decideDraft.approve(call.parameters["id"]!!.toLong(), req.subject, req.body)) {
                 DecideDraft.Result.Done -> call.respond(HttpStatusCode.OK, mapOf("status" to DraftStatus.APPROVED.name))
                 DecideDraft.Result.NotFound -> call.respond(HttpStatusCode.NotFound)
@@ -158,6 +174,16 @@ class ApiRoutes(
                 DecideDraft.Result.Done -> call.respond(HttpStatusCode.OK, mapOf("status" to DraftStatus.REJECTED.name))
                 DecideDraft.Result.NotFound -> call.respond(HttpStatusCode.NotFound)
                 else -> call.respond(HttpStatusCode.Conflict, mapOf("error" to ApiMessages.DRAFT_NOT_PENDING))
+            }
+        }
+
+        /** What the user found in the sent folder about a failed send. */
+        post("/drafts/{id}/failed") {
+            when (resolveFailedSend(call.parameters["id"]!!.toLong(), call.receive<FailedSendRequest>().outcome)) {
+                ResolveFailedSend.Result.DONE -> call.respond(HttpStatusCode.OK, mapOf("status" to ApiMessages.FAILED_SEND_RESOLVED))
+                ResolveFailedSend.Result.NOT_FOUND -> call.respond(HttpStatusCode.NotFound)
+                ResolveFailedSend.Result.NOT_FAILED -> call.respond(HttpStatusCode.Conflict, mapOf("error" to ApiMessages.SEND_NOT_FAILED))
+                ResolveFailedSend.Result.SEQUENCE_OVER -> call.respond(HttpStatusCode.Conflict, mapOf("error" to ApiMessages.SEQUENCE_OVER))
             }
         }
 

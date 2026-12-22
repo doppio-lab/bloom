@@ -89,4 +89,19 @@ class ReplyHelpersTest {
         assertFalse(isHardStop("Intéressé, rappelez-moi la semaine prochaine."))
         assertFalse(isHardStop("a".repeat(401) + " unsubscribe"))
     }
+
+    @Test
+    fun `« stop » n'est une opposition que s'il demande d'arrêter`() {
+        listOf("Stop", "STOP !", "Bonjour,\nstop.\nMerci", "Please stop.", "Stop emailing me", "Stop aux mails").forEach { assertTrue(isHardStop(it), it) }
+        listOf("Notre support est non-stop.", "Le service tourne non stop", "We are a one-stop shop", "Can you stop by on Monday?").forEach { assertFalse(isHardStop(it), it) }
+    }
+
+    @Test
+    fun `trimQuoted coupe les citations d'Outlook, qui contiennent notre lien de désinscription`() {
+        assertEquals("Avec plaisir.", trimQuoted("Avec plaisir.\n\n-----Message d'origine-----\nDe : Renaud").trim())
+        assertEquals("Avec plaisir.", trimQuoted("Avec plaisir.\n\n________________________________\nDe : Renaud").trim())
+        assertEquals("Avec plaisir.", trimQuoted("Avec plaisir.\n\nDe : Renaud <r@doppio.test>\nEnvoyé : lundi\nÀ : Jane\nObjet : x").trim())
+        assertEquals("Sure.", trimQuoted("Sure.\n\nFrom: Renaud\nSent: Monday\nTo: Jane").trim())
+        assertEquals("De : 9 h à 10 h, ça me va.\nMerci", trimQuoted("De : 9 h à 10 h, ça me va.\nMerci"))
+    }
 }

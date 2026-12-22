@@ -46,9 +46,10 @@ module se résout, donc une dépendance oubliée fait échouer le build.
 ## Interface : la source de vérité est dans Claude Design
 
 L'UI et l'UX de Bloom sont conçues dans le canvas Claude Design
-[Bloom](https://claude.ai/artifact/HdwUT7G9kj5cc8HoLgKDR8), sur le design system Thermos (thème
-clair ou sombre). Le code suit la maquette, jamais l'inverse : tout changement de mise en page, de composant, de texte
-d'interface ou de token commence dans ce projet, puis est reporté dans
+[Bloom](https://claude.ai/artifact/HdwUT7G9kj5cc8HoLgKDR8), sur le design system
+[Prisme](https://claude.ai/artifact/1MRg7qTJbLiQfAUQfpKgNS) (verre liquide, thème clair ou sombre).
+Le code suit la maquette, jamais l'inverse : tout changement de mise en page, de composant, de texte d'interface ou de
+token commence dans ce projet, puis est reporté dans
 `app/src/main/resources/static/index.html`. Les règles détaillées sont dans `AGENTS.md`.
 
 ## Lancer le serveur en local
@@ -151,7 +152,7 @@ docker compose up --build
 ```
 
 Le premier build télécharge Gradle et les dépendances (quelques minutes). Le serveur est prêt quand
-`curl localhost:8080/health` répond `ok`.
+`curl localhost:8080/health` répond `ok`, ou 503 avec `database` ou `loops` si la base ou une boucle de fond ne répond plus.
 
 Pour le lancer en arrière-plan : `docker compose up --build -d`, puis `docker compose logs -f app` pour suivre.
 
@@ -237,10 +238,15 @@ Garanties :
 - Une seule instance fait tourner ces boucles (verrou Postgres). Une deuxième instance sert le dashboard
   et attend que la première s'arrête.
 - Les tâches retiennent leur dernière exécution en base (`job_runs`) : un redémarrage ne les relance pas
-  et ne les oublie pas.
+  et ne les oublie pas. Une tâche en échec ou coupée par un arrêt est reprise une heure plus tard.
+- Une source en panne (annuaire, App Store, France Travail) n'écarte personne : ce qu'elle n'a pas pu dire est relu
+  la nuit suivante.
 - Un email est réservé avant l'envoi SMTP : il ne peut pas partir deux fois. S'il est interrompu par un
   redémarrage, il passe en `FAILED` et n'est jamais renvoyé tout seul. Un refus SMTP le remet en file
-  15 puis 30 minutes plus tard, puis le passe en `FAILED`, sans bloquer les autres emails.
+  15 puis 30 minutes plus tard, puis le passe en `FAILED`, sans bloquer les autres emails. Une carte de Parcours demande alors si l'email
+  est parti : la séquence continue, l'email est renvoyé ou la séquence s'arrête.
+- Une relance part toujours de la boîte du premier email, et attend son tour si cette boîte est à son plafond.
+- Une absence met la séquence en pause jusqu'à la date de retour (deux semaines si le message n'en donne pas).
 - Une réponse n'est marquée lue dans la boîte qu'une fois traitée. Les rebonds arrêtent la séquence et
   passent l'adresse en opposition.
 
@@ -304,7 +310,7 @@ mise run backup                    # dump de la base locale dans backups/, à fa
 ./gradlew build                    # compile tout et lance les tests (Docker requis pour ceux de data ; OrbStack détecté tout seul)
 ./gradlew :core:test               # tests du domaine seulement
 ./gradlew :data:test               # tests sur un vrai Postgres (Testcontainers)
-./gradlew :app:test                # routes (testApplication), graphe Koin et règles du projet (tokens Thermos, claims faux), sans base
+./gradlew :app:test                # routes (testApplication), graphe Koin et règles du projet (tokens Prisme, claims faux), sans base
 scripts/ui-demo.sh                 # dashboard avec données d'exemple sur http://localhost:8099/?demo=1, sans serveur ni mot de passe
 docker compose logs -f app         # logs du serveur (option A)
 docker compose exec db psql -U bloom bloom   # console SQL
@@ -356,7 +362,7 @@ santé sont publics, car un destinataire doit pouvoir se désinscrire sans compt
 | `deploy/docker-compose.prod.yml` | app, base et Caddy ; app sur 127.0.0.1 seulement, logs tournants, healthcheck |
 | `deploy/Caddyfile` | HTTPS public, ne laisse passer que `/u/...` et `/health` |
 | `deploy/.env.prod.example` | modèle du `.env` de production (Anthropic, budget de tokens, `DRY_RUN=true`) |
-| `deploy/deploy.sh` | `./deploy.sh <sha>` : tire l'image, redémarre, attend `/health` |
+| `deploy/deploy.sh` | `./deploy.sh <sha>` : sauvegarde la base, tire l'image, redémarre, attend `/health` |
 | `deploy/backup.sh`, `bloom-backup.service`, `bloom-backup.timer` | sauvegarde chiffrée de la base chaque nuit à 1h (restic) |
 
 L'image est publiée par la CI sur `ghcr.io/doppio-lab/bloom:<sha>` et `:latest` à chaque push sur `main`. Elle
@@ -374,7 +380,7 @@ est construite pour x86 : choisir un serveur x86 (Hetzner CX, pas CAX).
 5. Copier `deploy/` dans `/opt/bloom`, puis `cp .env.prod.example .env && chmod 600 .env`. Renseigner les
    secrets (`openssl rand -hex 32` pour chacun), `ANTHROPIC_API_KEY` et `LLM_DAILY_TOKEN_BUDGET`.
 6. Si le paquet GHCR est privé : `docker login ghcr.io` avec un jeton limité à `read:packages`.
-7. `./deploy.sh <sha>`, puis publier le dashboard sur le tailnet :
+7. `SKIP_BACKUP=1 ./deploy.sh <sha>` (rien à sauvegarder la première fois), puis publier le dashboard sur le tailnet :
    `sudo tailscale serve --bg --https=443 http://127.0.0.1:8080`.
 8. Sauvegardes : écrire `/opt/bloom/restic.env` (`RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, identifiants du
    stockage, chmod 600), `restic init`, copier les deux unités dans `/etc/systemd/system/`, puis
@@ -398,10 +404,12 @@ quelques secondes. Un redémarrage du VPS relance tout seul (`restart: unless-st
 
 ### Phase 2 : envoi réel
 
-Avant `DRY_RUN=false` : corriger les P0 de l'audit du 20/10/2026, retiré du dépôt mais lisible dans l'historique git (garde-fou des chiffres, renvoi SMTP,
-timeouts SMTP et IMAP, arrêts « stop », citations Outlook), afficher une confirmation avant la désinscription par
+Avant `DRY_RUN=false` : afficher une confirmation avant la désinscription par
 GET (les scanners de liens des entreprises cliquent), configurer SPF, DKIM et DMARC, chauffer les boîtes 3 à 4
-semaines, puis renseigner `MAILBOXES` et vérifier la relève IMAP.
+semaines, puis renseigner `MAILBOXES` et vérifier la relève IMAP. Les P0 de l'audit du 20/10/2026 (garde-fou des chiffres, renvoi
+SMTP, délais SMTP et IMAP, arrêts « stop », citations Outlook) sont corrigés et testés sans serveur de messagerie : un
+essai réel, vers une boîte à vous, reste à faire. La relève lit aussi les messages des sept derniers jours déjà ouverts
+ailleurs : répondre depuis son téléphone n'empêche pas Bloom d'arrêter la séquence.
 
 ## Liste noire et carnet de contacts
 
@@ -510,7 +518,7 @@ Vélomoov;velomoov.fr;123456789;;MOBILITY_TRANSPORT;120;Recommandé par Julie;Cl
 
 - Pied de message : texte légal configurable (`LEGAL_FOOTER_FR`, `LEGAL_FOOTER_EN`), le même pour tous les contacts, et désinscription en un clic. La source des données de chaque contact n'y figure pas.
 - `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058), lien signé HMAC, sans compte ni motif.
-- Liste d'opposition par email, jamais purgée ; vérifiée avant chaque brouillon et chaque envoi. Un domaine en opposition serait respecté, mais rien n'en inscrit aujourd'hui.
+- Liste d'opposition par email, jamais purgée ; vérifiée avant chaque brouillon et chaque envoi. Une opposition reçue par téléphone ou sur LinkedIn se note dans le panneau de la carte (« Ne plus contacter »). Un domaine en opposition serait respecté, mais rien n'en inscrit aujourd'hui.
 - Purge mensuelle des contacts sans échange depuis 3 ans (recommandation CNIL).
 - Pas de pixel de suivi d'ouverture, pas de lien dans le premier email, texte brut.
 - Aucune action automatisée sur LinkedIn (CGU, section 8.2).

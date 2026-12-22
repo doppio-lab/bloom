@@ -1,18 +1,20 @@
 [versions]
 kotlin = "2.5.0"
 koog = "1.4.0"
-ktor = "3.6.2"
+ktor = "3.6.3"
 # 4.2.x needs Ktor 3.4 or newer (its pom pulls ktor-server-di 3.4.0): do not downgrade Ktor below it
 koin = "4.2.2"
-exposed = "1.6.1"
+exposed = "1.6.2"
 coroutines = "1.11.0"
 serialization = "1.13.0"
 postgres = "42.7.15"
 hikari = "7.1.0"
-flyway = "13.14.0"
+flyway = "13.15.0"
 angus-mail = "2.0.5"
 jsoup = "1.24.1"
-logback = "1.6.8"
+logback = "1.6.10"
+# Koog pulls Jackson 2.21.3, which has published advisories: remove once Koog moves past 2.21.7
+jackson = "2.21.7"
 testcontainers = "2.0.5"
 
 [libraries]
@@ -21,6 +23,7 @@ ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
 ktor-server-auth = { module = "io.ktor:ktor-server-auth", version.ref = "ktor" }
+ktor-server-compression = { module = "io.ktor:ktor-server-compression", version.ref = "ktor" }
 ktor-server-call-logging = { module = "io.ktor:ktor-server-call-logging", version.ref = "ktor" }
 ktor-server-status-pages = { module = "io.ktor:ktor-server-status-pages", version.ref = "ktor" }
 ktor-server-rate-limit = { module = "io.ktor:ktor-server-rate-limit", version.ref = "ktor" }
@@ -37,7 +40,6 @@ koin-test-junit5 = { module = "io.insert-koin:koin-test-junit5", version.ref = "
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
 exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed" }
-exposed-json = { module = "org.jetbrains.exposed:exposed-json", version.ref = "exposed" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
@@ -46,6 +48,7 @@ hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
 angus-mail = { module = "org.eclipse.angus:angus-mail", version.ref = "angus-mail" }
+jackson-bom = { module = "com.fasterxml.jackson:jackson-bom", version.ref = "jackson" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version = "2.0.20" }
 logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }

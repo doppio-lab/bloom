@@ -1,5 +1,9 @@
 package lab.doppio.bloom.data.persistence
 
+import kotlin.test.assertNull
+import kotlin.test.assertEquals
+import java.time.LocalDate
+import lab.doppio.bloom.core.port.LastReply
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.ReplyIntent
 import lab.doppio.bloom.data.TestDatabase
@@ -37,5 +41,16 @@ class ReplyRepositoryTest {
         assertFalse(replies.isSuppressed("autre@client.fr"), "another address of the same domain is not covered")
         assertTrue(replies.isSuppressed("n.importe.qui@gros-client.com"), "a domain entry covers every address")
         assertFalse(replies.isSuppressed("alex@gros-client.org"))
+    }
+
+    @Test
+    fun `la dernière réponse d'une personne se retrouve par son adresse`() = runTest {
+        val first = Instant.parse("2026-11-02T09:00:00Z")
+        replies.saveReply(null, "Alex@client.fr", null, "Absent", ReplyIntent.OUT_OF_OFFICE, 1.0, LocalDate.parse("2026-11-10"), "Absence", first)
+        assertEquals(LastReply(ReplyIntent.OUT_OF_OFFICE, LocalDate.parse("2026-11-10"), first), replies.lastReply(7, "alex@client.fr"))
+        replies.saveReply(null, "alex@client.fr", null, "Non", ReplyIntent.NOT_INTERESTED, 1.0, null, "Refus", first.plusSeconds(60))
+        assertEquals(ReplyIntent.NOT_INTERESTED, replies.lastReply(7, "alex@client.fr")?.intent)
+        assertNull(replies.lastReply(7, "autre@client.fr"))
+        assertNull(replies.lastReply(7, null))
     }
 }

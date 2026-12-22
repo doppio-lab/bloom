@@ -62,11 +62,27 @@ class ReplyClassifierAgent(private val llm: Llm, private val tracker: RunTracker
 }
 
 /** Mots qui déclenchent l'opposition sans attendre le LLM, par prudence. */
-private val hardStop = Regex("(?i)(désinscri|unsubscribe|ne plus me contacter|retirez[- ]moi|\\bstop\\b|remove me|opt[- ]out)")
+private val hardStop = Regex("(?i)(désinscri|unsubscribe|ne plus me contacter|retirez[- ]moi|remove me|opt[- ]out)")
 
-/** Keeps the reply itself: cuts at the first quoted line, then at [ReplyLimits.REPLY_CHARS] characters. */
-internal fun trimQuoted(body: String): String =
-    body.lines().takeWhile { line -> !line.startsWith(">") && !line.contains("a écrit") && !line.contains("wrote:") }.joinToString("\n").take(ReplyLimits.REPLY_CHARS)
+/** "Stop" as a request: alone on its line, before a punctuation mark or with what to stop. Not "non-stop" nor "stop by". */
+private val stopRequest = Regex("(?im)(^\\W*stop\\W*$|^\\W*stop\\s*[.,;:!]|\\bstop (?:please|svp|merci|aux? |les? |emails?|e-mails?|mails?|contacting|emailing|sending|writing)|(?:please|merci de|svp) stop\\b)")
+
+/** Outlook and Apple Mail quote without ">": a separator line, or a header block that starts with the sender. */
+private val quoteSeparator = Regex("(?i)^\\s*(?:-{2,}\\s*(?:message d'origine|original message|message transféré|forwarded message)|_{10,}\\s*$)")
+private val quotedSender = Regex("(?i)^\\s*\\*?(?:de|from)\\s?:.*")
+private val quotedHeader = Regex("(?i)^\\s*\\*?(?:envoyé|sent|date|à|to|objet|subject)\\s?:.*")
+
+/** Keeps the reply itself: cuts where the quoted message starts, then at [ReplyLimits.REPLY_CHARS] characters. */
+internal fun trimQuoted(body: String): String {
+    val lines = body.lines()
+    val end = lines.indices.firstOrNull { i ->
+        val line = lines[i]
+        line.startsWith(">") || line.contains("a écrit") || line.contains("wrote:") || quoteSeparator.containsMatchIn(line) ||
+            (quotedSender.matches(line) && lines.drop(i + 1).filter { it.isNotBlank() }.take(2).any(quotedHeader::matches))
+    } ?: lines.size
+    return lines.take(end).joinToString("\n").take(ReplyLimits.REPLY_CHARS)
+}
 
 /** True when the start of the reply holds an unambiguous request to stop. */
-internal fun isHardStop(trimmed: String): Boolean = hardStop.containsMatchIn(trimmed.take(ReplyLimits.HARD_STOP_SCAN_CHARS))
+internal fun isHardStop(trimmed: String): Boolean =
+    trimmed.take(ReplyLimits.HARD_STOP_SCAN_CHARS).let { hardStop.containsMatchIn(it) || stopRequest.containsMatchIn(it) }

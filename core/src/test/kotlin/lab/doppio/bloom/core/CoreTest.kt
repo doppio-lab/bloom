@@ -1,5 +1,6 @@
 package lab.doppio.bloom.core
 
+import lab.doppio.bloom.core.guard.Severity
 import lab.doppio.bloom.core.guard.GuardInput
 import lab.doppio.bloom.core.guard.MessageGuard
 import lab.doppio.bloom.core.model.Account
@@ -69,6 +70,29 @@ class GuardTest {
         citedFactIds = emptyList(), availableFacts = facts, referenceKey = ref,
         sector = Sector.MOBILITY_TRANSPORT, offer = Offer.DISCOVERY, language = "fr",
     )
+
+    private val quoted = Fact("w1", 1, FactKind.WEB_PAGE, "L'app compte 80000 clients (« Nous recrutons pour notre app »)", "https://acme.fr", "2026-10-10T08:00:00Z", excerpt = "Nous recrutons pour notre app")
+
+    private fun blocked(body: String, subject: String = "Crash au paiement", extra: List<Fact> = emptyList()) =
+        MessageGuard.check(input(body, subject).copy(availableFacts = facts + extra)).filter { it.severity == Severity.BLOCK }.map { it.rule }
+
+    @Test
+    fun `un chiffre ajouté par le modèle à côté d'une citation de page ne vaut pas preuve`() {
+        assertTrue("chiffre-non-sourcé" in blocked("Bonjour, vos 80000 clients comptent sur l'app [F:w1]. On en parle ?", extra = listOf(quoted)))
+    }
+
+    @Test
+    fun `un chiffre inventé dans l'objet est bloqué comme dans le corps`() {
+        assertTrue("chiffre-non-sourcé" in blocked("Bonjour, des avis parlent d'un crash [F:a2]. On en parle ?", subject = "Vos 73 crashs"))
+    }
+
+    @Test
+    fun `un lien qui imite le domaine de Doppio est un lien externe`() {
+        for (url in listOf("https://doppio-lab.com", "https://www.doppio-lab.com/case-studies/x", "https://doppio-lab.com.")) assertTrue(MessageGuard.isOwnLink(url), url)
+        for (url in listOf("https://doppio-lab.com.evil.test/x", "https://evil.test/?u=doppio-lab.com", "https://doppio-lab.com@evil.test", "https://notdoppio-lab.com")) {
+            assertFalse(MessageGuard.isOwnLink(url), url)
+        }
+    }
 
     @Test
     fun `un email sourcé et sobre passe`() {

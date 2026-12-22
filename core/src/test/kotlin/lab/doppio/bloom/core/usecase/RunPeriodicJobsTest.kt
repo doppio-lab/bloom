@@ -22,7 +22,7 @@ class RunPeriodicJobsTest {
     private val prepareReplies = PrepareDemandReplies(demands, PrepareDemandReply(demands, replyWriter, clock, demandPages), clock)
     private val run = RunPeriodicJobs(
         jobs, discovery, RunDiscovery(discovery),
-        ResearchBatch(FakeAccountRepository(), FakeFactRepository(), research, clock),
+        ResearchBatch(FakeAccountRepository(), FakeFactRepository(), ResearchOnce(research), clock),
         FakeCoach(), events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(),
         prepareReplies, SendingPolicy(), clock,
     )
@@ -93,7 +93,7 @@ class RunPeriodicJobsTest {
     fun `a failing job is finished with its error and does not stop the others`() = runTest {
         val failing = object : lab.doppio.bloom.core.port.Coach { override suspend fun weeklyMemo(): String = error("coach down") }
         val r = RunPeriodicJobs(
-            jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), research, clock),
+            jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), ResearchOnce(research), clock),
             failing, events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(), prepareReplies, SendingPolicy(), clock,
         )
         r(at("2026-11-02", 8))
@@ -116,7 +116,7 @@ class RunPeriodicJobsTest {
             override suspend fun demandRows(limit: Int): List<lab.doppio.bloom.core.port.DemandRow> = error("base indisponible")
         }
         val r = RunPeriodicJobs(
-            jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), research, clock),
+            jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), ResearchOnce(research), clock),
             FakeCoach(), events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(),
             PrepareDemandReplies(broken, PrepareDemandReply(broken, replyWriter, clock, demandPages), clock), SendingPolicy(), clock,
         )
