@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import lab.doppio.bloom.core.guard.MessageGuard
+import lab.doppio.bloom.core.model.Draft
 import lab.doppio.bloom.core.model.DraftStatus
 import lab.doppio.bloom.core.model.EnrollmentStatus
 import lab.doppio.bloom.core.model.EventType
@@ -16,6 +17,7 @@ import lab.doppio.bloom.core.port.DraftRepository
 import lab.doppio.bloom.core.port.EventRepository
 import lab.doppio.bloom.core.port.MailSender
 import lab.doppio.bloom.core.port.ReplyRepository
+import lab.doppio.bloom.core.port.SendRefused
 import lab.doppio.bloom.core.port.SequenceRepository
 import lab.doppio.bloom.core.sequence.SequenceEngine
 import org.slf4j.LoggerFactory
@@ -41,13 +43,14 @@ class SendNextApproved(
     suspend operator fun invoke(now: Instant = clock.instant()) {
         if (!SequenceEngine.inWindow(now, policy)) return
         val startOfDay = now.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
-        val draft = draftRepo.nextToSend(now) ?: return
-
-        // Une seule boîte disponible par passage : on respecte l'écart minimal entre deux envois.
-        val mailbox = mailboxes.firstOrNull { mb ->
+        // Under its daily cap and past the minimum spacing between two sends
+        val available = mailboxes.filter { mb ->
             draftRepo.sentTodayBy(mb.address, startOfDay) < policy.maxPerMailboxPerDay &&
                 (draftRepo.lastSentAt(mb.address)?.let { Duration.between(it, now).seconds >= policy.minSecondsBetweenSends } ?: true)
-        } ?: return
+        }
+        if (available.isEmpty()) return
+        // The oldest draft that has a mailbox: a follow-up waiting for its own does not hold up the others
+        val (draft, mailbox) = draftRepo.dueToSend(now).firstNotNullOfOrNull { d -> mailboxFor(d, available)?.let { d to it } } ?: return
 
         val enrollment = sequenceRepo.enrollment(draft.enrollmentId) ?: run { draftRepo.decideDraft(draft.id, DraftStatus.REJECTED); return }
         if (enrollment.status != EnrollmentStatus.ACTIVE) {
@@ -79,12 +82,28 @@ class SendNextApproved(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            val status = draftRepo.recordSendFailure(draft.id, e.message ?: e.javaClass.simpleName, now)
-            log.warn("Envoi du brouillon ${draft.id} refusé, statut $status", e)
+            // Only a refusal goes back to the queue. After a timeout or a cut connection the message may have left:
+            // sending again could deliver it twice, so a human checks the sent folder.
+            val reason = e.message ?: e.javaClass.simpleName
+            val status = if (e is SendRefused) {
+                draftRepo.recordSendFailure(draft.id, reason, now)
+            } else {
+                draftRepo.recordSendFailure(draft.id, UseCaseMessages.uncertainSend(reason), now, maxAttempts = 1)
+            }
+            log.warn("Envoi du brouillon ${draft.id} en échec, statut $status", e)
             if (status == DraftStatus.FAILED) eventRepo.logEvent(EventType.EMAIL_FAILED, contact.accountId, contact.id, draft.id)
             return
         }
         draftRepo.recordSent(draft, threadMessageId = thread ?: messageId, now = now)
         eventRepo.logEvent(EventType.EMAIL_SENT, contact.accountId, contact.id, draft.id)
+    }
+
+    /**
+     * A follow-up leaves from the address of the first email, or waits for it: from another one it would look like a
+     * stranger answering in the thread. Any mailbox does for a first email, or when that address is no longer configured.
+     */
+    private suspend fun mailboxFor(draft: Draft, available: List<Mailbox>): Mailbox? {
+        val previous = draftRepo.mailboxOf(draft.enrollmentId)?.takeIf { address -> mailboxes.any { it.address == address } }
+        return if (previous == null) available.firstOrNull() else available.firstOrNull { it.address == previous }
     }
 }

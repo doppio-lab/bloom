@@ -94,9 +94,18 @@ class FranceTravailSourceTest {
     }
 
     @Test
-    fun `no content and server errors end the search quietly`() = runTest {
+    fun `no content is an empty search, an outage is an error`() = runTest {
         assertEquals(emptyList(), source(http { Reply("", HttpStatusCode.NoContent) }).search("a"))
-        assertEquals(emptyList(), source(http { failure() }).search("a"))
+        for (status in listOf(HttpStatusCode.InternalServerError, HttpStatusCode.TooManyRequests)) {
+            val error = assertFailsWith<IllegalStateException> { source(http { failure(status) }).search("a") }
+            assertEquals("France Travail indisponible (HTTP ${status.value})", error.message)
+        }
+    }
+
+    @Test
+    fun `an outage after the first page keeps the offers already read`() = runTest {
+        val full = results(*Array(150) { offer("o$it") })
+        assertEquals(150, source(http { page -> if (page == 0) json(full) else failure() }).search("a").size)
     }
 
     @Test

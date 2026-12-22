@@ -42,7 +42,8 @@ class DecideDraft(
             ),
         )
         if (!MessageGuard.isPublishable(violations)) return Result.Violations(violations.map { it.toString() })
-        draftRepo.decideDraft(draftId, DraftStatus.APPROVED, subject, body)
+        // Decided elsewhere since it was read (a second tab, a blacklisted account): the first decision stands
+        if (!draftRepo.decideDraft(draftId, DraftStatus.APPROVED, subject, body, from = setOf(DraftStatus.PENDING_REVIEW))) return Result.NotPending
         eventRepo.logEvent(if (body != null) EventType.DRAFT_EDITED_APPROVED else EventType.DRAFT_APPROVED, a.id, c.id, draftId)
         return Result.Done
     }
@@ -50,7 +51,7 @@ class DecideDraft(
     suspend fun reject(draftId: Long): Result {
         val draft = draftRepo.draft(draftId) ?: return Result.NotFound
         if (draft.status != DraftStatus.PENDING_REVIEW) return Result.NotPending
-        draftRepo.decideDraft(draftId, DraftStatus.REJECTED)
+        if (!draftRepo.decideDraft(draftId, DraftStatus.REJECTED, from = setOf(DraftStatus.PENDING_REVIEW))) return Result.NotPending
         eventRepo.logEvent(EventType.DRAFT_REJECTED, draftId = draftId)
         return Result.Done
     }

@@ -25,6 +25,10 @@ import lab.doppio.bloom.core.usecase.PrepareDemandReply
 import lab.doppio.bloom.core.usecase.ProcessReplies
 import lab.doppio.bloom.core.usecase.ResearchBatch
 import lab.doppio.bloom.core.usecase.ResearchDemand
+import lab.doppio.bloom.core.usecase.ResearchOnce
+import lab.doppio.bloom.core.usecase.ResolveFailedSend
+import lab.doppio.bloom.core.usecase.ResumePausedSequences
+import lab.doppio.bloom.core.usecase.OpposeContact
 import lab.doppio.bloom.core.usecase.ReviewQueue
 import lab.doppio.bloom.core.usecase.RunDiscovery
 import lab.doppio.bloom.core.usecase.RunPeriodicJobs
@@ -41,7 +45,11 @@ val useCasesModule: Module = module {
     singleOf(::UnsubscribeContact)
     singleOf(::PlanDrafts)
     single { SendNextApproved(get(), get(), get(), get(), get(), get(), get<MailConfig>().mailboxes, get(), get()) }
+    singleOf(::ResumePausedSequences)
     singleOf(::ProcessReplies)
+    singleOf(::ResearchOnce)
+    singleOf(::ResolveFailedSend)
+    singleOf(::OpposeContact)
     single {
         val research = get<BloomConfig>().research
         ResearchBatch(get(), get(), get(), get(), budget = research.batchSize, staleAfterDays = research.staleDays)

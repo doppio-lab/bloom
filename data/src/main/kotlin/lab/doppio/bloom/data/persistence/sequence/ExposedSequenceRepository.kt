@@ -46,8 +46,12 @@ class ExposedSequenceRepository(private val clock: Clock = Clock.systemDefaultZo
 
     override suspend fun enrollment(id: Long): Enrollment? = dbQuery { EnrollmentsTable.selectAll().where { EnrollmentsTable.id eq id }.firstOrNull()?.toEnrollment() }
 
-    override suspend fun activeEnrollments(): List<Enrollment> = dbQuery {
-        EnrollmentsTable.selectAll().where { EnrollmentsTable.status eq EnrollmentStatus.ACTIVE.name }.map { it.toEnrollment() }
+    override suspend fun activeEnrollments(): List<Enrollment> = withStatus(EnrollmentStatus.ACTIVE)
+
+    override suspend fun pausedEnrollments(): List<Enrollment> = withStatus(EnrollmentStatus.PAUSED)
+
+    private suspend fun withStatus(status: EnrollmentStatus): List<Enrollment> = dbQuery {
+        EnrollmentsTable.selectAll().where { EnrollmentsTable.status eq status.name }.map { it.toEnrollment() }
     }
 
     override suspend fun enrolledContactIds(): Set<ContactId> = dbQuery {

@@ -44,10 +44,10 @@ class GuardLimitsTest {
 
     @Test
     fun `subject limits`() {
-        assertEquals(emptyList(), check(Channel.EMAIL, 1, "un deux trois quatre cinq six sept", "Bonjour ?"))
+        assertEquals(emptyList(), check(Channel.EMAIL, 1, "un objet de mail un peu long", "Bonjour ?"))
         assertEquals(
             listOf("[WARN] objet : objet de 8 mots, viser 2 à 6"),
-            check(Channel.EMAIL, 1, "un deux trois quatre cinq six sept huit", "Bonjour ?"),
+            check(Channel.EMAIL, 1, "un objet de mail un peu trop long", "Bonjour ?"),
         )
     }
 

@@ -11,11 +11,17 @@ internal object ApiMessages {
     const val ACCOUNT_RESTORED = "réintégré"
     const val NAME_BLOCKED = "ajouté"
     const val NAME_UNBLOCKED = "retiré"
+    const val FAILED_SEND_RESOLVED = "envoi réglé"
+    const val OPPOSITION_RECORDED = "opposition enregistrée"
 
     // --- Errors ---------------------------------------------------------------------------------------
     const val INTERNAL_ERROR = "erreur interne"
+    const val INVALID_REQUEST = "Requête invalide"
     const val CROSS_SITE_REFUSED = "requête refusée : elle ne vient pas du dashboard"
     const val DRAFT_NOT_PENDING = "ce brouillon n'est plus à valider"
+    const val SEND_NOT_FAILED = "cet envoi n'est plus en échec"
+    const val SEQUENCE_OVER = "La séquence est arrêtée ou en pause : cet email ne peut pas repartir"
+    const val OPPOSITION_NEEDS_EMAIL = "Sans adresse email, l'opposition ne peut pas être enregistrée"
     const val TASK_NOT_PENDING = "cette tâche n'est plus à faire"
     const val CONTACT_OPTED_OUT = "Ce contact s'est opposé à la prospection"
     const val CONTACT_ALREADY_ENROLLED = "Ce contact est déjà inscrit dans une séquence"

@@ -17,13 +17,20 @@ interface DraftRepository {
 
     suspend fun draftsByStatus(status: DraftStatus, channel: Channel? = null): List<Draft>
 
-    suspend fun decideDraft(id: Long, status: DraftStatus, editedSubject: String? = null, editedBody: String? = null)
+    /**
+     * Records a decision, only if the draft is still in one of the [from] statuses: a draft being sent or already sent
+     * keeps its status. False when it changed meanwhile.
+     */
+    suspend fun decideDraft(id: Long, status: DraftStatus, editedSubject: String? = null, editedBody: String? = null, from: Set<DraftStatus> = UNDECIDED): Boolean
 
     /** Exemples de messages corrigés à la main : servent d'exemples de style à l'agent rédacteur. */
     suspend fun humanEditedExamples(limit: Int = 5): List<Draft>
 
-    /** Oldest approved email whose retry delay has passed. [now] defaults to the clock. */
-    suspend fun nextToSend(now: Instant? = null): Draft?
+    /** Approved emails whose retry delay has passed, oldest first. [now] defaults to the clock. */
+    suspend fun dueToSend(now: Instant? = null, limit: Int = 50): List<Draft>
+
+    /** Address the last email of this enrollment left from. A follow-up in the same thread must come from it. */
+    suspend fun mailboxOf(enrollmentId: Long): String?
 
     /**
      * Claims an approved draft before SMTP is called, with the Message-ID it will carry. Committed on its own,
@@ -36,8 +43,10 @@ interface DraftRepository {
     suspend fun recordSent(draft: Draft, threadMessageId: String, now: Instant? = null)
 
     /**
-     * SMTP refused the message. It goes back to the queue after a growing delay (15, 30 min...) so the
-     * other emails keep going out, and becomes FAILED after [maxAttempts]. Returns the new status.
+     * The send failed. It goes back to the queue after a growing delay (15, 30 min...) so the
+     * other emails keep going out, and becomes FAILED after [maxAttempts]
+     * (1 when the message may have left: it is never sent again by itself). A FAILED draft keeps its Message-ID,
+     * so a reply still finds its sequence. Returns the new status.
      */
     suspend fun recordSendFailure(id: Long, error: String, now: Instant? = null, maxAttempts: Int = MAX_SEND_ATTEMPTS): DraftStatus
 
@@ -47,6 +56,15 @@ interface DraftRepository {
      */
     suspend fun reconcileInterruptedSends(): Int
 
+    /**
+     * A human found a FAILED draft in the sent folder: it counts as sent and the sequence moves on, in one
+     * transaction. False when it is not FAILED any more.
+     */
+    suspend fun confirmSent(draft: Draft, now: Instant? = null): Boolean
+
+    /** A human checked that a FAILED draft never left: it goes back to the queue with a clean slate. False when it is not FAILED any more. */
+    suspend fun requeueFailed(id: Long): Boolean
+
     suspend fun sentTodayBy(mailbox: String, since: Instant): Int
 
     suspend fun lastSentAt(mailbox: String): Instant?
@@ -54,6 +72,9 @@ interface DraftRepository {
     suspend fun enrollmentByMessageId(messageId: String): Long?
 
     companion object {
+        /** Statuses of a draft whose fate is still open. */
+        val UNDECIDED = setOf(DraftStatus.PENDING_REVIEW, DraftStatus.APPROVED)
+
         /** SMTP attempts before a draft becomes FAILED. */
         const val MAX_SEND_ATTEMPTS = 3
 

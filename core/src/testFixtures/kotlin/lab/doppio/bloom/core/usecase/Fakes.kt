@@ -64,6 +64,7 @@ import lab.doppio.bloom.core.port.EventRepository
 import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.Inbox
 import lab.doppio.bloom.core.port.JobRunRepository
+import lab.doppio.bloom.core.port.LastReply
 import lab.doppio.bloom.core.port.MailSender
 import lab.doppio.bloom.core.port.OfficerRepository
 import lab.doppio.bloom.core.port.OfficerRow
@@ -107,6 +108,7 @@ class FakeSequenceRepository : SequenceRepository {
     override suspend fun enroll(contactId: ContactId, sequenceId: Long): Long = addEnrollment(contactId, sequenceId = sequenceId).id
     override suspend fun enrollment(id: Long): Enrollment? = enrollments[id]
     override suspend fun activeEnrollments(): List<Enrollment> = enrollments.values.filter { it.status == EnrollmentStatus.ACTIVE }
+    override suspend fun pausedEnrollments(): List<Enrollment> = enrollments.values.filter { it.status == EnrollmentStatus.PAUSED }
     override suspend fun enrolledContactIds(): Set<ContactId> = enrollments.values.map { it.contactId }.toSet()
     override suspend fun enrollmentsOfContact(contactId: ContactId): List<Enrollment> = enrollments.values.filter { it.contactId == contactId }
     override suspend fun advance(enrollmentId: Long, nextStep: Int, threadMessageId: String?) {
@@ -167,11 +169,24 @@ class FakeDraftRepository : DraftRepository {
     override suspend fun draft(id: Long): Draft? = drafts[id]
     override suspend fun draftsByStatus(status: DraftStatus, channel: Channel?): List<Draft> =
         drafts.values.filter { it.status == status && (channel == null || it.channel == channel) }
-    override suspend fun decideDraft(id: Long, status: DraftStatus, editedSubject: String?, editedBody: String?) {
+    override suspend fun decideDraft(id: Long, status: DraftStatus, editedSubject: String?, editedBody: String?, from: Set<DraftStatus>): Boolean {
+        if (drafts.getValue(id).status !in from) return false
         drafts[id] = drafts.getValue(id).copy(status = status, subject = editedSubject ?: drafts.getValue(id).subject, body = editedBody ?: drafts.getValue(id).body)
+        return true
     }
     override suspend fun humanEditedExamples(limit: Int): List<Draft> = emptyList()
-    override suspend fun nextToSend(now: Instant?): Draft? = drafts.values.firstOrNull { it.status == DraftStatus.APPROVED && it.channel == Channel.EMAIL }
+    override suspend fun dueToSend(now: Instant?, limit: Int): List<Draft> =
+        drafts.values.filter { it.status == DraftStatus.APPROVED && it.channel == Channel.EMAIL }.take(limit)
+    /** Mailbox the previous email of an enrollment left from. */
+    val mailboxes = mutableMapOf<Long, String>()
+    override suspend fun mailboxOf(enrollmentId: Long): String? = mailboxes[enrollmentId]
+    override suspend fun confirmSent(draft: Draft, now: Instant?): Boolean {
+        if (drafts.getValue(draft.id).status != DraftStatus.FAILED) return false
+        sent += draft to ""
+        drafts[draft.id] = draft.copy(status = DraftStatus.SENT)
+        return true
+    }
+    override suspend fun requeueFailed(id: Long): Boolean = decideDraft(id, DraftStatus.APPROVED, from = setOf(DraftStatus.FAILED))
     override suspend fun claimForSending(id: Long, messageId: String, mailbox: String): Boolean {
         if (!claimWins) return false
         claims += Triple(id, messageId, mailbox)
@@ -184,8 +199,9 @@ class FakeDraftRepository : DraftRepository {
     }
     override suspend fun recordSendFailure(id: Long, error: String, now: Instant?, maxAttempts: Int): DraftStatus {
         failures += id to error
-        drafts[id] = drafts.getValue(id).copy(status = failureStatus)
-        return failureStatus
+        val status = if (maxAttempts <= 1) DraftStatus.FAILED else failureStatus
+        drafts[id] = drafts.getValue(id).copy(status = status)
+        return status
     }
     override suspend fun reconcileInterruptedSends(): Int = 0
     override suspend fun sentTodayBy(mailbox: String, since: Instant): Int = sentToday[mailbox] ?: 0
@@ -201,8 +217,11 @@ class FakeReplyRepository : ReplyRepository {
     override suspend fun saveReply(
         enrollmentId: Long?, from: String, subject: String?, body: String, intent: ReplyIntent,
         confidence: Double, followUpOn: LocalDate?, summary: String, receivedAt: Instant, inboundKey: String?,
-    ): Long { saved += intent; inboundKey?.let { recordedKeys += it }; return saved.size.toLong() }
+    ): Long { saved += intent; last[from] = LastReply(intent, followUpOn, receivedAt); inboundKey?.let { recordedKeys += it }; return saved.size.toLong() }
     override suspend fun replyRecorded(inboundKey: String): Boolean = inboundKey in recordedKeys
+    /** Last reply by sender address. */
+    val last = mutableMapOf<String, LastReply>()
+    override suspend fun lastReply(enrollmentId: Long, email: String?): LastReply? = last[email]
     /** Replies waiting for the user; a test adds rows here. */
     val open = mutableListOf<ReplyRow>()
     val handled = mutableListOf<Long>()
@@ -231,6 +250,9 @@ class FakeJobRunRepository : JobRunRepository {
 
     override suspend fun claimJob(name: String, period: LocalDate, now: Instant?): Boolean = claimed.add(name to period)
     override suspend fun finishJob(name: String, error: String?, now: Instant?) { finished += name to error }
+    var interrupted = 0
+    var reconciled = 0
+    override suspend fun reconcileInterruptedJobs(now: Instant?): Int { reconciled++; return interrupted }
 }
 
 class FakeFactRepository(var dossier: Dossier? = null) : FactRepository {
@@ -301,6 +323,8 @@ class FakeMailSender : MailSender {
 
 class FakeInbox(var mails: List<InboundMail> = emptyList()) : Inbox {
     val seen = mutableMapOf<String, List<Long>>()
+    val skipped = mutableMapOf<String, List<Long>>()
+    override suspend fun skip(mailboxAddress: String, uids: List<Long>) { skipped[mailboxAddress] = skipped[mailboxAddress].orEmpty() + uids }
 
     override suspend fun poll(): List<InboundMail> = mails
     override suspend fun markSeen(mailboxAddress: String, uids: List<Long>) { seen[mailboxAddress] = (seen[mailboxAddress].orEmpty()) + uids }

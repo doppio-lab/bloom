@@ -1,5 +1,6 @@
 package lab.doppio.bloom.core.usecase
 
+import lab.doppio.bloom.core.port.SendRefused
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.Contact
 import lab.doppio.bloom.core.model.DraftStatus
@@ -85,7 +86,7 @@ class SendNextApprovedTest {
 
     @Test
     fun `an SMTP failure is recorded and nothing is marked sent`() = runTest {
-        sender.failure = RuntimeException("550 refused")
+        sender.failure = SendRefused("550 refused")
         send()()
         assertEquals(listOf(draft.id to "550 refused"), drafts.failures)
         assertTrue(drafts.sent.isEmpty())
@@ -119,5 +120,39 @@ class SendNextApprovedTest {
         send()()
         assertEquals("<first@doppio.test>", sender.sent.single().inReplyTo)
         assertEquals("<first@doppio.test>", drafts.sent.single().second)
+    }
+
+    @Test
+    fun `une coupure pendant l'envoi n'est jamais retentée, l'email est peut-être parti`() = runTest {
+        sender.failure = java.net.SocketTimeoutException("Read timed out")
+        send()()
+        assertEquals(DraftStatus.FAILED, drafts.status(draft.id))
+        assertEquals("Envoi incertain, vérifier la boîte d'envoi avant de relancer : Read timed out", drafts.failures.single().second)
+        assertEquals(listOf(EventType.EMAIL_FAILED), events.types)
+    }
+
+    @Test
+    fun `une relance part de la boîte du premier email`() = runTest {
+        drafts.mailboxes[enrollment.id] = mailboxB.address
+        send(mailboxes = listOf(mailboxA, mailboxB))()
+        assertEquals(mailboxB, sender.sent.single().mailbox)
+    }
+
+    @Test
+    fun `une relance attend sa boîte sans retenir les autres emails`() = runTest {
+        drafts.mailboxes[enrollment.id] = mailboxB.address
+        drafts.sentToday[mailboxB.address] = 2
+        val other = drafts.add(sequences.addEnrollment(contacts.add(email = "joe@client.test").id).id, DraftStatus.APPROVED)
+        send(mailboxes = listOf(mailboxA, mailboxB))()
+        assertEquals(mailboxA to "joe@client.test", sender.sent.single().let { it.mailbox to it.to })
+        assertEquals(DraftStatus.SENT, drafts.status(other.id))
+        assertEquals(DraftStatus.APPROVED, drafts.status(draft.id))
+    }
+
+    @Test
+    fun `une relance dont la boîte n'est plus configurée part d'une autre`() = runTest {
+        drafts.mailboxes[enrollment.id] = "partie@doppio.test"
+        send()()
+        assertEquals(mailboxA, sender.sent.single().mailbox)
     }
 }

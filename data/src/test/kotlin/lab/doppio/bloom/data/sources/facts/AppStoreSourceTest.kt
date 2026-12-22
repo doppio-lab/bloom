@@ -11,6 +11,7 @@ import lab.doppio.bloom.data.sources.param
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class AppStoreSourceTest {
@@ -127,7 +128,7 @@ class AppStoreSourceTest {
         assertEquals(listOf("https://itunes.apple.com/fr/rss/topgrossingapplications/limit=50/genre=6015/json"), http.urls)
         assertEquals(1, apps.size)
         assertEquals(AppStoreSource.ChartApp(111, "Alpha", "Alpha SAS", 6015), apps.single())
-        assertEquals(emptyList(), source(MockHttp { failure() }).topChart(6015))
+        assertFailsWith<Exception>("an outage is not an empty chart") { source(MockHttp { failure() }).topChart(6015) }
     }
 
     @Test
@@ -140,7 +141,7 @@ class AppStoreSourceTest {
         assertEquals("https://itunes.apple.com/search", request.url.toString().substringBefore('?'))
         assertEquals(listOf("Alpha", "software", "fr", "3"), listOf("term", "entity", "country", "limit").map { request.param(it) })
         assertEquals(listOf(5L), apps.map { it.appId })
-        assertEquals(emptyList(), source(MockHttp { failure(HttpStatusCode.BadGateway) }).searchByCompany("Alpha"))
+        assertFailsWith<Exception>("an outage is not an unknown company") { source(MockHttp { failure(HttpStatusCode.BadGateway) }).searchByCompany("Alpha") }
     }
 
     @Test

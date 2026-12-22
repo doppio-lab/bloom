@@ -64,7 +64,7 @@ class ModulesTest {
     /** Constructor parameters that no module declares: plain values and parts of the configuration. */
     private val values = listOf(
         ServerConfig::class, DbConfig::class, LlmSettings::class, SendingConfig::class, DiscoverySettings::class,
-        DiscoveryConfig::class, Mailbox::class, LoopIntervals::class, String::class, Boolean::class, Int::class, Long::class, List::class,
+        DiscoveryConfig::class, Mailbox::class, LoopIntervals::class, kotlin.time.TimeSource.WithComparableMarks::class, String::class, Boolean::class, Int::class, Long::class, List::class,
         // Built inline by the definition that needs them, from the configuration
         JobBoardSource::class, CodeurSource::class, FranceTravailSource::class,
     )

@@ -1,6 +1,5 @@
 package lab.doppio.bloom.app
 
-import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
@@ -10,10 +9,6 @@ import io.ktor.server.http.content.staticResources
 import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.ratelimit.RateLimitName
 import io.ktor.server.plugins.ratelimit.rateLimit
-import io.ktor.server.response.respond
-import io.ktor.server.response.respondText
-import io.ktor.server.routing.get
-import io.ktor.server.routing.head
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
@@ -27,10 +22,13 @@ import lab.doppio.bloom.app.web.ADMIN_AUTH
 import lab.doppio.bloom.app.web.ApiRoutes
 import lab.doppio.bloom.app.web.CrossSiteGuard
 import lab.doppio.bloom.app.web.DiscoveryRoutes
+import lab.doppio.bloom.app.web.HealthRoutes
 import lab.doppio.bloom.app.web.UnsubscribeRoutes
 import lab.doppio.bloom.app.web.installAdminSecurity
 import lab.doppio.bloom.app.web.installCallLogging
+import lab.doppio.bloom.app.web.installCompression
 import lab.doppio.bloom.app.web.installJson
+import lab.doppio.bloom.app.web.installSecurityHeaders
 import lab.doppio.bloom.app.web.installStatusPages
 import lab.doppio.bloom.core.port.SequenceRepository
 import lab.doppio.bloom.core.sequence.DefaultSequences
@@ -79,12 +77,15 @@ fun Application.bloom(config: BloomConfig) {
  */
 fun Application.module() {
     installCallLogging()
+    installSecurityHeaders()
+    installCompression()
     installJson()
     installStatusPages()
     installAdminSecurity(get<BloomConfig>().server.adminPassword.toByteArray())
     val unsubscribe = get<UnsubscribeRoutes>()
     val api = get<ApiRoutes>()
     val discovery = get<DiscoveryRoutes>()
+    val health = get<HealthRoutes>()
     routing {
         // Public : la désinscription doit marcher sans compte, en un clic
         unsubscribe.mount(this)
@@ -96,8 +97,6 @@ fun Application.module() {
                 discovery.mount(this)
             }
         }
-        get("/health") { call.respondText("ok") }
-        // Uptime probes often check with HEAD
-        head("/health") { call.respond(HttpStatusCode.OK) }
+        health.mount(this)
     }
 }

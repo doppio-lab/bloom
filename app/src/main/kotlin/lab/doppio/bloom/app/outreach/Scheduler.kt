@@ -12,8 +12,11 @@ import lab.doppio.bloom.core.usecase.ProcessReplies
 import lab.doppio.bloom.core.usecase.RunPeriodicJobs
 import lab.doppio.bloom.core.usecase.SendNextApproved
 import org.slf4j.LoggerFactory
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 /** How often each loop runs. */
 data class LoopIntervals(
@@ -47,12 +50,17 @@ class Scheduler(
     private val processReplies: ProcessReplies,
     private val runPeriodicJobs: RunPeriodicJobs,
     private val intervals: LoopIntervals = LoopIntervals(),
+    private val time: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     private companion object {
         /** A standby instance asks for the loops' lock again after this long. */
         const val LOCK_RETRY_SECONDS = 30L
+
+        /** A loop is stalled after this many missed passes, and never before [STALLED_AFTER_AT_LEAST]: planning waits for the model. */
+        const val MISSED_PASSES = 4
+        val STALLED_AFTER_AT_LEAST: Duration = 60.minutes
     }
 
     /** Long jobs (discovery, research, coach) run here so they never hold up each other or the loops. */
@@ -60,6 +68,12 @@ class Scheduler(
 
     /** True once this instance holds the loops' lock. */
     @Volatile private var leader = false
+
+    /** When each loop last ended a pass (or started), and how often it should. */
+    private val passes = ConcurrentHashMap<String, Pair<ComparableTimeMark, Duration>>()
+
+    /** True when a loop of this instance has not ended a pass for a long time. A standby instance has no loop to stall. */
+    fun stalled(): Boolean = passes.values.any { (last, every) -> last.elapsedNow() > maxOf(every * MISSED_PASSES, STALLED_AFTER_AT_LEAST) }
 
     fun start(scope: CoroutineScope) {
         jobs = scope
@@ -73,6 +87,7 @@ class Scheduler(
             // Avant toute boucle : un brouillon resté SENDING date d'avant le redémarrage
             val interrupted = draftRepo.reconcileInterruptedSends()
             if (interrupted > 0) log.warn("$interrupted email(s) interrompu(s) pendant l'envoi, passés en FAILED : vérifier la boîte d'envoi")
+            runCatching { runPeriodicJobs.reconcileInterrupted() }.onFailure { log.error("Tâches interrompues non reprises", it) }
             loop("planification", intervals.plan) { planDrafts() }
             loop("envoi", intervals.send) { sendNextApproved() }
             loop("relève", intervals.replies) { processReplies() }
@@ -81,6 +96,7 @@ class Scheduler(
     }
 
     private fun CoroutineScope.loop(name: String, every: Duration, block: suspend () -> Unit) = launch {
+        passes[name] = time.markNow() to every
         while (isActive) {
             try {
                 block()
@@ -89,6 +105,7 @@ class Scheduler(
             } catch (e: Exception) {
                 log.error("Boucle $name en échec", e)
             }
+            passes[name] = time.markNow() to every
             delay(every)
         }
     }

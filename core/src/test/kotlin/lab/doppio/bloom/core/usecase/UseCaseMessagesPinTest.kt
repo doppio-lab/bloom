@@ -84,7 +84,7 @@ class UseCaseMessagesPinTest {
 
         val classifier = FakeClassifier(ReplyIntent.UNSUBSCRIBE)
         val inbox = FakeInbox().apply { mails = listOf(inbound(1)) }
-        ProcessReplies(inbox, classifier, replies, FakeDraftRepository(), sequences, contacts, FakeEventRepository(), stop)()
+        ProcessReplies(inbox, classifier, replies, FakeDraftRepository(), sequences, contacts, FakeEventRepository(), stop, ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clockAt(WEDNESDAY_MORNING)))()
         assertEquals("réponse : résumé", replies.suppressed[contact.email])
     }
 
@@ -102,7 +102,7 @@ class UseCaseMessagesPinTest {
         val enrollment = sequences.addEnrollment(contact.id)
         drafts.messageIdToEnrollment["<orig@doppio.test>"] = enrollment.id
         val inbox = FakeInbox().apply { mails = listOf(inbound(1, from = "mailer-daemon@mx.test", bounce = true, inReplyTo = listOf("<orig@doppio.test>"))) }
-        ProcessReplies(inbox, FakeClassifier(), repo, drafts, sequences, contacts, FakeEventRepository(), StopContactSequences(sequences))()
+        ProcessReplies(inbox, FakeClassifier(), repo, drafts, sequences, contacts, FakeEventRepository(), StopContactSequences(sequences), ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clockAt(WEDNESDAY_MORNING)))()
         assertEquals(listOf("Rebond : adresse invalide"), summaries)
         assertEquals("rebond", replies.suppressed["bounced@client.test"])
     }

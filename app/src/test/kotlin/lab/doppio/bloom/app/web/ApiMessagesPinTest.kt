@@ -66,10 +66,10 @@ class ApiMessagesPinTest {
     }
 
     @Test
-    fun `an unreadable body answers the generic internal error`() = routeTest {
+    fun `an unreadable body answers 400 with a fixed message`() = routeTest {
         val response = client.post("/api/deals") { admin(); contentType(json); setBody("{") }
-        assertEquals(HttpStatusCode.InternalServerError, response.status)
-        assertEquals("""{"error":"erreur interne"}""", response.bodyAsText())
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals("""{"error":"Requête invalide"}""", response.bodyAsText())
     }
 
     @Test

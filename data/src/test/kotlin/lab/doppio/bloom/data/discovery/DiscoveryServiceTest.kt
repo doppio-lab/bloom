@@ -215,4 +215,29 @@ class DiscoveryServiceTest {
         val report = service(codeur = true, client = failing.client).run()
         assertTrue("Codeur : Codeur HTTP 500" in report.notes, report.notes.toString())
     }
+
+    /** The registry answers 500; everything else works. */
+    private val registryDown = MockHttp { request ->
+        when {
+            request.url.host == "recherche-entreprises.api.gouv.fr" -> json("{}", io.ktor.http.HttpStatusCode.InternalServerError)
+            "/rss/" in request.url.encodedPath -> json("""{"feed":{"entry":[{"id":{"attributes":{"im:id":"111"}},"im:name":{"label":"Swile"},"im:artist":{"label":"Swile"},"category":{"attributes":{"im:id":"6015"}}}]}}""")
+            else -> json("""{"results":[]}""")
+        }
+    }
+
+    @Test
+    fun `une panne de l'annuaire n'écarte personne, la piste et l'app sont relues la nuit suivante`() = runTest {
+        val report = service(
+            sources = listOf(StubSource(listOf(swileLead()))), config = DiscoveryConfig(chartGenres = listOf(6015)), client = registryDown.client,
+        ).run()
+        assertEquals(0, report.newAccounts + report.excluded)
+        assertTrue(state.marked.isEmpty(), state.marked.toString())
+    }
+
+    @Test
+    fun `des classements tous illisibles laissent une note, pas un zéro`() = runTest {
+        val down = MockHttp { json("<html>") }
+        val report = service(config = DiscoveryConfig(chartGenres = listOf(6015)), client = down.client).run()
+        assertTrue(report.notes.any { it.startsWith("App Store : ") }, report.notes.toString())
+    }
 }

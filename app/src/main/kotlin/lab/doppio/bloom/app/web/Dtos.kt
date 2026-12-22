@@ -7,6 +7,7 @@ import lab.doppio.bloom.core.model.Dossier
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.Signal
+import lab.doppio.bloom.core.usecase.FailedSendOutcome
 
 /** Request and response bodies of the JSON API that no use case owns. The field names are the dashboard's contract. */
 @Serializable data class AccountDetail(val account: Account, val facts: List<Fact>, val signals: List<Signal>, val dossier: Dossier?, val contacts: List<Contact>)
@@ -14,6 +15,7 @@ import lab.doppio.bloom.core.model.Signal
 @Serializable data class EnrollRequest(val offer: Offer? = null)
 @Serializable data class MeetingRequest(val replyId: Long? = null)
 @Serializable data class EmailRequest(val email: String)
+@Serializable data class FailedSendRequest(val outcome: FailedSendOutcome)
 @Serializable data class DecisionRequest(val subject: String? = null, val body: String? = null)
 
 @Serializable data class NewContactRequest(

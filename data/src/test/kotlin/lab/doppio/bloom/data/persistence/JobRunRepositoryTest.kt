@@ -1,5 +1,7 @@
 package lab.doppio.bloom.data.persistence
 
+import kotlin.test.assertEquals
+import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.data.TestDatabase
 import lab.doppio.bloom.data.persistence.job.ExposedJobRunRepository
@@ -31,5 +33,30 @@ class JobRunRepositoryTest {
         assertTrue(Db.tryHoldSingleInstanceLock())
         assertTrue(Db.tryHoldSingleInstanceLock(), "the holder keeps it")
         assertFalse(TestDatabase.otherSessionGetsInstanceLock())
+    }
+
+    @Test
+    fun `une tâche en échec est reprise dans la même période, une heure plus tard`() = runTest {
+        val day = LocalDate.parse("2026-10-12")
+        val at = Instant.parse("2026-10-12T00:00:00Z")
+        assertTrue(jobs.claimJob("discovery", day, at))
+        jobs.finishJob("discovery", "HTTP 500", at)
+        assertFalse(jobs.claimJob("discovery", day, at.plusSeconds(59 * 60)))
+        assertTrue(jobs.claimJob("discovery", day, at.plusSeconds(60 * 60)))
+        assertFalse(jobs.claimJob("discovery", day, at.plusSeconds(10 * 3600)), "running again, not failed")
+        jobs.finishJob("discovery", now = at.plusSeconds(2 * 3600))
+        assertFalse(jobs.claimJob("discovery", day, at.plusSeconds(20 * 3600)), "a success is final")
+    }
+
+    @Test
+    fun `une tâche coupée par un arrêt est reprise, une tâche finie non`() = runTest {
+        val day = LocalDate.parse("2026-10-12")
+        val at = Instant.parse("2026-10-12T00:00:00Z")
+        jobs.claimJob("research", day, at)
+        jobs.claimJob("coach", day, at)
+        jobs.finishJob("coach", now = at)
+        assertEquals(1, jobs.reconcileInterruptedJobs(at.plusSeconds(60)))
+        assertTrue(jobs.claimJob("research", day, at.plusSeconds(3660)))
+        assertFalse(jobs.claimJob("coach", day, at.plusSeconds(3660)))
     }
 }

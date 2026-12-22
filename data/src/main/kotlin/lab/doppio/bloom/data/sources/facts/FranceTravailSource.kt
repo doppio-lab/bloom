@@ -100,7 +100,9 @@ class FranceTravailSource(
             }
             // Rejected credentials must be visible: silently reading zero offers hid a misconfiguration
             if (res.status.value == 401 || res.status.value == 403) error("France Travail a refusé les identifiants (HTTP ${res.status.value})")
-            if (res.status.value == 204 || res.status.value >= 400) break
+            if (res.status.value == 204) break
+            // An outage is not "no offer". The pages already read are kept, the next run reads the rest
+            if (res.status.value >= 400) if (isEmpty()) error("France Travail indisponible (HTTP ${res.status.value})") else break
             val results = sourcesJson.parseToJsonElement(res.bodyAsText()).jsonObject["resultats"]?.jsonArray.orEmpty().map { it.jsonObject }
             addAll(results)
             if (results.size < PAGE_SIZE) break

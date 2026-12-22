@@ -28,7 +28,13 @@ internal object UseCaseMessages {
     const val BOUNCE_SUMMARY = "Rebond : adresse invalide"
     const val SUPPRESSED_BOUNCE = "rebond"
     const val SUPPRESSED_UNSUBSCRIBE_LINK = "lien de désinscription"
+    const val SUPPRESSED_BY_HAND = "opposition notée à la main"
     fun suppressedByReply(summary: String) = "réponse : $summary"
+
+    const val UNSUBSCRIBE_MAIL_SUMMARY = "Demande de désinscription par email"
+
+    // --- SendNextApproved ---------------------------------------------------------------------------
+    fun uncertainSend(reason: String) = "Envoi incertain, vérifier la boîte d'envoi avant de relancer : $reason"
 
     // --- PrepareDemandReply -------------------------------------------------------------------------
     const val DEMAND_TEXT_REQUIRED = "Collez le texte de la demande pour préparer la réponse"

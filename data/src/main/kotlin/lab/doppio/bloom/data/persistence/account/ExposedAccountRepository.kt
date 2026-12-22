@@ -44,7 +44,8 @@ class ExposedAccountRepository(private val clock: Clock = Clock.systemDefaultZon
     override suspend fun upsertAccount(a: Account): AccountId = dbQuery {
         val existing = findAccountIdTx(a)
         if (existing != null) {
-            AccountsTable.update({ AccountsTable.id eq existing }) { it.fill(a) }
+            val slug = AccountsTable.selectAll().where { AccountsTable.id eq existing }.first()[AccountsTable.slug]
+            AccountsTable.update({ AccountsTable.id eq existing }) { it.fillGiven(a, slug) }
             existing
         } else {
             AccountsTable.insert { it.fill(a); it[origin] = a.source } get AccountsTable.id
@@ -130,6 +131,26 @@ class ExposedAccountRepository(private val clock: Clock = Clock.systemDefaultZon
     override suspend fun accountsToComplete(minScore: Int, limit: Int): List<AccountRow> {
         val withContact = dbQuery { ContactsTable.selectAll().map { it[ContactsTable.accountId] }.toSet() }
         return accountsByScore(Limits.ALL_ACCOUNTS).filter { it.score >= minScore && it.account.id !in withContact }.take(limit)
+    }
+
+    /**
+     * Writes only what [a] states: a list with a name and an email must not erase the domain, the SIREN or the app that
+     * discovery found. An account matched by its domain keeps its own name. The slug is
+     * always written back: Exposed refuses an UPDATE that sets nothing.
+     */
+    private fun UpdateBuilder<*>.fillGiven(a: Account, slug: String) {
+        if (CompanyNames.normalize(a.name) == slug) this[AccountsTable.name] = a.name
+        this[AccountsTable.slug] = slug
+        a.domain?.let { this[AccountsTable.domain] = it }
+        a.siren?.let { this[AccountsTable.siren] = it }
+        if (a.sector != Sector.OTHER) this[AccountsTable.sector] = a.sector.name
+        // FR is the default, so it does not tell "France" from "not given"
+        if (a.market != Market.FR) this[AccountsTable.market] = a.market.name
+        a.headcount?.let { this[AccountsTable.headcount] = it }
+        a.iosAppId?.let { this[AccountsTable.iosAppId] = it }
+        a.androidPackage?.let { this[AccountsTable.androidPackage] = it }
+        a.warmPath?.let { this[AccountsTable.warmPath] = it }
+        a.ownerNote?.let { this[AccountsTable.ownerNote] = it }
     }
 
     private fun UpdateBuilder<*>.fill(a: Account) {
