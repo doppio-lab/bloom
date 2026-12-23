@@ -32,8 +32,8 @@ class PublicFetchTest {
         val html = "<html><body>" + "a".repeat(3 * 1024 * 1024) + "</body></html>"
         val read = WebPageSource(client("text/html; charset=utf-8", html), resolve = resolver).read(1, "https://velomoov.fr", maxChars = Int.MAX_VALUE)
         assertNotNull(read)
-        assertTrue(read.second.length <= 2_000_000, "read ${read.second.length} chars")
-        assertTrue(read.second.length >= 2_000_000 - 100, "read ${read.second.length} chars")
+        assertTrue(read.text.length <= 2_000_000, "read ${read.text.length} chars")
+        assertTrue(read.text.length >= 2_000_000 - 100, "read ${read.text.length} chars")
     }
 
     @Test
@@ -41,8 +41,8 @@ class PublicFetchTest {
         assertNull(WebPageSource(client("application/pdf", "%PDF-1.4"), resolve = resolver).read(1, "https://velomoov.fr/plaquette.pdf"))
         assertNull(WebPageSource(client("application/octet-stream", "data"), resolve = resolver).read(1, "https://velomoov.fr/app.bin"))
         assertNull(WebPageSource(HttpClient(MockEngine { respond("no type") }), resolve = resolver).read(1, "https://velomoov.fr"), "no content type")
-        assertEquals("Page lue : Velomoov", WebPageSource(client("text/html", "<title>Velomoov</title>"), resolve = resolver).read(1, "https://velomoov.fr")?.first?.statement)
-        assertEquals("plain text", WebPageSource(client("text/plain", "plain text"), resolve = resolver).read(1, "https://velomoov.fr/robots.txt")?.second)
+        assertEquals("Page lue : Velomoov", WebPageSource(client("text/html", "<title>Velomoov</title>"), resolve = resolver).read(1, "https://velomoov.fr")?.fact?.statement)
+        assertEquals("plain text", WebPageSource(client("text/plain", "plain text"), resolve = resolver).read(1, "https://velomoov.fr/robots.txt")?.text)
     }
 
     @Test

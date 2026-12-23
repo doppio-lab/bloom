@@ -55,6 +55,6 @@ class SsrfTest {
             }
         }
         val web = WebPageSource(HttpClient(engine), resolve = resolver)
-        assertEquals("Page lue : Velomoov", web.read(1, "https://velomoov.fr/")?.first?.statement, "two hops, one of them a relative Location")
+        assertEquals("Page lue : Velomoov", web.read(1, "https://velomoov.fr/")?.fact?.statement, "two hops, one of them a relative Location")
     }
 }

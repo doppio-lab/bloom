@@ -3,6 +3,7 @@ package lab.doppio.bloom.agents
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.SignalType
+import lab.doppio.bloom.core.port.WebLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -106,6 +107,61 @@ class SiteResearchToolsTest {
         tools.recordQuote("https://acme.fr/", "Notre équipe mobile recrute", "Projet mobile", "MOBILE_PROJECT")
         assertEquals(listOf(SignalType.AI_ADOPTION, SignalType.PRODUCT_LAUNCH), tools.signals.map { it.type })
         assertEquals(tools.recorded.map { it.id }, tools.signals.flatMap { it.factIds })
+    }
+}
+
+class SiteNavigationTest {
+    private fun tools(web: FakeWebPages) = SiteResearchTools(accountId = 1, domain = "acme.fr", web = web, clock = fixedClock)
+
+    @Test
+    fun `readPage lists the internal links of the page, inside the delimited data`() = runTest {
+        val web = FakeWebPages(
+            pages = mapOf("https://acme.fr/" to "Accueil"),
+            links = mapOf("https://acme.fr/" to listOf(WebLink("Produit", "https://acme.fr/produit"), WebLink("Lever", "https://jobs.lever.co/acme"), WebLink("Carrières", "https://careers.acme.fr/"))),
+        )
+        val answer = tools(web).readPage("https://acme.fr/")
+        assertTrue(answer.endsWith("Accueil\nLiens internes :\n- Carrières : https://careers.acme.fr/\n- Produit : https://acme.fr/produit\n>>>"), answer)
+        assertFalse("lever.co" in answer, "a link to another site could not be read anyway")
+    }
+
+    @Test
+    fun `the list of links is bounded`() = runTest {
+        val many = (1..100).map { WebLink("Page $it", "https://acme.fr/p$it") }
+        val answer = tools(FakeWebPages(mapOf("https://acme.fr/" to "Accueil"), links = mapOf("https://acme.fr/" to many))).readPage("https://acme.fr/")
+        assertEquals(ResearchLimits.MAX_LINKS, answer.lines().count { it.startsWith("- ") })
+    }
+
+    @Test
+    fun `the sitemap adds its careers and blog pages to the first page only, without repeating a link`() = runTest {
+        val web = FakeWebPages(
+            pages = mapOf("https://acme.fr/" to "Accueil", "https://acme.fr/blog" to "Blog"),
+            links = mapOf("https://acme.fr/" to listOf(WebLink("Blog", "https://acme.fr/blog"))),
+            sitemap = listOf("https://acme.fr/blog", "https://acme.fr/jobs", "https://acme.fr/cgv", "https://evil.com/jobs"),
+        )
+        val tools = tools(web)
+        val first = tools.readPage("https://acme.fr/")
+        assertEquals(listOf("- Blog : https://acme.fr/blog", "- https://acme.fr/jobs"), first.lines().filter { it.startsWith("- ") })
+        assertFalse("https://acme.fr/jobs" in tools.readPage("https://acme.fr/blog"))
+        assertEquals(listOf("acme.fr"), web.sitemapReads)
+    }
+
+    @Test
+    fun `a quote cites the page the redirect led to, under either address`() = runTest {
+        val web = FakeWebPages(mapOf("https://www.acme.fr/fr" to "Notre équipe mobile recrute."), redirects = mapOf("https://acme.fr/" to "https://www.acme.fr/fr"))
+        val tools = tools(web)
+        assertTrue(tools.readPage("https://acme.fr/").startsWith("<<<PAGE https://www.acme.fr/fr\n"))
+        tools.recordQuote("https://acme.fr/", "Notre équipe mobile", "m", "HIRING")
+        tools.recordQuote("https://www.acme.fr/fr", "équipe mobile recrute", "m", "HIRING")
+        assertEquals(listOf("https://www.acme.fr/fr", "https://www.acme.fr/fr"), tools.recorded.map { it.sourceUrl })
+    }
+
+    @Test
+    fun `a page that redirects to another site is refused and cannot be quoted`() = runTest {
+        val web = FakeWebPages(mapOf("https://evil.com/" to "Notre équipe mobile recrute."), redirects = mapOf("https://acme.fr/jobs" to "https://evil.com/"))
+        val tools = tools(web)
+        assertEquals("Refusé : cette page redirige vers un autre site que https://acme.fr.", tools.readPage("https://acme.fr/jobs"))
+        assertTrue(tools.recordQuote("https://acme.fr/jobs", "Notre équipe mobile recrute", "m", "HIRING").startsWith("Refusé : lis d'abord"))
+        assertTrue(tools.recorded.isEmpty())
     }
 }
 

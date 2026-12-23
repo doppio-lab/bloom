@@ -3,11 +3,14 @@ package lab.doppio.bloom.agents
 import ai.koog.agents.core.tools.annotations.LLMDescription
 import ai.koog.agents.core.tools.annotations.Tool
 import ai.koog.agents.core.tools.reflect.ToolSet
+import lab.doppio.bloom.core.discovery.SiteLinks
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.FactKind
 import lab.doppio.bloom.core.model.Signal
 import lab.doppio.bloom.core.model.SignalType
 import lab.doppio.bloom.core.model.fact
+import lab.doppio.bloom.core.port.WebLink
+import lab.doppio.bloom.core.port.WebPage
 import lab.doppio.bloom.core.port.WebPages
 import java.time.Clock
 
@@ -17,7 +20,9 @@ import java.time.Clock
  */
 @LLMDescription(SiteToolTexts.TOOLS)
 class SiteResearchTools(private val accountId: Long, private val domain: String, private val web: WebPages, private val clock: Clock = Clock.systemDefaultZone()) : ToolSet {
-    private val pages = mutableMapOf<String, String>()
+    /** The pages read, under the address asked for. Their fact holds the address they came from. */
+    private val pages = mutableMapOf<String, WebPage>()
+    private var sitemapRead = false
     val recorded = mutableListOf<Fact>()
     val signals = mutableListOf<Signal>()
     private val categories = setOf("STACK", "MOBILE_PROJECT", "HIRING", "AI_USAGE", "APP_ISSUE")
@@ -38,10 +43,25 @@ class SiteResearchTools(private val accountId: Long, private val domain: String,
         url: String,
     ): String {
         if (!sameSite.matches(url)) return SiteToolTexts.offSite(domain)
-        if (pages.size >= ResearchLimits.MAX_PAGES && url !in pages) return SiteToolTexts.pageLimitReached(ResearchLimits.MAX_PAGES)
-        val (_, text) = web.read(accountId, url) ?: return SiteToolTexts.unreadablePage(url)
-        pages[url] = text
-        return SiteToolTexts.pageData(url, text.take(ResearchLimits.PAGE_CHARS))
+        if (pages.values.distinctBy { it.fact.sourceUrl }.size >= ResearchLimits.MAX_PAGES && pageAt(url) == null) return SiteToolTexts.pageLimitReached(ResearchLimits.MAX_PAGES)
+        val page = web.read(accountId, url) ?: return SiteToolTexts.unreadablePage(url)
+        // A redirect can lead anywhere: what another site says is never a fact about this company
+        if (!sameSite.matches(page.fact.sourceUrl)) return SiteToolTexts.redirectedAway(domain)
+        pages[url] = page
+        return SiteToolTexts.pageData(page.fact.sourceUrl, page.text.take(ResearchLimits.PAGE_CHARS), internalLinks(page))
+    }
+
+    /** A page already read, by the address asked for or by the one it came from. */
+    private fun pageAt(url: String): WebPage? = pages[url] ?: pages.values.firstOrNull { it.fact.sourceUrl == url }
+
+    /** Where to go next: the links of the page, plus, once, the careers and blog pages only the sitemap knows. */
+    private suspend fun internalLinks(page: WebPage): List<WebLink> {
+        val onPage = SiteLinks.ranked(page.links.filter { sameSite.matches(it.url) }, ResearchLimits.MAX_LINKS)
+        if (sitemapRead) return onPage
+        sitemapRead = true
+        val known = onPage.map { it.url }.toSet() + page.fact.sourceUrl
+        val listed = web.sitemap(domain).filter { sameSite.matches(it) && it !in known }
+        return onPage + SiteLinks.sections(listed, ResearchLimits.MAX_SITEMAP_LINKS).map { WebLink("", it) }
     }
 
     @Tool
@@ -56,19 +76,19 @@ class SiteResearchTools(private val accountId: Long, private val domain: String,
         @LLMDescription(SiteToolTexts.RECORD_QUOTE_CATEGORY)
         category: String,
     ): String {
-        val page = pages[url] ?: return SiteToolTexts.READ_FIRST
+        val page = pageAt(url) ?: return SiteToolTexts.READ_FIRST
         val normalized = quote.trim().replace(Regex("\\s+"), " ")
         if (normalized.length !in ResearchLimits.QUOTE_MIN_CHARS..ResearchLimits.QUOTE_MAX_CHARS) {
             return SiteToolTexts.quoteLength(ResearchLimits.QUOTE_MIN_CHARS, ResearchLimits.QUOTE_MAX_CHARS)
         }
-        if (!plain(page).contains(plain(normalized), ignoreCase = true)) {
+        if (!plain(page.text).contains(plain(normalized), ignoreCase = true)) {
             return SiteToolTexts.QUOTE_NOT_FOUND
         }
         val cat = category.uppercase()
         if (cat !in categories) return SiteToolTexts.unknownCategory(categories)
         // The statement is the verbatim quote only: a figure the model adds in [meaning] must never become a
         // sourced fact for the writer and MessageGuard. The meaning stays in the conversation with the model.
-        val f = fact(accountId, FactKind.WEB_PAGE, normalized, url, excerpt = normalized, at = clock.instant())
+        val f = fact(accountId, FactKind.WEB_PAGE, normalized, page.fact.sourceUrl, excerpt = normalized, at = clock.instant())
         recorded += f
         when (cat) {
             "AI_USAGE" -> signals += Signal(accountId, SignalType.AI_ADOPTION, ResearchLimits.AI_USAGE_STRENGTH, clock.instant().toString(), listOf(f.id))

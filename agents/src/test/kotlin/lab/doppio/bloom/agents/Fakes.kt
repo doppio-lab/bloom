@@ -32,6 +32,8 @@ import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.DraftRepository
 import lab.doppio.bloom.core.port.EventRepository
 import lab.doppio.bloom.core.port.FactRepository
+import lab.doppio.bloom.core.port.WebLink
+import lab.doppio.bloom.core.port.WebPage
 import lab.doppio.bloom.core.port.WebPages
 import lab.doppio.bloom.core.scoring.ScoreBreakdown
 import java.time.Clock
@@ -159,13 +161,25 @@ class FakeFactRepository(private val facts: List<Fact>, private val dossier: Dos
     override suspend fun saveDossier(d: Dossier) = TODO()
 }
 
-/** Serves canned pages by URL and counts the reads. */
-class FakeWebPages(private val pages: Map<String, String>) : WebPages {
+/** Serves canned pages by URL and counts the reads. A page of [redirects] is read at the address it leads to. */
+class FakeWebPages(
+    private val pages: Map<String, String>,
+    private val links: Map<String, List<WebLink>> = emptyMap(),
+    private val redirects: Map<String, String> = emptyMap(),
+    private val sitemap: List<String> = emptyList(),
+) : WebPages {
     val reads = mutableListOf<String>()
+    val sitemapReads = mutableListOf<String>()
 
-    override suspend fun read(accountId: AccountId, url: String, maxChars: Int): Pair<Fact, String>? {
+    override suspend fun read(accountId: AccountId, url: String, maxChars: Int): WebPage? {
         reads += url
-        val text = pages[url] ?: return null
-        return lab.doppio.bloom.core.model.fact(accountId, lab.doppio.bloom.core.model.FactKind.WEB_PAGE, "Page lue : $url", url) to text
+        val final = redirects[url] ?: url
+        val text = pages[final] ?: return null
+        return WebPage(lab.doppio.bloom.core.model.fact(accountId, lab.doppio.bloom.core.model.FactKind.WEB_PAGE, "Page lue : $final", final), text, links[final].orEmpty())
+    }
+
+    override suspend fun sitemap(domain: String): List<String> {
+        sitemapReads += domain
+        return sitemap
     }
 }
