@@ -28,7 +28,17 @@ interface CompanyRegistryFacts {
     suspend fun facts(accountId: AccountId, siren: String): List<Fact>
 }
 
-/** Reads the visible text of a public web page. The returned fact carries the exact URL read. */
+/** A link found on a page: its absolute address and the words a reader clicks on. */
+data class WebLink(val label: String, val url: String)
+
+/** A page as read: the fact that cites it, its visible text cut short, and every link it holds, whatever the site. */
+data class WebPage(val fact: Fact, val text: String, val links: List<WebLink> = emptyList())
+
+/** Reads the public pages of a company site. */
 interface WebPages {
-    suspend fun read(accountId: AccountId, url: String, maxChars: Int = 6_000): Pair<Fact, String>?
+    /** The visible text and the links of a page. The fact carries the address the text came from, after any redirect. */
+    suspend fun read(accountId: AccountId, url: String, maxChars: Int = 6_000): WebPage?
+
+    /** The addresses the sitemap of [domain] lists. Empty when there is none or it cannot be read. */
+    suspend fun sitemap(domain: String): List<String>
 }

@@ -8,6 +8,12 @@ object ResearchLimits {
     /** Pages the agent may read per account: reading more costs tokens without adding facts. */
     const val MAX_PAGES = 6
 
+    /** Links listed under a page: enough to choose the next one, without drowning the text. */
+    const val MAX_LINKS = 40
+
+    /** Addresses taken from the sitemap, added to the first page only. */
+    const val MAX_SITEMAP_LINKS = 10
+
     /** Characters of a page returned to the agent. */
     const val PAGE_CHARS = 5_000
 

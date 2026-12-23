@@ -16,7 +16,7 @@ seul mot) qui n'apparaît dans aucun fait cité, une liste fermée d'expressions
 | Découverte | code | chaque nuit, jusqu'à dix sources publiques selon la configuration (voir « Sources de découverte ») ; ESN, cabinets et éditeurs étrangers écartés |
 | Bonne personne | code + humain + Dropcontact | carnet de contacts : dirigeants publiés à l'annuaire des entreprises, recherche LinkedIn préparée selon l'offre, email vérifié trouvé à partir du nom |
 | Collecte de faits | code | App Store (Lookup + avis RSS), France Travail (offres), annuaire des entreprises |
-| Exploration du site | agent Koog outillé | lit 6 pages max, ne garde que des citations vérifiées mot pour mot |
+| Exploration du site | agent Koog outillé | lit 6 pages max, choisies parmi les liens du site et son sitemap, sans jamais changer de domaine ; ne garde que des citations vérifiées mot pour mot |
 | Dossier | agent Koog, sortie structurée | résumé, hypothèses reliées aux faits, angle, offre, raisons de ne pas contacter |
 | Score | code | adéquation ICP (40) + signaux amortis dans le temps (50) + lien chaud (10) |
 | Rédaction | agent Koog + `MessageGuard` | rédige, se fait refuser, corrige, 2 fois max |

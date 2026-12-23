@@ -7,10 +7,12 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.FactKind
+import lab.doppio.bloom.core.port.WebLink
 import lab.doppio.bloom.data.sources.MockHttp
 import lab.doppio.bloom.data.sources.MutableClock
 import lab.doppio.bloom.data.sources.failure
 import lab.doppio.bloom.data.sources.html
+import lab.doppio.bloom.data.sources.xml
 import java.io.IOException
 import java.time.Instant
 import kotlin.test.Test
@@ -53,7 +55,7 @@ class WebPageSourceTest {
         val (fact, text) = assertNotNull(source(MockHttp { html(long) }).read(7, "https://acme.fr", 1_200))
         assertEquals(1_200, text.length)
         assertEquals(500, fact.excerpt!!.length)
-        assertEquals(10, source(MockHttp { html(long) }).read(7, "https://acme.fr", 10)!!.second.length)
+        assertEquals(10, source(MockHttp { html(long) }).read(7, "https://acme.fr", 10)!!.text.length)
     }
 
     @Test
@@ -84,9 +86,59 @@ class WebPageSourceTest {
                 else -> html(page)
             }
         }
-        val (fact, _) = assertNotNull(source(http).read(7, "http://acme.fr", 100))
-        assertEquals("http://acme.fr", fact.sourceUrl)
+        val read = assertNotNull(source(http).read(7, "http://acme.fr", 100))
         assertEquals("https://www.acme.fr/fr", http.urls.last())
+        assertEquals("https://www.acme.fr/fr", read.fact.sourceUrl, "the fact cites the page the text came from")
+    }
+
+    @Test
+    fun `les liens de la page sont rendus en adresses absolues, menu et pied de page compris`() = runTest {
+        val body = """<html><body><nav><a href="/carrieres"> Nous   rejoindre </a><a href="#haut">Haut</a></nav>
+            <a href="produit#prix">Produit</a><a href="/carrieres#offres">Offres</a><a href="mailto:rh@acme.fr">Écrire</a>
+            <a href="https://jobs.lever.co/acme" aria-label="Offres Lever"><svg></svg></a><footer><a href="/blog">Blog</a></footer></body></html>"""
+        val links = assertNotNull(source(MockHttp { html(body) }).read(7, "https://acme.fr/", 100)).links
+        assertEquals(
+            listOf(
+                WebLink("Nous rejoindre", "https://acme.fr/carrieres"), WebLink("Produit", "https://acme.fr/produit"),
+                WebLink("Offres Lever", "https://jobs.lever.co/acme"), WebLink("Blog", "https://acme.fr/blog"),
+            ),
+            links,
+        )
+    }
+
+    @Test
+    fun `les liens relatifs partent de l'adresse finale`() = runTest {
+        val http = MockHttp { if (it.url.toString() == "https://acme.fr/") redirect("https://www.acme.fr/fr/") else html("""<a href="jobs">Jobs</a>""") }
+        assertEquals(listOf("https://www.acme.fr/fr/jobs"), source(http).read(7, "https://acme.fr/", 100)!!.links.map { it.url })
+    }
+
+    @Test
+    fun `le sitemap donne ses adresses`() = runTest {
+        val http = MockHttp { xml("<urlset><url><loc> https://acme.fr/jobs </loc></url><url><loc>https://acme.fr/a?b=1&amp;c=2</loc></url></urlset>") }
+        assertEquals(listOf("https://acme.fr/jobs", "https://acme.fr/a?b=1&c=2"), source(http).sitemap("acme.fr"))
+        assertEquals(listOf("https://acme.fr/sitemap.xml"), http.urls)
+    }
+
+    @Test
+    fun `un index de sitemaps est suivi sur trois fichiers au plus, sans s'enfoncer`() = runTest {
+        val index = "<sitemapindex>" + (1..5).joinToString("") { "<sitemap><loc>https://acme.fr/s$it.xml</loc></sitemap>" } + "</sitemapindex>"
+        val http = MockHttp { request ->
+            when (val path = request.url.encodedPath) {
+                "/sitemap.xml", "/s2.xml" -> xml(index)
+                else -> xml("<urlset><url><loc>https://acme.fr$path/page</loc></url></urlset>")
+            }
+        }
+        assertEquals(listOf("https://acme.fr/s1.xml/page", "https://acme.fr/s3.xml/page"), source(http).sitemap("acme.fr"))
+        assertEquals(4, http.urls.size)
+    }
+
+    @Test
+    fun `un sitemap absent, en HTML ou sur une adresse interne donne une liste vide`() = runTest {
+        assertEquals(emptyList(), source(MockHttp { failure(HttpStatusCode.NotFound) }).sitemap("acme.fr"))
+        assertEquals(emptyList(), source(MockHttp { html("<url><loc>https://acme.fr/jobs</loc></url>") }).sitemap("acme.fr"))
+        val inside = MockHttp { xml("<urlset></urlset>") }
+        assertEquals(emptyList(), source(inside).sitemap("interne.acme.fr"))
+        assertTrue(inside.urls.isEmpty())
     }
 
     @Test
