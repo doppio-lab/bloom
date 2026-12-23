@@ -12,6 +12,7 @@ import lab.doppio.bloom.core.usecase.BookMeeting
 import lab.doppio.bloom.core.usecase.CompleteContactEmail
 import lab.doppio.bloom.core.usecase.CompleteTask
 import lab.doppio.bloom.core.usecase.ContactBook
+import lab.doppio.bloom.core.usecase.CreateAccount
 import lab.doppio.bloom.core.usecase.DecideDraft
 import lab.doppio.bloom.core.usecase.EnrollContact
 import lab.doppio.bloom.core.usecase.GetBoard
@@ -41,6 +42,7 @@ import org.koin.dsl.module
 
 /** What the application does. Free of Ktor and of the database, they only see ports. */
 val useCasesModule: Module = module {
+    singleOf(::CreateAccount)
     singleOf(::StopContactSequences)
     singleOf(::UnsubscribeContact)
     singleOf(::PlanDrafts)

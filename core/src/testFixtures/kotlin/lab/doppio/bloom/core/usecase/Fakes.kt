@@ -73,6 +73,7 @@ import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.ReplyRow
 import lab.doppio.bloom.core.port.Researcher
 import lab.doppio.bloom.core.port.SequenceRepository
+import lab.doppio.bloom.core.port.Transactions
 import lab.doppio.bloom.core.scoring.ScoreBreakdown
 import java.time.Clock
 import kotlinx.coroutines.CompletableDeferred
@@ -175,6 +176,9 @@ class FakeDraftRepository : DraftRepository {
         return true
     }
     override suspend fun humanEditedExamples(limit: Int): List<Draft> = emptyList()
+    /** The due day of each draft, set by the planner. */
+    val sendAfter = mutableMapOf<Long, Instant>()
+    override suspend fun setSendAfter(id: Long, sendAfter: Instant) { this.sendAfter[id] = sendAfter }
     override suspend fun dueToSend(now: Instant?, limit: Int): List<Draft> =
         drafts.values.filter { it.status == DraftStatus.APPROVED && it.channel == Channel.EMAIL }.take(limit)
     /** Mailbox the previous email of an enrollment left from. */
@@ -231,6 +235,7 @@ class FakeReplyRepository : ReplyRepository {
     override suspend fun markReplyHandled(id: Long) { handled += id }
     override suspend fun isSuppressed(email: String): Boolean = email in suppressed
     override suspend fun suppress(value: String, reason: String) { suppressed[value] = reason }
+    override suspend fun purgeOldReplyBodies(now: Instant?): Int = 4
 }
 
 class FakeEventRepository : EventRepository {
@@ -265,6 +270,7 @@ class FakeFactRepository(var dossier: Dossier? = null) : FactRepository {
     override suspend fun dominantSignal(accountId: AccountId): SignalType? = null
     override suspend fun saveDossier(d: Dossier) { dossier = d }
     override suspend fun dossier(accountId: AccountId): Dossier? = dossier
+    override suspend fun purgeOldSignals(now: Instant?): Int = 5
 }
 
 class FakeAccountRepository(var rows: List<AccountRow> = emptyList()) : AccountRepository {
@@ -302,6 +308,7 @@ class FakeDiscoveryStateRepository : DiscoveryStateRepository {
     override suspend fun openDemands(limit: Int): List<Demand> = emptyList()
     override suspend fun dismissDemand(key: String): Boolean = true
     override suspend fun purgeOldDemands(now: Instant?): Int = 3
+    override suspend fun purgeOldSeen(now: Instant?): Int = 6
     override suspend fun jobBoard(accountId: AccountId): Pair<BoardRef?, Instant>? = null
     override suspend fun saveJobBoard(accountId: AccountId, ref: BoardRef?) {}
 }
@@ -388,8 +395,19 @@ class FakeAgentRunRepository : AgentRunRepository {
     override suspend fun agentStats(since: Instant): List<AgentStats> = emptyList()
 }
 
-class FakeInstanceLock(var held: Boolean = true) : InstanceLock {
-    override fun tryHold(): Boolean = held
+/** [held]: this instance holds the lock now. [free]: the lock can be taken when it is not held. */
+class FakeInstanceLock(var held: Boolean = true, var free: Boolean = true) : InstanceLock {
+    override fun tryHold(): Boolean {
+        if (!held && free) held = true
+        return held
+    }
+
+    override fun isHeld(): Boolean = held
+}
+
+/** No database to roll back: the block just runs. A test that needs a rollback uses the real repositories. */
+class FakeTransactions : Transactions {
+    override suspend fun <T> atomically(block: suspend () -> T): T = block()
 }
 
 /** What a client could have written: long enough to be accepted as the text of a request. */

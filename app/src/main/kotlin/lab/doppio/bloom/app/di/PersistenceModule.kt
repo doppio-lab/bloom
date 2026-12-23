@@ -15,7 +15,9 @@ import lab.doppio.bloom.core.port.JobRunRepository
 import lab.doppio.bloom.core.port.OfficerRepository
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.SequenceRepository
+import lab.doppio.bloom.core.port.Transactions
 import lab.doppio.bloom.data.persistence.PostgresCheck
+import lab.doppio.bloom.data.persistence.ExposedTransactions
 import lab.doppio.bloom.data.persistence.PostgresInstanceLock
 import lab.doppio.bloom.data.persistence.account.ExposedAccountRepository
 import lab.doppio.bloom.data.persistence.agentrun.ExposedAgentRunRepository
@@ -51,6 +53,7 @@ val persistenceModule: Module = module {
     singleOf(::ExposedAgentRunRepository) { bind<AgentRunRepository>() }
     singleOf(::ExposedDiscoveryStateRepository) { bind<DiscoveryStateRepository>() }
     singleOf(::ExposedDemandReplyRepository) { bind<DemandReplyRepository>() }
+    singleOf(::ExposedTransactions) { bind<Transactions>() }
     singleOf(::PostgresInstanceLock) { bind<InstanceLock>() }
     singleOf(::PostgresCheck) { bind<DatabaseCheck>() }
 }

@@ -1,5 +1,7 @@
 package lab.doppio.bloom.app
 
+import org.koin.ktor.ext.get
+import lab.doppio.bloom.app.outreach.LeaderGate
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
@@ -29,6 +31,7 @@ import lab.doppio.bloom.core.port.EventRepository
 import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.Inbox
 import lab.doppio.bloom.core.port.InstanceLock
+import lab.doppio.bloom.core.port.Transactions
 import lab.doppio.bloom.core.port.JobRunRepository
 import lab.doppio.bloom.core.port.MailSender
 import lab.doppio.bloom.core.port.OfficerRepository
@@ -43,6 +46,7 @@ import lab.doppio.bloom.core.usecase.FakeDemandReplyRepository
 import lab.doppio.bloom.core.usecase.FakeDemandReplyWriter
 import lab.doppio.bloom.core.usecase.FakeDemandResearchPlanner
 import lab.doppio.bloom.core.usecase.FakeInstanceLock
+import lab.doppio.bloom.core.usecase.FakeTransactions
 import lab.doppio.bloom.core.usecase.FakeClassifier
 import lab.doppio.bloom.core.usecase.FakeCoach
 import lab.doppio.bloom.core.usecase.FakeContactRepository
@@ -76,6 +80,10 @@ fun testConfig(vararg extra: Pair<String, String>): BloomConfig = BloomConfig.fr
 
 /** In-memory ports: no database, no LLM, no SMTP, no IMAP, no network. */
 class TestPorts {
+    val instanceLock = FakeInstanceLock()
+
+    /** The gate the loops and the manual discovery route share, set once the application is up. */
+    lateinit var leader: LeaderGate
     val accounts = FakeAccountRepository()
     val officers = FakeOfficerRepository()
     val contacts = FakeContactRepository()
@@ -105,7 +113,8 @@ class TestPorts {
         single<AgentRunRepository> { FakeAgentRunRepository() }
         single<JobRunRepository> { FakeJobRunRepository() }
         single<DiscoveryStateRepository> { FakeDiscoveryStateRepository() }
-        single<InstanceLock> { FakeInstanceLock() }
+        single<InstanceLock> { instanceLock }
+        single<Transactions> { FakeTransactions() }
         single<DatabaseCheck> { object : DatabaseCheck { override suspend fun reachable() = databaseUp } }
         single<Drafter> { FakeDrafter() }
         single<Researcher> { FakeResearcher() }
@@ -132,6 +141,9 @@ fun routeTest(block: suspend ApplicationTestBuilder.(TestPorts) -> Unit) = testA
             modules(configModule(testConfig(), clockAt(WEDNESDAY_MORNING)), ports.module(), useCasesModule, schedulerModule, webModule)
         }
         module()
+        // Scheduler.start is not called in tests: this instance holds the loops' lock, as in a single-instance deployment
+        ports.leader = get<LeaderGate>()
+        ports.leader.becomeLeader()
     }
     block(ports)
 }

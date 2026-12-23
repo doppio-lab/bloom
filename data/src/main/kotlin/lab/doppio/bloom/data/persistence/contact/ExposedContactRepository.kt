@@ -13,6 +13,10 @@ import lab.doppio.bloom.data.persistence.dbQuery
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import lab.doppio.bloom.data.persistence.event.EventsTable
+import lab.doppio.bloom.data.persistence.reply.RepliesTable
+import lab.doppio.bloom.data.persistence.sequence.EnrollmentsTable
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.and
@@ -59,8 +63,15 @@ class ExposedContactRepository(private val clock: Clock = Clock.systemDefaultZon
 
     override suspend fun purgeStaleContacts(now: Instant?): Int = dbQuery {
         val limit = (now ?: clock.instant()).minus(Retention.CONTACT_DAYS, ChronoUnit.DAYS)
-        ContactsTable.deleteWhere {
-            (ContactsTable.createdAt.less(limit)) and (ContactsTable.lastInboundAt.isNull() or ContactsTable.lastInboundAt.less(limit))
-        }
+        val contactIds = ContactsTable.selectAll()
+            .where { (ContactsTable.createdAt.less(limit)) and (ContactsTable.lastInboundAt.isNull() or ContactsTable.lastInboundAt.less(limit)) }
+            .map { it[ContactsTable.id] }
+        if (contactIds.isEmpty()) return@dbQuery 0
+        // Enrollments and drafts follow by cascade, but a reply keeps its row (ON DELETE SET NULL) and events have no
+        // foreign key: deleted here, in the same transaction, or the history of a purged contact would stay
+        val enrollmentIds = EnrollmentsTable.selectAll().where { EnrollmentsTable.contactId inList contactIds }.map { it[EnrollmentsTable.id] }
+        if (enrollmentIds.isNotEmpty()) RepliesTable.deleteWhere { RepliesTable.enrollmentId inList enrollmentIds }
+        EventsTable.deleteWhere { EventsTable.contactId inList contactIds }
+        ContactsTable.deleteWhere { ContactsTable.id inList contactIds }
     }
 }

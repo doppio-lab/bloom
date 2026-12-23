@@ -1,5 +1,12 @@
 .git/
 .gradle/
+.kotlin/
 **/build/
 .idea/
 .env
+.worktrees/
+backups/
+.github/
+marketing/
+docs/
+*.md

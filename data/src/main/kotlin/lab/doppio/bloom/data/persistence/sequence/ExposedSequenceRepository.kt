@@ -1,6 +1,7 @@
 package lab.doppio.bloom.data.persistence.sequence
 
 import java.time.Clock
+import java.time.Instant
 import kotlinx.serialization.builtins.ListSerializer
 import lab.doppio.bloom.core.model.ContactId
 import lab.doppio.bloom.core.model.Enrollment

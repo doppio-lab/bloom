@@ -8,6 +8,7 @@ import ai.koog.prompt.executor.clients.openai.OpenAIClientSettings
 import ai.koog.prompt.executor.clients.openai.OpenAILLMClient
 import ai.koog.prompt.executor.llms.MultiLLMPromptExecutor
 import ai.koog.prompt.executor.model.PromptExecutor
+import ai.koog.prompt.executor.model.StructureFixingParser
 import ai.koog.prompt.executor.model.executeStructured
 import ai.koog.prompt.executor.ollama.client.ContextWindowStrategy
 import ai.koog.prompt.executor.ollama.client.OllamaClient
@@ -68,6 +69,10 @@ class Llm(
     val fast: LLModel,
     val writer: LLModel = research,
 ) {
+    /** Repairs a malformed structured answer with the fast model, [FIXING_RETRIES] times at most, instead of failing the run. */
+    @PublishedApi
+    internal val fixingParser: StructureFixingParser = StructureFixingParser(model = fast, retries = FIXING_RETRIES)
+
     /** Summary logged at startup, without secrets. */
     fun describe(): String = "$label (principal : ${research.id}, rapide : ${fast.id})"
 
@@ -81,13 +86,13 @@ class Llm(
      * call is then made with the format described in the prompt, and that choice is kept for the model.
      */
     suspend inline fun <reified T> structured(prompt: Prompt, model: LLModel): StructuredResponse<T> {
-        if (model.id in promptedJson) return executor.executeStructured<T>(prompt, model.withoutSchema()).getOrThrow()
+        if (model.id in promptedJson) return executor.executeStructured<T>(prompt, model.withoutSchema(), fixingParser = fixingParser).getOrThrow()
         return try {
-            executor.executeStructured<T>(prompt, model).getOrThrow()
+            executor.executeStructured<T>(prompt, model, fixingParser = fixingParser).getOrThrow()
         } catch (e: Exception) {
             if (!refusesSchema(e)) throw e
             noteSchemaRefused(model)
-            executor.executeStructured<T>(prompt, model.withoutSchema()).getOrThrow()
+            executor.executeStructured<T>(prompt, model.withoutSchema(), fixingParser = fixingParser).getOrThrow()
         }
     }
 
@@ -139,9 +144,11 @@ class Llm(
                     fast = config.fastModel?.let { localModel(LLMProvider.OpenAI, it, config.contextLength, OPENAI_CAPABILITIES) } ?: research
                 }
             }
-            return Llm(config.provider.name.lowercase(), executor, research, fast)
+            // Every call goes through the meter so the tracker sees its tokens, even when the call fails later
+            return Llm(config.provider.name.lowercase(), MeteredExecutor(executor), research, fast)
         }
 
+        private const val FIXING_RETRIES = 2
         const val DEFAULT_OLLAMA_URL = "http://localhost:11434"
         const val DEFAULT_OLLAMA_MODEL = "mistral-small3.2"
 

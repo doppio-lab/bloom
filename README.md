@@ -74,7 +74,7 @@ Dans les deux cas, PostgreSQL tourne dans Docker et le schéma est créé tout s
 |---|---|---|
 | Docker avec Compose v2 (Docker Desktop ou OrbStack) | base de données, et serveur en option A | `docker compose version` |
 | Un LLM : Ollama en local (gratuit) ou une clé d'API | agents de recherche, de rédaction et de classification | voir « Choisir le LLM » |
-| Un JDK 17 ou plus récent | option B seulement, pour lancer Gradle | `java -version` |
+| Un JDK 21 | option B seulement, pour lancer Gradle | `java -version` |
 
 Le code vise Java 21. En option B, Gradle utilise un JDK 21 déjà présent sur la machine. S'il n'en trouve
 aucun, installer Temurin 21 (`brew install --cask temurin@21`).
@@ -197,7 +197,7 @@ curl -u doppio:$ADMIN_PASSWORD -X POST localhost:8080/api/contacts/1/enroll -H '
 ```
 
 Autres points d'entrée : l'import CSV (section suivante) et la découverte automatique, qui tourne chaque
-nuit entre 2h et 4h ou à la demande :
+nuit entre 2h et 5h ou à la demande :
 
 ```bash
 curl -u doppio:$ADMIN_PASSWORD -X POST localhost:8080/api/discovery/run
@@ -245,6 +245,7 @@ Garanties :
   redémarrage, il passe en `FAILED` et n'est jamais renvoyé tout seul. Un refus SMTP le remet en file
   15 puis 30 minutes plus tard, puis le passe en `FAILED`, sans bloquer les autres emails. Une carte de Parcours demande alors si l'email
   est parti : la séquence continue, l'email est renvoyé ou la séquence s'arrête.
+- Une relance est préparée un jour ouvré à l'avance pour être relue. Approuvée plus tôt, elle attend quand même son jour.
 - Une relance part toujours de la boîte du premier email, et attend son tour si cette boîte est à son plafond.
 - Une absence met la séquence en pause jusqu'à la date de retour (deux semaines si le message n'en donne pas).
 - Une réponse n'est marquée lue dans la boîte qu'une fois traitée. Les rebonds arrêtent la séquence et
@@ -417,7 +418,7 @@ ailleurs : répondre depuis son téléphone n'empêche pas Bloom d'arrêter la s
   « Trouver la personne » de Parcours, l'écarte pour de bon : il sort de toutes les listes, ses séquences en cours s'arrêtent, ses brouillons en attente sont rejetés,
   et la découverte ne le recrée pas. Un nom peut aussi être ajouté à la main avant que la découverte ne le trouve.
   « Réintégrer » le retire de la liste sans relancer les séquences arrêtées.
-- **Carnet** (vue Carnet). Pour chaque entreprise au-dessus de 45 ou qui a déjà un contact : les contacts choisis
+- **Carnet** (vue Carnet). Pour chaque entreprise à partir de 45 (sauf si son dossier conclut qu'aucune offre ne convient) ou qui a déjà un contact, 150 au plus : les contacts choisis
   et leur état, les dirigeants publiés par l'Annuaire des entreprises (présidents, directeurs généraux, gérants ;
   ni administrateurs ni commissaires aux comptes), et les recherches LinkedIn à ouvrir. « Ajouter au carnet »
   transforme un dirigeant en contact sans lancer de séquence. Export CSV par `GET /api/book.csv`.
@@ -485,8 +486,6 @@ Limites à connaître :
   « ne permet pas »...). Ce qui est dit d'un tiers se vérifie quand même à la main.
 - LinkedIn : aucun accès conforme à ses offres (pas d'API de lecture, lecture automatique interdite par ses
   conditions). France Travail agrège déjà une centaine de sites partenaires, dont Indeed, HelloWork et l'APEC.
-- Presse : seuls le titre et le lien sont repris. Les conditions de réutilisation des deux flux sont à
-  vérifier avant d'activer la source.
 
 ## Ta liste en CSV
 
@@ -519,7 +518,8 @@ Vélomoov;velomoov.fr;123456789;;MOBILITY_TRANSPORT;120;Recommandé par Julie;Cl
 - Pied de message : texte légal configurable (`LEGAL_FOOTER_FR`, `LEGAL_FOOTER_EN`), le même pour tous les contacts, et désinscription en un clic. La source des données de chaque contact n'y figure pas.
 - `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058), lien signé HMAC, sans compte ni motif.
 - Liste d'opposition par email, jamais purgée ; vérifiée avant chaque brouillon et chaque envoi. Une opposition reçue par téléphone ou sur LinkedIn se note dans le panneau de la carte (« Ne plus contacter »). Un domaine en opposition serait respecté, mais rien n'en inscrit aujourd'hui.
-- Purge mensuelle des contacts sans échange depuis 3 ans (recommandation CNIL).
+- Purge mensuelle des contacts sans échange depuis 3 ans (recommandation CNIL), avec leurs réponses et leur
+  historique. Le texte des réponses de plus de 12 mois est effacé : l'intention et le résumé restent.
 - Pas de pixel de suivi d'ouverture, pas de lien dans le premier email, texte brut.
 - Aucune action automatisée sur LinkedIn (CGU, section 8.2).
 - Rien n'est publié sur Codeur : la réponse à une demande est préparée, puis collée à la main sur la plateforme.

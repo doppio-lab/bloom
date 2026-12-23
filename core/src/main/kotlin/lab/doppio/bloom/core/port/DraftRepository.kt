@@ -26,7 +26,10 @@ interface DraftRepository {
     /** Exemples de messages corrigés à la main : servent d'exemples de style à l'agent rédacteur. */
     suspend fun humanEditedExamples(limit: Int = 5): List<Draft>
 
-    /** Approved emails whose retry delay has passed, oldest first. [now] defaults to the clock. */
+    /** The day the step of a draft is due: approved earlier, it waits for that day. */
+    suspend fun setSendAfter(id: Long, sendAfter: Instant)
+
+    /** Approved emails whose day has come and whose retry delay has passed, oldest first. [now] defaults to the clock. */
     suspend fun dueToSend(now: Instant? = null, limit: Int = 50): List<Draft>
 
     /** Address the last email of this enrollment left from. A follow-up in the same thread must come from it. */

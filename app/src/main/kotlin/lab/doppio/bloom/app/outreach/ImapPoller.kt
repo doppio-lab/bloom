@@ -112,12 +112,16 @@ class ImapPoller(private val config: MailConfig, private val clock: java.time.Cl
 internal fun toRead(since: Instant): SearchTerm =
     OrTerm(FlagTerm(Flags(Flags.Flag.SEEN), false), ReceivedDateTerm(ComparisonTerm.GE, Date.from(since)))
 
+/** The text as decoded by the mail library, or the raw bytes read as UTF-8 when it does not know the charset. */
+private fun stringContent(p: Part): String =
+    runCatching { p.content as? String }.getOrNull() ?: p.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+
 /** The text of a message, plain part first. */
 internal fun textOf(p: Part): String = when {
-    p.isMimeType("text/plain") -> p.content as String
-    p.isMimeType("text/html") -> htmlToText(p.content as String)
+    p.isMimeType("text/plain") -> stringContent(p)
+    p.isMimeType("text/html") -> htmlToText(stringContent(p))
     p.isMimeType("multipart/*") -> {
-        val mp = p.content as Multipart
+        val mp = p.content as? Multipart ?: return stringContent(p)
         (0 until mp.count).map { mp.getBodyPart(it) }.let { parts ->
             parts.firstOrNull { it.isMimeType("text/plain") }?.let { textOf(it) } ?: parts.joinToString("\n") { textOf(it) }
         }
