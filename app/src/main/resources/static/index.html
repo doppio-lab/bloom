@@ -145,9 +145,11 @@ label.lbl { display: grid; gap: var(--space-2); font: 600 13px/18px var(--font-s
 .check:checked::after { opacity: 1; }
 
 /* Segments: a bead in a groove */
-.toggles, .tabs { display: inline-flex; gap: var(--space-1); max-width: 100%; padding: var(--space-1); overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-pill); background: var(--fill); box-shadow: var(--shadow-well); }
-:is(.toggles, .tabs) button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-2); font: 600 13px/18px var(--font-sans); white-space: nowrap; cursor: pointer; }
-:is(.toggles, .tabs) button:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--lens); box-shadow: var(--shadow-lens); color: var(--text); }
+.toggles, .tabs { isolation: isolate; display: inline-flex; gap: var(--space-1); max-width: 100%; padding: var(--space-1); overflow-x: auto; scrollbar-width: none; border-radius: var(--radius-pill); background: var(--fill); box-shadow: var(--shadow-well); }
+:is(.toggles, .tabs) button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-2); font: 600 13px/18px var(--font-sans); white-space: nowrap; cursor: pointer; transition: color var(--duration-state) var(--ease-standard); }
+:is(.toggles, .tabs) button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--text); }
+/* The bead is a layer of its own, behind every label, so it can slide from the former segment to the new one */
+:is(.toggles, .tabs) button:is([aria-pressed="true"], [aria-selected="true"])::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--lens); box-shadow: var(--shadow-lens); transform-origin: 0 0; }
 :is(.toggles, .tabs) button:focus-visible { outline-offset: -2px; }
 :is(.toggles, .tabs) .n { font-weight: 500; color: var(--text-3); }
 
@@ -230,7 +232,7 @@ tbody tr.pick { cursor: pointer; }
 .acct .meta { text-wrap: nowrap; }
 .acct b, .person b { font-weight: 600; }
 .sort { display: inline-flex; align-items: center; gap: 6px; height: 36px; margin-left: calc(var(--space-2) * -1); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: none; color: inherit; font: inherit; cursor: pointer; }
-.sort svg.i { width: 14px; height: 14px; opacity: .5; }
+.sort svg.i { width: 14px; height: 14px; opacity: .5; transition: opacity var(--duration-state) var(--ease-standard); }
 th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--text); }
 th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 1; }
 .table-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; font: 500 13px/18px var(--font-sans); color: var(--text-2); }
@@ -281,7 +283,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: 240px; padding: var(--space-4) var(--space-3) var(--space-3); }
 .col-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: 0 var(--space-1); font: 700 15px/22px var(--font-display); }
 .col-line { padding: 0 var(--space-1) var(--space-1); font: 500 12px/16px var(--font-sans); color: var(--text-2); text-wrap: pretty; }
-.bcard { width: 100%; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 0; border-radius: var(--radius-md); background: var(--fill); box-shadow: var(--shadow-lens); color: var(--text); font: 400 15px/22px var(--font-sans); text-align: left; cursor: pointer; transition: background-color var(--duration-state) var(--ease-standard); }
+.bcard { width: 100%; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 0; border-radius: var(--radius-md); background: var(--fill); box-shadow: var(--shadow-lens); color: var(--text); font: 400 15px/22px var(--font-sans); text-align: left; cursor: pointer; }
 .bcard.wait { box-shadow: var(--shadow-well); }
 .bcard[aria-current="true"] { background: linear-gradient(var(--primary-soft), var(--primary-soft)), var(--fill); box-shadow: 0 0 0 2px var(--primary-text); }
 @media (hover: hover) { .bcard:not([aria-current="true"]):hover { background: var(--lens); } }
@@ -295,8 +297,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .bcard.wait .a { color: var(--text-2); }
 .board-tabs { display: none; }
 /* The open card: thick glass on the right. Its body scrolls, never the glass, and the board makes room for it. */
-.board-panel { position: fixed; top: var(--space-4); right: var(--space-4); bottom: var(--space-4); z-index: 30; width: var(--panel-width); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) 0; animation: panel-in var(--duration-enter) var(--ease-enter); }
-@keyframes panel-in { from { translate: var(--space-6) 0; } }
+.board-panel { position: fixed; top: var(--space-4); right: var(--space-4); bottom: var(--space-4); z-index: 30; width: var(--panel-width); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) 0; }
 .board-panel > * { margin-inline: var(--space-5); }
 @media (min-width: 901px) {
   #view-parcours.panel-open { padding-right: calc(var(--panel-width) - var(--space-2)); }
@@ -398,7 +399,35 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
   .rows div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .toast { left: var(--space-3); right: var(--space-3); bottom: calc(var(--space-7) + var(--space-5)); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Motion, with the durations, curves and keyframes of Prisme. Glass only slides, its content fades: opacity on a pane
+   or around it would switch its blur off. What moves by script (cards, rows, beads, curve) is in the Motion block. */
+@keyframes slide-in { from { translate: var(--space-6) 0; } }
+@keyframes slide-out { to { translate: var(--space-5) 0; } }
+@keyframes lift-in { from { translate: 0 var(--space-3); } }
+@keyframes bar-in { from { scale: 0 1; } }
+.is-entering .view .pz-glass { animation: lift-in var(--duration-enter) var(--ease-enter) backwards; animation-delay: calc(var(--i, 4) * var(--stagger-step)); }
+.is-entering .view .pz-glass > *, .is-entering .hero > * { animation: pz-fade-in var(--duration-state) var(--ease-standard) backwards; animation-delay: calc(var(--i, 0) * var(--stagger-step)); }
+.is-entering .view .pz-glass:nth-child(1) { --i: 0; } .is-entering .view .pz-glass:nth-child(2) { --i: 1; }
+.is-entering .view .pz-glass:nth-child(3) { --i: 2; } .is-entering .view .pz-glass:nth-child(4) { --i: 3; }
+.is-entering :is(.track i, .g-track i, .pz-progress__bar) { transform-origin: 0 50%; animation: bar-in var(--duration-enter) var(--ease-enter) backwards; animation-delay: calc(var(--i, 0) * var(--stagger-step)); }
+.board-panel { animation: slide-in var(--duration-enter) var(--ease-enter); }
+.toast { animation: pz-rise-in var(--duration-enter) var(--ease-enter); }
+:is(.board-panel, .toast)::before, :is(.board-panel, .toast)::after, :is(.board-panel, .toast) > * { animation: pz-fade-in var(--duration-state) var(--ease-standard) backwards; }
+.board-panel.is-leaving { animation: slide-out var(--duration-exit) var(--ease-exit) both; }
+.toast.is-leaving { animation: pz-rise-out var(--duration-exit) var(--ease-exit) both; }
+:is(.board-panel, .toast).is-leaving::before, :is(.board-panel, .toast).is-leaving::after, :is(.board-panel, .toast).is-leaving > * { animation: pz-fade-out var(--duration-exit) var(--ease-exit) both; }
+/* What appears in place of something else, or unfolds under it, fades in */
+.confirm, .guard, .tooltip, [data-edit], [data-paste], details[open] > :not(summary), .rail-open #nav .lb { animation: pz-fade-in var(--duration-state) var(--ease-standard); }
+.sources > summary svg { transition: rotate var(--duration-state) var(--ease-standard); }
+.fact, .more, .flow button, tbody tr { transition: background-color var(--duration-state) var(--ease-standard); }
+.check { transition: background-color var(--duration-state) var(--ease-standard), box-shadow var(--duration-state) var(--ease-standard); }
+.check::after { transition: opacity var(--duration-state) var(--ease-standard); }
+.bcard, .flow button { transition: background-color var(--duration-state) var(--ease-standard), box-shadow var(--duration-state) var(--ease-standard), scale var(--duration-state) var(--ease-spring); }
+:is(.bcard, .flow button):active { scale: .99; transition-duration: var(--duration-press); }
+#tip { --pz-origin: 0 50%; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--duration-state); animation-timing-function: var(--ease-standard); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .btn:active, .bcard:active, .flow button:active { scale: none !important; } }
 @media (forced-colors: active) { .btn, .badge, .bcard, .panel, .people, .top-search, input[type=text], textarea, select.field, .check, .flow button { border: 1px solid CanvasText; } }
 </style>
 
@@ -837,7 +866,75 @@ const scoreBar = (r) => {
   return `<div class="score"><b>${r.score}</b><div class="bar-score" title="adéquation ${fit}, intention ${intent}, lien chaud ${warm}"><i class="fit" style="width:${fit}%"></i><i class="int" style="width:${intent}%"></i><i class="warm" style="width:${warm}%"></i></div></div>`;
 };
 
-function hideToast() { clearTimeout(toast.timer); $("#toast").hidden = true; toast.onAction = null; }
+/* ---- Motion: what CSS cannot do alone. Everything ends at once when the system asks for reduced motion. */
+
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+/** Animates an element with a duration and a curve of Prisme. */
+function animate(el, frames, duration = "enter", ease = "enter", options = {}) {
+  if (still.matches) return;
+  el.animate(frames, { duration: parseFloat(token("--duration-" + duration)), easing: token("--ease-" + ease), ...options });
+}
+
+/** Shows a floating surface, also while it was leaving. */
+function show(el) { el.classList.remove("is-leaving"); el.inert = false; el.hidden = false; }
+/** Plays the exit of a floating surface, then hides it. It is out of reach from the start. */
+function leave(el, done = () => {}) {
+  if (el.hidden) { done(); return; }
+  if (el.classList.contains("is-leaving")) return;
+  el.classList.add("is-leaving"); el.inert = true;
+  const exits = el.getAnimations({ subtree: true }).filter((a) => /-out$/.test(a.animationName));
+  const end = () => { el.classList.remove("is-leaving"); el.inert = false; el.hidden = true; done(); };
+  // An exit cancelled by show() rejects: the surface stays
+  if (exits.length) Promise.all(exits.map((a) => a.finished)).then(end, () => { if (el.classList.contains("is-leaving")) end(); });
+  else end();
+}
+
+/**
+ * Redraws a list whose items keep their identity: those that moved glide to their new place, the new ones fade in.
+ * `within` names the box the place is measured from, when that box moves too. Nothing moves when nothing changed.
+ */
+function glide(root, selector, keyOf, draw, within) {
+  const places = () => new Map([...root.querySelectorAll(selector)].filter((el) => el.getClientRects().length).map((el) => {
+    const r = el.getBoundingClientRect(), box = within && el.closest(within), o = box ? box.getBoundingClientRect() : { left: 0, top: 0 };
+    return [keyOf(el), { el, box: box && box.dataset.stage, x: r.left - o.left, y: r.top - o.top, seen: r.bottom > 0 && r.top < innerHeight }];
+  }));
+  const before = still.matches ? new Map() : places();
+  draw();
+  if (!before.size) return;
+  for (const [key, now] of places()) {
+    const was = before.get(key);
+    if (!was || was.box !== now.box) { if (now.seen) animate(now.el, { opacity: [0, 1], translate: ["0 8px", "0 0"] }); continue; }
+    const x = was.x - now.x, y = was.y - now.y;
+    if ((was.seen || now.seen) && Math.abs(x) + Math.abs(y) > 1) animate(now.el, { translate: [`${x}px ${y}px`, "0 0"] });
+  }
+}
+
+/** Redraws a group of segments and slides its bead from the segment that was on to the one that is. */
+function slideBead(group, draw) {
+  const place = () => { const el = group.querySelector('[aria-pressed="true"], [aria-selected="true"]'); return el && { el, x: el.offsetLeft, w: el.offsetWidth }; };
+  const was = place();
+  draw();
+  const now = place();
+  if (was?.w && now?.w && was.x !== now.x) animate(now.el, { translate: [`${was.x - now.x}px 0`, "0 0"], scale: [`${was.w / now.w} 1`, "1 1"] }, "state", "standard", { pseudoElement: "::before" });
+}
+
+/** The panes of the open view rise in and its bars grow: when a view opens, never when its data is read again. */
+function enterView() {
+  const main = $(".content");
+  clearTimeout(enterView.timer);
+  main.classList.remove("is-entering");
+  void main.offsetWidth; // restarts the entrance when views change quickly
+  main.classList.add("is-entering");
+  enterView.timer = setTimeout(() => main.classList.remove("is-entering"), 700);
+  if (state.view === "pilotage") drawChart();
+}
+/** The curves draw from the past to today. */
+function drawChart() {
+  ["#area-s", "#line-s", "#line-r"].forEach((s) => animate($(s), { clipPath: ["inset(-10px 100% -10px 0)", "inset(-10px -1% -10px 0)"] }, "enter", "standard"));
+}
+
+function hideToast() { clearTimeout(toast.timer); toast.onAction = null; leave($("#toast")); }
 /** Feedback of an action. An error stays until "Fermer"; a removal carries "Annuler" for 5 seconds. */
 function toast(msg, opt = {}) {
   clearTimeout(toast.timer);
@@ -847,7 +944,7 @@ function toast(msg, opt = {}) {
   btn.textContent = opt.action || "Fermer";
   btn.hidden = !opt.action && !opt.error;
   toast.onAction = opt.onAction || null;
-  box.hidden = false;
+  show(box);
   if (!opt.error) toast.timer = setTimeout(hideToast, opt.action ? UNDO_MS : 3000);
 }
 
@@ -922,9 +1019,11 @@ function watchRun() {
 
 function render() {
   // Drafts, replies and tasks have no list of their own: the panel of the board draws them (renderCounts draws the board)
+  const first = $("#app").classList.contains("cold");
   $("#app").classList.remove("cold");
   renderShell(); renderRun(); renderPilotage(); renderDemands();
   renderBlacklist(); renderBook(); renderResults(); renderCounts();
+  if (first) enterView();
 }
 
 /* ---- Shell: sidebar, header, headline of the open view. */
@@ -1081,7 +1180,7 @@ narrowChart.addEventListener("change", () => { if (state.loaded) renderChart(); 
 /** Emails as an area, replies as a dashed line, both smoothed. */
 function renderChart() {
   const pts = chartPoints(), { n, step: unit, X, Y } = chartScale(pts);
-  document.querySelectorAll("#ranges [data-range]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.range === state.range));
+  slideBead($("#ranges"), () => document.querySelectorAll("#ranges [data-range]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.range === state.range)));
   const tS = pts.reduce((s, p) => s + p.sent, 0), tR = pts.reduce((s, p) => s + p.replies, 0);
   $("#chart-sub").textContent = `${plural(tS, "email", "emails")} et ${plural(tR, "réponse", "réponses")} sur les ${state.range === "90" ? "3 derniers mois, par semaine" : state.range === "30" ? "30 derniers jours" : "7 derniers jours"}`;
   const curve = (key) => pts.reduce((d, p, i) => {
@@ -1131,11 +1230,11 @@ const accountsShown = () => {
 /** Ranked accounts: tabs by tier, sortable columns, a search from the header, checkboxes. */
 function renderAccounts() {
   const all = state.overview.accounts, { key, dir } = state.sort;
-  $("#tiers").innerHTML = [["all", "Tous"], ["ACT_NOW", "Agir"], ["NURTURE", "Suivre"], ["WATCH", "Veille"]].map(([t, label]) =>
-    `<button role="tab" type="button" data-tier="${t}" aria-selected="${state.tier === t}">${label}<span class="n">${t === "all" ? all.length : all.filter((r) => tierOf(r.score) === t).length}</span></button>`).join("");
+  slideBead($("#tiers"), () => { $("#tiers").innerHTML = [["all", "Tous"], ["ACT_NOW", "Agir"], ["NURTURE", "Suivre"], ["WATCH", "Veille"]].map(([t, label]) =>
+    `<button role="tab" type="button" data-tier="${t}" aria-selected="${state.tier === t}">${label}<span class="n">${t === "all" ? all.length : all.filter((r) => tierOf(r.score) === t).length}</span></button>`).join(""); });
   document.querySelectorAll("th[data-col]").forEach((th) => th.setAttribute("aria-sort", th.dataset.col === key ? dir : "none"));
   const rows = accountsShown();
-  $("#accounts").innerHTML = !rows.length && all.length ? `<tr><td colspan="8" class="muted">${NO_MATCH}</td></tr>` : rows.map((r) => {
+  glide($("#accounts"), "tr[data-pick]", (tr) => tr.dataset.pick, () => { $("#accounts").innerHTML = !rows.length && all.length ? `<tr><td colspan="8" class="muted">${NO_MATCH}</td></tr>` : rows.map((r) => {
     const on = state.sel.has(r.account.id);
     return `<tr id="a-${r.account.id}" class="pick${on ? " on" : ""}" data-pick="${r.account.id}">
       <td><input type="checkbox" class="check" ${on ? "checked" : ""} aria-label="Sélectionner ${esc(r.account.name)}"></td>
@@ -1146,7 +1245,7 @@ function renderAccounts() {
       <td class="nowrap">${esc(OFFERS[r.recommendedOffer] || "aucune")}</td>
       <td class="why">${r.reasons.map(esc).join(" · ")}</td>
       <td class="nowrap muted">${r.refreshedAt ? day(r.refreshedAt) : "jamais"}</td></tr>`;
-  }).join("");
+  }).join(""); });
   const ids = accountsInTier().map((r) => r.account.id), nSel = ids.filter((id) => state.sel.has(id)).length;
   $("#check-all").checked = ids.length > 0 && nSel === ids.length;
   $("#sel-label").textContent = `${nSel} sur ${ids.length} ligne(s) sélectionnée(s).`;
@@ -1534,13 +1633,19 @@ function boardHeadline(mine = boardCards().filter((c) => c.yours)) {
     : ["Rien ne vous attend", "Les prochains brouillons arriveront dans Email à valider."];
 }
 
+/** The columns make room for the panel and the cards take their new place in their column, instead of jumping there. */
 function renderBoard() {
   if (!state.loaded) return;
+  const board = $("#board");
+  glide(board, ".col", (el) => el.dataset.stage, () => glide(board, "[data-card]", (el) => el.dataset.card, drawBoard, ".col"));
+}
+
+function drawBoard() {
   const all = boardCards(), cards = visibleCards(), mineCount = all.filter((c) => c.yours).length;
-  document.querySelectorAll("#mine [data-mine]").forEach((b) => {
+  slideBead($("#mine"), () => document.querySelectorAll("#mine [data-mine]").forEach((b) => {
     b.setAttribute("aria-pressed", String(state.mine) === b.dataset.mine);
     b.querySelector(".n").textContent = " " + (b.dataset.mine === "true" ? mineCount : all.length);
-  });
+  }));
   $("#start").hidden = !queue().length;
   // The board and the tabs are rebuilt: the card or tab that had the focus gets it back
   const had = document.activeElement, hadCard = had?.dataset?.card, hadCol = had?.closest?.("#board-tabs") && had.dataset.col;
@@ -1553,7 +1658,7 @@ function renderBoard() {
     </section>`;
   }).join("");
   $("#view-parcours").classList.toggle("panel-open", !!state.open);
-  $("#board-tabs").innerHTML = COLUMNS.map(([stage, title]) => `<button type="button" data-col="${stage}" aria-pressed="${(state.col || "TO_START") === stage}">${esc(title)}<span class="n">${cards.filter((c) => c.stage === stage).length}</span></button>`).join("");
+  slideBead($("#board-tabs"), () => { $("#board-tabs").innerHTML = COLUMNS.map(([stage, title]) => `<button type="button" data-col="${stage}" aria-pressed="${(state.col || "TO_START") === stage}">${esc(title)}<span class="n">${cards.filter((c) => c.stage === stage).length}</span></button>`).join(""); });
   if (hadCard) $(`#board [data-card="${CSS.escape(hadCard)}"]`)?.focus({ preventScroll: true });
   else if (hadCol) $(`#board-tabs [data-col="${CSS.escape(hadCol)}"]`)?.focus({ preventScroll: true });
   // On a narrow screen the panel covers the page: what lies behind it is out of reach of the keyboard and screen readers
@@ -1694,7 +1799,7 @@ function openCard(key) {
   state.open = key; state.col = c.stage;
   // Kept so that, once this card leaves, the panel opens the one that followed it
   state.openAt = queue().findIndex((x) => cardKey(x) === key);
-  $("#panel").hidden = false;
+  show($("#panel"));
   renderPanel(c);
   renderBoard();
   // The first empty field of a form, else the primary action, without scrolling the panel away from its head
@@ -1704,8 +1809,7 @@ function openCard(key) {
 function closePanel() {
   const key = state.open;
   state.open = null;
-  $("#panel").hidden = true;
-  $("#panel").innerHTML = "";
+  leave($("#panel"), () => { $("#panel").innerHTML = ""; });
   renderBoard();
   if (state.view === "parcours") ($(`[data-card="${CSS.escape(key || "")}"]`) || $("#headline"))?.focus();
 }
@@ -2058,7 +2162,7 @@ function cancelConfirm(btn) {
 
 /** The open card changed under the panel, or left: the panel opens the one that followed it, or closes. */
 function leavePanel(next) {
-  state.open = null; $("#panel").hidden = true; $("#panel").innerHTML = "";
+  state.open = null;
   renderPilotage(); renderCounts();
   if (next && liveCard(cardKey(next))) openCard(cardKey(next)); else closePanel();
 }
@@ -2278,6 +2382,7 @@ function showTip(item) {
 function hideTip() { $("#tip").hidden = true; }
 
 function showView(name) {
+  const changed = state.view !== name;
   state.view = name;
   document.querySelectorAll("#nav a[data-view]").forEach((a) => { if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   Object.keys(VIEWS).forEach((v) => ($("#view-" + v).hidden = v !== name));
@@ -2286,6 +2391,7 @@ function showView(name) {
   if (name !== "parcours" && state.open) closePanel();
   hideTip();
   renderHero();
+  if (changed && state.loaded) enterView();
 }
 
 function goTab(name) {
@@ -2309,9 +2415,10 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
 function syncThemeIcon() { $("#theme-icon").setAttribute("d", ICONS[isDark() ? "sun" : "moon"]); }
 $("#toggle-theme").addEventListener("click", () => {
   const theme = isDark() ? "light" : "dark";
-  document.documentElement.dataset.theme = theme;
   try { localStorage.setItem("bloom-theme", theme); } catch (_) {}
-  syncThemeIcon();
+  const apply = () => { document.documentElement.dataset.theme = theme; syncThemeIcon(); };
+  // The whole page cross-fades, so the glass and its backdrop change together
+  if (document.startViewTransition && !still.matches) document.startViewTransition(apply); else apply();
 });
 // Without a stored choice the page follows the system setting, live
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
@@ -2345,7 +2452,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   const range = e.target.closest("[data-range]");
-  if (range) { state.range = range.dataset.range; renderChart(); return; }
+  if (range) { const same = state.range === range.dataset.range; state.range = range.dataset.range; renderChart(); if (!same) drawChart(); return; }
   const tierBtn = e.target.closest("[data-tier]");
   if (tierBtn) { state.tier = tierBtn.dataset.tier; renderAccounts(); return; }
   if (e.target.id === "check-all") {
