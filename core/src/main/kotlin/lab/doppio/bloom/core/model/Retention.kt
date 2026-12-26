@@ -24,4 +24,7 @@ object Retention {
 
     /** Discovery keys checked longer ago than the longest recheck window are never consulted again. */
     const val SEEN_KEY_DAYS = 365L
+
+    /** Page reads answer a question about the last two weeks: a few months leave room to compare, no more. */
+    const val PAGE_READ_DAYS = 90L
 }

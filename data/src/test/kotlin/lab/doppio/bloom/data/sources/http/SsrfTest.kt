@@ -9,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.data.sources.facts.JobBoardSource
+import lab.doppio.bloom.core.usecase.FakePageReadRepository
 import lab.doppio.bloom.data.sources.facts.WebPageSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +26,7 @@ class SsrfTest {
     @Test
     fun `une page sur un hôte interne n'est jamais demandée`() = runTest {
         val engine = MockEngine { respond("<title>secret</title>", headers = html) }
-        val web = WebPageSource(HttpClient(engine), resolve = resolver)
+        val web = WebPageSource(HttpClient(engine), FakePageReadRepository(), resolve = resolver)
         assertNull(web.read(1, "http://localhost:8080/admin"))
         assertNull(web.read(1, "http://169.254.169.254/latest/meta-data/"))
         assertNull(web.read(1, "https://metadata.google.internal/computeMetadata/v1/"))
@@ -40,7 +41,7 @@ class SsrfTest {
             if (req.url.host == "velomoov.fr") respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "http://127.0.0.1:5432/"))
             else respond("<title>secret</title>", headers = html)
         }
-        assertNull(WebPageSource(HttpClient(engine), resolve = resolver).read(1, "https://velomoov.fr"))
+        assertNull(WebPageSource(HttpClient(engine), FakePageReadRepository(), resolve = resolver).read(1, "https://velomoov.fr"))
         assertEquals(listOf("velomoov.fr"), engine.requestHistory.map { it.url.host })
     }
 
@@ -54,7 +55,7 @@ class SsrfTest {
                 else -> respond("", HttpStatusCode.NotFound)
             }
         }
-        val web = WebPageSource(HttpClient(engine), resolve = resolver)
+        val web = WebPageSource(HttpClient(engine), FakePageReadRepository(), resolve = resolver)
         assertEquals("Page lue : Velomoov", web.read(1, "https://velomoov.fr/")?.fact?.statement, "two hops, one of them a relative Location")
     }
 }

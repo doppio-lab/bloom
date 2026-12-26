@@ -20,6 +20,7 @@ import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.JobRunRepository
 import lab.doppio.bloom.core.port.OfficerRepository
+import lab.doppio.bloom.core.port.PageReadRepository
 import org.slf4j.LoggerFactory
 
 /** The periodic jobs. [key] is what the job_runs table stores, so it never changes. */
@@ -51,6 +52,7 @@ class RunPeriodicJobs(
     private val prepareDemandReplies: PrepareDemandReplies,
     private val replyRepo: ReplyRepository,
     private val factRepo: FactRepository,
+    private val pageReadRepo: PageReadRepository,
     policy: SendingPolicy,
     private val clock: Clock,
 ) {
@@ -101,7 +103,8 @@ class RunPeriodicJobs(
             // Not personal data, but nothing reads them any more
             val signals = factRepo.purgeOldSignals()
             val seenKeys = discoveryState.purgeOldSeen()
-            eventRepo.logEvent(EventType.GDPR_PURGE, payload = GdprPurgePayload(purged, officers, demands, replyBodies, signals, seenKeys).toJson())
+            val pageReads = pageReadRepo.purgeOldPageReads()
+            eventRepo.logEvent(EventType.GDPR_PURGE, payload = GdprPurgePayload(purged, officers, demands, replyBodies, signals, seenKeys, pageReads).toJson())
         }
     }
 

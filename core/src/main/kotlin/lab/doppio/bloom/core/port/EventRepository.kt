@@ -17,6 +17,9 @@ interface EventRepository {
     /** When each event of these types happened since [since], for the activity chart of the dashboard. */
     suspend fun eventTimes(types: Set<EventType>, since: Instant): List<Pair<EventType, Instant>>
 
-    /** Events of every known type since [since], as (type, account, time). */
+    /**
+     * Events of every known type since [since], as (type, account, time). Page reads are left out: there are several per
+     * account at each research, and no figure is made from them.
+     */
     suspend fun eventsSince(since: Instant): List<Triple<EventType, Long?, Instant>>
 }

@@ -13,6 +13,7 @@ import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.InstanceLock
 import lab.doppio.bloom.core.port.JobRunRepository
 import lab.doppio.bloom.core.port.OfficerRepository
+import lab.doppio.bloom.core.port.PageReadRepository
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.SequenceRepository
 import lab.doppio.bloom.core.port.Transactions
@@ -27,6 +28,7 @@ import lab.doppio.bloom.data.persistence.discovery.ExposedDemandReplyRepository
 import lab.doppio.bloom.data.persistence.discovery.ExposedDiscoveryStateRepository
 import lab.doppio.bloom.data.persistence.draft.ExposedDraftRepository
 import lab.doppio.bloom.data.persistence.event.ExposedEventRepository
+import lab.doppio.bloom.data.persistence.event.ExposedPageReadRepository
 import lab.doppio.bloom.data.persistence.fact.ExposedFactRepository
 import lab.doppio.bloom.data.persistence.job.ExposedJobRunRepository
 import lab.doppio.bloom.data.persistence.officer.ExposedOfficerRepository
@@ -50,6 +52,7 @@ val persistenceModule: Module = module {
     singleOf(::ExposedDealRepository) { bind<DealRepository>() }
     singleOf(::ExposedJobRunRepository) { bind<JobRunRepository>() }
     singleOf(::ExposedEventRepository) { bind<EventRepository>() }
+    singleOf(::ExposedPageReadRepository) { bind<PageReadRepository>() }
     singleOf(::ExposedAgentRunRepository) { bind<AgentRunRepository>() }
     singleOf(::ExposedDiscoveryStateRepository) { bind<DiscoveryStateRepository>() }
     singleOf(::ExposedDemandReplyRepository) { bind<DemandReplyRepository>() }

@@ -35,6 +35,7 @@ import lab.doppio.bloom.core.port.Transactions
 import lab.doppio.bloom.core.port.JobRunRepository
 import lab.doppio.bloom.core.port.MailSender
 import lab.doppio.bloom.core.port.OfficerRepository
+import lab.doppio.bloom.core.port.PageReadRepository
 import lab.doppio.bloom.core.port.ReplyClassifier
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.Researcher
@@ -60,6 +61,7 @@ import lab.doppio.bloom.core.usecase.FakeInbox
 import lab.doppio.bloom.core.usecase.FakeJobRunRepository
 import lab.doppio.bloom.core.usecase.FakeMailSender
 import lab.doppio.bloom.core.usecase.FakeOfficerRepository
+import lab.doppio.bloom.core.usecase.FakePageReadRepository
 import lab.doppio.bloom.core.usecase.FakeReplyRepository
 import lab.doppio.bloom.core.usecase.FakeResearcher
 import lab.doppio.bloom.core.usecase.FakeSequenceRepository
@@ -110,6 +112,7 @@ class TestPorts {
         single<ReplyRepository> { replies }
         single<DealRepository> { deals }
         single<EventRepository> { events }
+        single<PageReadRepository> { FakePageReadRepository() }
         single<AgentRunRepository> { FakeAgentRunRepository() }
         single<JobRunRepository> { FakeJobRunRepository() }
         single<DiscoveryStateRepository> { FakeDiscoveryStateRepository() }

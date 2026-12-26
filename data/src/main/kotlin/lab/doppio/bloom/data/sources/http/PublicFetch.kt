@@ -31,8 +31,11 @@ internal fun HttpRequestBuilder.asksFor(types: List<ContentType>) {
     exclude(ContentType.Application.Json)
 }
 
-/** A body and the address it came from, after the redirects. */
-internal class Fetched(val url: String, val body: String)
+/**
+ * What came back from a site: the address reached after the redirects, the last status it answered, and the body.
+ * No [body] when the page cannot be used, no [status] when the site was never called.
+ */
+internal class Fetched(val url: String, val status: Int?, val body: String?)
 
 /** Every address of a host name, from the system resolver. */
 internal val systemResolver: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() }
@@ -45,17 +48,19 @@ internal class PublicFetch(client: HttpClient, private val resolve: (String) -> 
     private val http = client.config { followRedirects = false }
 
     /** The body at [start], when where it came from does not matter. Same rules as [fetch]. */
-    suspend fun text(start: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES): String? = fetch(start, accepted)?.body
+    suspend fun text(start: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES): String? = fetch(start, accepted).body
 
     /**
-     * The body at [start], read up to [MAX_BODY_BYTES], and its final address. Null when an address is not public, the status is not 2xx, or
+     * The body at [start], read up to [MAX_BODY_BYTES], and its final address. No body when an address is not public, the status is not 2xx, or
      * the Content-Type is none of [accepted]: a PDF or a binary would be parsed as text otherwise.
      */
-    suspend fun fetch(start: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES): Fetched? {
+    suspend fun fetch(start: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES): Fetched {
         var url = start
+        var status: Int? = null
         repeat(MAX_REDIRECTS + 1) {
-            if (!isPublic(url)) return null
+            if (!isPublic(url)) return Fetched(url, status, body = null)
             val (body, next) = http.prepareGet(url) { asksFor(accepted) }.execute { response ->
+                status = response.status.value
                 val location = response.headers[HttpHeaders.Location]
                 val type = response.contentType()
                 when {
@@ -67,10 +72,10 @@ internal class PublicFetch(client: HttpClient, private val resolve: (String) -> 
                     else -> null to null
                 }
             }
-            if (body != null) return Fetched(url, body)
-            url = next ?: return null
+            if (body != null) return Fetched(url, status, body)
+            url = next ?: return Fetched(url, status, body = null)
         }
-        return null
+        return Fetched(url, status, body = null)
     }
 
     private suspend fun isPublic(url: String): Boolean {
