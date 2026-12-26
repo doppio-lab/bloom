@@ -98,6 +98,7 @@ svg.i { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor;
 .badge { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--fill); color: var(--text); font: 600 13px/18px var(--font-sans); white-space: nowrap; }
 .badge.default { background: linear-gradient(var(--primary-soft), var(--primary-soft)), var(--fill); color: var(--primary-text); }
 .badge.secondary { background: linear-gradient(var(--fill-strong), var(--fill-strong)), var(--fill); }
+.badge .more-words { margin-left: calc(6px * -1); white-space: pre; }
 .badge svg.i { width: 14px; height: 14px; }
 .sq, .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--text-3); }
 .dot { border-radius: 50%; }
@@ -161,6 +162,9 @@ label.lbl { display: grid; gap: var(--space-2); font: 600 13px/18px var(--font-s
 .todo .pz-list, .flow, .sources-list { margin: 0 calc(var(--space-4) * -1); padding: 0; }
 .todo .pz-listrow { min-height: 60px; }
 .todo .foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-2); }
+/* Before the first search the hero cell holds an empty state and its one action */
+.todo.first { justify-content: center; }
+.pz-empty .empty-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-1); }
 .when-big { font: 700 28px/34px var(--font-display); letter-spacing: -.01em; }
 .when-big small { display: block; font: 500 15px/22px var(--font-sans); letter-spacing: 0; color: var(--text-2); }
 .facts-2 { display: grid; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--separator); }
@@ -212,6 +216,16 @@ td .score b { width: 2ch; }
 .bar-score { display: flex; width: 88px; height: 8px; border-radius: var(--radius-pill); overflow: hidden; background: linear-gradient(var(--fill-strong), var(--fill-strong)), var(--fill); }
 .bar-score i { display: block; height: 100%; }
 .bar-score .fit { background: var(--secondary); } .bar-score .int { background: var(--primary); } .bar-score .warm { background: var(--warning); }
+
+/* Why this score: the three parts, each with its figure, its bar and its reasons */
+.score-why { gap: var(--space-3); }
+.score-why h4 { margin: 0; }
+.score-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4) var(--space-5); }
+.score-part:first-child { grid-row: span 2; }
+.score-part { display: grid; gap: var(--space-2); align-content: start; }
+.score-part > div:first-child { display: flex; justify-content: space-between; gap: var(--space-3); font: 600 13px/18px var(--font-sans); }
+.score-part .pz-numeric { flex: none; }
+.score-part ul { list-style: none; padding: 0; display: grid; gap: 2px; font: 500 13px/18px var(--font-sans); color: var(--text-2); }
 
 /* Tables: rows on the pane, split by a hairline */
 .table-box { margin: 0 calc(var(--space-5) * -1); overflow-x: auto; }
@@ -295,6 +309,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .bcard .a .badge { flex: none; min-height: 20px; padding: 0 var(--space-2); font: 600 12px/18px var(--font-sans); }
 .bcard .a > span:last-child { flex: 1 1 100px; }
 .bcard.wait .a { color: var(--text-2); }
+.col .pz-empty { padding: var(--space-4) var(--space-1); }
 .board-tabs { display: none; }
 /* The open card: thick glass on the right. Its body scrolls, never the glass, and the board makes room for it. */
 .board-panel { position: fixed; top: var(--space-4); right: var(--space-4); bottom: var(--space-4); z-index: 30; width: var(--panel-width); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) 0; }
@@ -305,6 +320,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 }
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .panel-head > div { display: grid; gap: 2px; min-width: 0; }
+.panel-head .pz-chip { justify-self: start; margin-top: var(--space-1); }
 .panel-head h3 { font: 700 20px/26px var(--font-display); }
 .frieze { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
 .frieze li { padding-top: 6px; border-top: 4px solid var(--fill-strong); font: 500 12px/16px var(--font-sans); color: var(--text-2); }
@@ -387,6 +403,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 @media (max-width: 640px) { .top-search { flex: 1; width: auto; } .bar.pz-topbar { flex-wrap: wrap; border-radius: var(--radius-lg); } .top-search { order: 1; flex-basis: 100%; } }
 @media (max-width: 520px) {
   .app { padding-inline: var(--space-3); }
+  .badge .more-words { display: none; }
   .hero, .pane, .kpis { padding: var(--space-4); }
   .table-box { margin-inline: calc(var(--space-4) * -1); }
   .headline { font-size: 24px; line-height: 30px; }
@@ -468,7 +485,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
         <div id="board-controls" style="display:contents" hidden>
           <div class="toggles" id="mine" role="group" aria-label="Cartes affichées"><button type="button" data-mine="true" aria-pressed="false">À vous<span class="n"></span></button><button type="button" data-mine="false" aria-pressed="true">Tout<span class="n"></span></button></div>
           <button class="btn primary" id="start" hidden>Commencer</button>
-          <div class="board-tools">
+          <div class="board-tools" id="board-tools">
             <div class="facets" id="facets-body"></div>
             <button class="btn ghost" type="button" id="facets-clear" hidden>Effacer les filtres</button>
             <span class="grow"></span>
@@ -495,8 +512,9 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
           <section class="pz-glass pane pz-bento__cell--w2" aria-labelledby="chart-title">
             <div class="head"><div><h3 id="chart-title">Envois et réponses</h3><p id="chart-sub"></p></div>
               <div class="toggles" id="ranges" role="group" aria-label="Période"><button type="button" data-range="90" aria-pressed="true">3 mois</button><button type="button" data-range="30" aria-pressed="false">30 jours</button><button type="button" data-range="7" aria-pressed="false">7 jours</button></div></div>
+            <p class="note" id="chart-none" hidden>Aucun envoi réel sur la période.</p>
             <div class="figs" id="figs"></div>
-            <div class="stack">
+            <div class="stack" id="chart-box">
               <div class="plot">
                 <div class="yaxis" id="yaxis" aria-hidden="true"></div>
                 <svg class="chart" viewBox="0 0 1000 250" preserveAspectRatio="none" role="img" aria-labelledby="chart-sub">
@@ -529,8 +547,9 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
           </section>
           <section class="pz-glass pane pz-bento__cell--w4" aria-labelledby="accounts-title">
             <div class="head"><h3 id="accounts-title">Comptes classés</h3>
-              <div class="actions"><div class="tabs" id="tiers" role="tablist" aria-label="Palier"></div><button class="btn" id="accounts-export"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Exporter (CSV)</button></div></div>
-            <div class="table-box"><table class="accounts">
+              <div class="actions" id="accounts-tools"><div class="tabs" id="tiers" role="tablist" aria-label="Palier"></div><button class="btn" id="accounts-export"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Exporter (CSV)</button></div></div>
+            <p class="note" id="accounts-none" hidden>Les comptes trouvés seront classés ici, le meilleur score en premier.</p>
+            <div class="table-box" id="accounts-box"><table class="accounts">
             <thead><tr>
               <th style="width:40px"><input type="checkbox" class="check" id="check-all" aria-label="Tout sélectionner"></th>
               <th aria-sort="none" data-col="name"><button class="sort" data-sort="name">Compte<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></svg></button></th>
@@ -540,8 +559,8 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
               <th aria-sort="none" data-col="date"><button class="sort" data-sort="date">Mis à jour<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></svg></button></th>
             </tr></thead>
             <tbody id="accounts"></tbody></table></div>
-            <div class="table-foot"><span id="sel-label"></span>
-              <div class="legend"><span><i class="key k-fit"></i>Adéquation, 40 pts</span><span><i class="key k-int"></i>Intention, 50 pts</span><span><i class="key k-warm"></i>Lien chaud, 10 pts</span></div></div>
+            <div class="table-foot" id="accounts-foot"><span id="sel-label"></span>
+              <div class="legend"><span><i class="key k-fit"></i>Correspond à votre cible, 40 pts</span><span><i class="key k-int"></i>Signaux repérés, 50 pts</span><span><i class="key k-warm"></i>Lien existant, 10 pts</span></div></div>
           </section>
         </div>
       </section>
@@ -557,7 +576,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 
       <section id="view-book" class="view" aria-label="Carnet" hidden>
         <div class="pz-glass pane">
-          <div class="toolbar"><input type="text" data-search="book" placeholder="Filtrer par entreprise ou personne" aria-label="Filtrer le carnet" autocomplete="off"><a class="btn" id="book-export" href="/api/book.csv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Exporter le carnet (CSV)</a></div>
+          <div class="toolbar" id="book-tools"><input type="text" data-search="book" placeholder="Filtrer par entreprise ou personne" aria-label="Filtrer le carnet" autocomplete="off"><a class="btn" id="book-export" href="/api/book.csv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Exporter le carnet (CSV)</a></div>
           <div id="book-list"></div>
           <p class="meta">Les dirigeants viennent de l'Annuaire des entreprises (registre public). Ce sont des mandataires sociaux : pour un directeur technique ou un responsable mobile, la recherche LinkedIn reste à faire à la main. Personne n'est contacté tant que vous ne l'avez pas ajouté.</p>
         </div>
@@ -651,7 +670,7 @@ function demoNextSend() {
 /* Données d'exemple : entreprises fictives, affichées seulement avec ?demo=1 (jamais à la suite d'une erreur). */
 const DEMO = {
   overview: {
-    periodDays: 30, dryRun: true, mailboxes: 1, nextSendAt: demoNextSend(), activity: demoActivity(),
+    periodDays: 30, dryRun: false, simulated: 0, modeSince: null, mailboxes: 1, nextSendAt: demoNextSend(), activity: demoActivity(),
     kpis: { sent: 64, replies: 11, positive: 5, meetings: 3, unsubscribed: 1, bounced: 1, replyRate: 0.172, positiveRate: 0.078, unsubscribeRate: 0.016, bounceRate: 0.016 },
     queues: { pendingReview: 2, approvedEmails: 3, tasks: 2, openReplies: 3, toComplete: 3, discoveredThisWeek: 14 },
     pipeline: [
@@ -661,20 +680,20 @@ const DEMO = {
     ],
     bySignal: [
       { label: "Plaintes qualité (avis)", sent: 18, positive: 3 }, { label: "Recrutement bloqué", sent: 14, positive: 1 },
-      { label: "Levée de fonds", sent: 12, positive: 0 }, { label: "Recrutement KMP", sent: 9, positive: 1 }, { label: "Lien chaud", sent: 4, positive: 2 }
+      { label: "Levée de fonds", sent: 12, positive: 0 }, { label: "Recrutement KMP", sent: 9, positive: 1 }, { label: "Recommandation", sent: 4, positive: 2 }
     ],
     accounts: [
-      { account: { id: 1, name: "Vélomoov", domain: "velomoov.example", source: "classement App Store", sector: "MOBILITY_TRANSPORT" }, appStoreUrl: "https://apps.apple.com/fr/", score: 78, fit: 40, intent: 38, warm: 0, recommendedOffer: "DISCOVERY", reasons: ["+20 plaintes qualité", "+14 note en baisse", "+12 app mobile en production"], refreshedAt: "2026-10-10" },
-      { account: { id: 11, name: "Banque Ardoise", domain: "ardoise.example", source: "offres d'emploi", sector: "BANK_INSURANCE" }, score: 71, fit: 36, intent: 35, warm: 0, recommendedOffer: "REGIE", reasons: ["+22 offre iOS ouverte depuis 74 jours", "+12 recrutement mobile", "+8 secteur avec référence"], refreshedAt: "2026-10-10" },
-      { account: { id: 16, name: "Coop Marée", domain: "coopmaree.example", source: "offres d'emploi", sector: "RETAIL" }, score: 68, fit: 34, intent: 34, warm: 0, recommendedOffer: "REGIE", reasons: ["+22 offre iOS ouverte depuis 74 jours", "+12 recrutement mobile"], refreshedAt: "2026-10-10" },
-      { account: { id: 3, name: "Studio Polka", domain: "polka.example", source: "GitHub", sector: "MUSIC_MEDIA" }, score: 66, fit: 30, intent: 26, warm: 10, recommendedOffer: "TRAINING_KMP", reasons: ["+18 offre qui cite Kotlin Multiplatform", "+10 lien chaud : ex-collègue Music Work"], refreshedAt: "2026-10-09" },
-      { account: { id: 12, name: "Trackr Logistique", domain: "trackr.example", source: "BODACC", sector: "LOGISTICS" }, appStoreUrl: "https://apps.apple.com/fr/", score: 53, fit: 38, intent: 15, warm: 0, recommendedOffer: "FORFAIT", reasons: ["+15 levée de fonds", "+5 nouvelle app annoncée"], refreshedAt: "2026-10-08" },
-      { account: { id: 14, name: "Pharmacie Lumen", domain: "lumen.example", source: "classement App Store", sector: "HEALTH" }, appStoreUrl: "https://apps.apple.com/fr/", score: 47, fit: 24, intent: 23, warm: 0, recommendedOffer: "DISCOVERY", reasons: ["+10 aucune version depuis 211 jours", "+13 note en baisse"], refreshedAt: "2026-10-07" },
-      { account: { id: 18, name: "Maison Ondine", domain: "ondine.example", source: "classement App Store", sector: "RETAIL" }, appStoreUrl: "https://apps.apple.com/fr/", score: 74, fit: 38, intent: 36, warm: 0, recommendedOffer: "DISCOVERY", reasons: ["+18 plaintes qualité", "+12 note en baisse", "+6 app mobile en production"], refreshedAt: "2026-10-09" },
-      { account: { id: 17, name: "Atelier Fenouil", domain: "fenouil.example", source: "presse", sector: "RETAIL" }, score: 61, fit: 31, intent: 30, warm: 0, recommendedOffer: "FORFAIT", reasons: ["+18 nouvelle app annoncée dans la presse", "+12 levée de fonds"], refreshedAt: "2026-10-09" },
-      { account: { id: 19, name: "Cycles Arpège", domain: "arpege.example", source: "BODACC", sector: "MOBILITY_TRANSPORT" }, score: 58, fit: 34, intent: 24, warm: 0, recommendedOffer: "FORFAIT", reasons: ["+15 augmentation de capital", "+9 app mobile en production"], refreshedAt: "2026-10-08" },
-      { account: { id: 20, name: "Halle Numérique", domain: "halle.example", source: "marché attribué", sector: "RETAIL" }, score: 44, fit: 20, intent: 24, warm: 0, recommendedOffer: "FORFAIT", reasons: ["+24 marché d'application mobile qui arrive à échéance"], refreshedAt: "2026-10-08" },
-      { account: { id: 15, name: "Nomad Assurances", domain: "nomad.example", source: "import CSV", sector: "BANK_INSURANCE" }, score: 39, fit: 33, intent: 6, warm: 0, recommendedOffer: "TRAINING_ANTHROPIC", reasons: ["+6 équipe qui recrute sur les LLM"], refreshedAt: "2026-10-05" }
+      { account: { id: 1, name: "Vélomoov", domain: "velomoov.example", source: "classement App Store", sector: "MOBILITY_TRANSPORT" }, appStoreUrl: "https://apps.apple.com/fr/", recommendedOffer: "DISCOVERY" },
+      { account: { id: 11, name: "Banque Ardoise", domain: "ardoise.example", source: "offres d'emploi", sector: "BANK_INSURANCE" }, recommendedOffer: "REGIE" },
+      { account: { id: 16, name: "Coop Marée", domain: "coopmaree.example", source: "offres d'emploi", sector: "RETAIL" }, recommendedOffer: "REGIE" },
+      { account: { id: 3, name: "Studio Polka", domain: "polka.example", source: "GitHub", sector: "MUSIC_MEDIA" }, recommendedOffer: "TRAINING_KMP" },
+      { account: { id: 12, name: "Trackr Logistique", domain: "trackr.example", source: "BODACC", sector: "LOGISTICS" }, appStoreUrl: "https://apps.apple.com/fr/", recommendedOffer: "FORFAIT" },
+      { account: { id: 14, name: "Pharmacie Lumen", domain: "lumen.example", source: "classement App Store", sector: "HEALTH" }, appStoreUrl: "https://apps.apple.com/fr/", recommendedOffer: "DISCOVERY" },
+      { account: { id: 18, name: "Maison Ondine", domain: "ondine.example", source: "classement App Store", sector: "RETAIL" }, appStoreUrl: "https://apps.apple.com/fr/", recommendedOffer: "DISCOVERY" },
+      { account: { id: 17, name: "Atelier Fenouil", domain: "fenouil.example", source: "presse", sector: "RETAIL" }, recommendedOffer: "FORFAIT" },
+      { account: { id: 19, name: "Cycles Arpège", domain: "arpege.example", source: "BODACC", sector: "MOBILITY_TRANSPORT" }, recommendedOffer: "FORFAIT" },
+      { account: { id: 20, name: "Halle Numérique", domain: "halle.example", source: "marché attribué", sector: "RETAIL" }, recommendedOffer: "FORFAIT" },
+      { account: { id: 15, name: "Nomad Assurances", domain: "nomad.example", source: "import CSV", sector: "BANK_INSURANCE" }, recommendedOffer: "TRAINING_ANTHROPIC" }
     ],
     agents: [
       { agent: "research-explore", runs: 41, failures: 2, inputTokens: 612000, outputTokens: 48000, avgMs: 38200 },
@@ -729,27 +748,27 @@ const DEMO = {
     { id: 902, accountId: 902, name: "Holding Marbrier", reason: "Écarté depuis Parcours", since: "2026-09-28T09:00:00Z" }
   ],
   book: [
-    { accountId: 1, name: "Vélomoov", score: 78, source: "classement App Store", offer: "DISCOVERY", why: "celui qui subit le problème technique de l'app", appStoreUrl: "https://apps.apple.com/fr/",
+    { accountId: 1, name: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", why: "celui qui subit le problème technique de l'app", appStoreUrl: "https://apps.apple.com/fr/",
       contacts: [{ contact: { fullName: "Claire Morel", role: "Head of Mobile", email: "claire.morel@velomoov.example", dataSource: "saisie manuelle" }, status: "sequence" }],
       officers: [{ fullName: "Antoine Leroy", role: "Président de SAS", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
       searches: [{ role: "Head of Mobile", url: "https://www.linkedin.com/search/results/people/?keywords=Head%20of%20Mobile%20V%C3%A9lomoov" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20V%C3%A9lomoov" }] },
-    { accountId: 11, name: "Banque Ardoise", score: 71, source: "offres d'emploi", offer: "REGIE", why: "celui qui porte le recrutement en retard",
+    { accountId: 11, name: "Banque Ardoise", source: "offres d'emploi", offer: "REGIE", why: "celui qui porte le recrutement en retard",
       contacts: [{ contact: { fullName: "Hugo Perrin", role: "Engineering Manager", email: null, dataSource: "saisie manuelle" }, status: "no-email" }],
       officers: [{ fullName: "Nadia Benali", role: "Directeur général", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }, { fullName: "Paul Girard", role: "Président du conseil d'administration", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
       searches: [{ role: "Engineering Manager", url: "https://www.linkedin.com/search/results/people/?keywords=Engineering%20Manager%20Banque%20Ardoise" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20Banque%20Ardoise" }] },
-    { accountId: 3, name: "Studio Polka", score: 66, source: "GitHub", offer: "TRAINING_KMP", why: "celui qui fait monter l'équipe en compétence",
+    { accountId: 3, name: "Studio Polka", source: "GitHub", offer: "TRAINING_KMP", why: "celui qui fait monter l'équipe en compétence",
       contacts: [{ contact: { fullName: "Inès Caron", role: "Lead Android", email: "ines@polka.example", dataSource: "import de la liste Doppio" }, status: "email" }],
       officers: [], searches: [{ role: "Head of Mobile", url: "https://www.linkedin.com/search/results/people/?keywords=Head%20of%20Mobile%20Studio%20Polka" }, { role: "Lead Android", url: "https://www.linkedin.com/search/results/people/?keywords=Lead%20Android%20Studio%20Polka" }] },
-    { accountId: 12, name: "Trackr Logistique", score: 53, source: "BODACC", offer: "FORFAIT", why: "celui qui arbitre le budget du nouveau produit",
+    { accountId: 12, name: "Trackr Logistique", source: "BODACC", offer: "FORFAIT", why: "celui qui arbitre le budget du nouveau produit",
       contacts: [], officers: [{ fullName: "Marc Aubert", role: "Président de SAS", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
       searches: [{ role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20Trackr%20Logistique" }, { role: "CPO", url: "https://www.linkedin.com/search/results/people/?keywords=CPO%20Trackr%20Logistique" }] }
   ],
   toComplete: [
-    { row: { account: { id: 11, name: "Banque Ardoise", domain: "ardoise.example", source: "offres d'emploi" }, score: 71, fit: 36, intent: 35, warm: 0, recommendedOffer: "REGIE", reasons: ["+22 offre iOS ouverte depuis 74 jours", "+12 recrutement mobile"], refreshedAt: "2026-10-10" },
+    { row: { account: { id: 11, name: "Banque Ardoise", domain: "ardoise.example", source: "offres d'emploi" }, recommendedOffer: "REGIE" },
       offer: "REGIE", roles: ["Engineering Manager", "CTO", "Head of Mobile"], why: "celui qui porte le recrutement en retard",
       searches: [{ role: "Engineering Manager", url: "https://www.linkedin.com/search/results/people/?keywords=Engineering+Manager+Banque+Ardoise" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO+Banque+Ardoise" }],
       facts: [{ id: "c4d09e11", kind: "JOB_POSTING", statement: "Offre d'emploi « Développeur iOS senior » publiée il y a 74 jours", sourceUrl: "https://candidat.francetravail.fr/", retrievedAt: "2026-10-10T00:14:00Z" }, { id: "9a1b2c3d", kind: "COMPANY_REGISTRY", statement: "Banque Ardoise : tranche d'effectif INSEE 22 (100 à 199)", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/", retrievedAt: "2026-10-10T00:14:00Z" }] },
-    { row: { account: { id: 12, name: "Trackr Logistique", domain: "trackr.example", source: "BODACC" }, appStoreUrl: "https://apps.apple.com/fr/", score: 53, fit: 38, intent: 15, warm: 0, recommendedOffer: "FORFAIT", reasons: ["+15 augmentation de capital", "+12 app mobile en production"], refreshedAt: "2026-10-08" },
+    { row: { account: { id: 12, name: "Trackr Logistique", domain: "trackr.example", source: "BODACC" }, appStoreUrl: "https://apps.apple.com/fr/", recommendedOffer: "FORFAIT" },
       offer: "FORFAIT", roles: ["CTO", "Head of Product"], why: "celui qui arbitre le prochain chantier produit",
       issues: [
         { id: "1ab2c3d4", kind: "APP_REVIEW_ISSUE", statement: "Trackr : 6 avis sur 22 des 90 derniers jours parlent de plantages", sourceUrl: "https://apps.apple.com/fr/", retrievedAt: "2026-10-08T00:14:00Z" },
@@ -760,7 +779,7 @@ const DEMO = {
       ],
       searches: [{ role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO+Trackr" }, { role: "Head of Product", url: "https://www.linkedin.com/search/results/people/?keywords=Head+of+Product+Trackr" }],
       facts: [{ id: "b0dacc01", kind: "LEGAL_NOTICE", statement: "Augmentation de capital publiée au BODACC le 08/10/2026, capital porté à 1 250 000 €", sourceUrl: "https://www.bodacc.fr/", retrievedAt: "2026-10-08T00:14:00Z" }, { id: "5e6f7a8b", kind: "APP_REVIEW", statement: "Trackr : moyenne des 22 avis des 90 derniers jours 2,6, contre 4,1 en moyenne globale", sourceUrl: "https://apps.apple.com/", retrievedAt: "2026-10-08T00:14:00Z" }] },
-    { row: { account: { id: 13, name: "Mairie de Brévanne-sur-Loire", domain: null, source: "marché public" }, score: 49, fit: 4, intent: 45, warm: 0, recommendedOffer: "FORFAIT", reasons: ["+45 appel d'offres ouvert"] },
+    { row: { account: { id: 13, name: "Mairie de Brévanne-sur-Loire", domain: null, source: "marché public" }, recommendedOffer: "FORFAIT", reasons: ["+45 appel d'offres ouvert"] },
       offer: "FORFAIT", roles: ["Responsable numérique", "Directeur général des services"], why: "celui qui porte le marché",
       searches: [{ role: "Responsable numérique", url: "https://www.linkedin.com/search/results/people/?keywords=Responsable+num%C3%A9rique+Br%C3%A9vanne" }],
       facts: [{ id: "b0a4p001", kind: "PUBLIC_TENDER", statement: "Appel d'offres publié le 09/10/2026, réponse avant le 09/11/2026", sourceUrl: "https://www.boamp.fr/", retrievedAt: "2026-10-10T00:14:00Z" }] }
@@ -779,22 +798,52 @@ const DEMO = {
   ],
   // The board the server would compute from the lists above (GetBoard): same accounts, drafts, tasks and replies
   board: { cards: [
-    { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 11, title: "Banque Ardoise", score: 71, source: "offres d'emploi", offer: "REGIE" },
-    { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 12, title: "Trackr Logistique", score: 53, source: "BODACC", offer: "FORFAIT" },
-    { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 13, title: "Mairie de Brévanne-sur-Loire", score: 49, source: "marché public", offer: "FORFAIT" },
-    { stage: "TO_REVIEW", action: "REVIEW_EMAIL", yours: true, accountId: 1, title: "Vélomoov", score: 78, source: "classement App Store", offer: "DISCOVERY", contactId: 40, contactName: "Hugo Lenoir", contactRole: "CTO", draftId: 101, step: 1, stepCount: 4 },
-    { stage: "TO_REVIEW", action: "FIX_EMAIL", yours: true, accountId: 16, title: "Coop Marée", score: 68, source: "offres d'emploi", offer: "REGIE", contactId: 41, contactName: "Karim Benali", contactRole: "Engineering Manager", draftId: 102, step: 1, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 3, title: "Studio Polka", score: 66, source: "GitHub", offer: "TRAINING_KMP", contactId: 42, contactName: "Inès Garnier", contactRole: "Lead Android", draftId: 201, step: 2, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 14, title: "Pharmacie Lumen", score: 47, source: "classement App Store", offer: "DISCOVERY", contactId: 43, contactName: "Paul Riviere", contactRole: "CTO", draftId: 202, step: 3, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "CHECK_FAILED_SEND", yours: true, accountId: 21, title: "Brasserie Colvert", score: 52, source: "classement App Store", offer: "DISCOVERY", contactId: 31, contactName: "Sami Haddad", contactRole: "Responsable digital", draftId: 301, step: 2, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "WAIT_SEND", yours: false, accountId: 17, title: "Atelier Fenouil", score: 61, source: "presse", offer: "FORFAIT", contactId: 44, contactName: "Léa Dumas", contactRole: "CTO", step: 2, stepCount: 4 },
-    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 1, title: "Vélomoov", score: 78, source: "classement App Store", offer: "DISCOVERY", contactId: 45, contactName: "Claire Morel", replyId: 1, replyIntent: "MEETING_REQUEST" },
-    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 20, title: "Halle Numérique", score: 44, source: "marché attribué", offer: "FORFAIT", replyId: 2, replyIntent: "NOT_NOW" },
-    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 15, title: "Nomad Assurances", score: 39, source: "import CSV", offer: "TRAINING_ANTHROPIC", replyId: 3, replyIntent: "UNSUBSCRIBE" },
-    { stage: "MEETING", action: "NONE", yours: false, accountId: 18, title: "Maison Ondine", score: 74, source: "classement App Store", offer: "DISCOVERY" },
-    { stage: "MEETING", action: "NONE", yours: false, accountId: 19, title: "Cycles Arpège", score: 58, source: "BODACC", offer: "FORFAIT" }
+    { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 11, title: "Banque Ardoise", source: "offres d'emploi", offer: "REGIE" },
+    { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 12, title: "Trackr Logistique", source: "BODACC", offer: "FORFAIT" },
+    { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 13, title: "Mairie de Brévanne-sur-Loire", source: "marché public", offer: "FORFAIT" },
+    { stage: "TO_REVIEW", action: "REVIEW_EMAIL", yours: true, accountId: 1, title: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", contactId: 40, contactName: "Hugo Lenoir", contactRole: "CTO", draftId: 101, step: 1, stepCount: 4 },
+    { stage: "TO_REVIEW", action: "FIX_EMAIL", yours: true, accountId: 16, title: "Coop Marée", source: "offres d'emploi", offer: "REGIE", contactId: 41, contactName: "Karim Benali", contactRole: "Engineering Manager", draftId: 102, step: 1, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 3, title: "Studio Polka", source: "GitHub", offer: "TRAINING_KMP", contactId: 42, contactName: "Inès Garnier", contactRole: "Lead Android", draftId: 201, step: 2, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 14, title: "Pharmacie Lumen", source: "classement App Store", offer: "DISCOVERY", contactId: 43, contactName: "Paul Riviere", contactRole: "CTO", draftId: 202, step: 3, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "CHECK_FAILED_SEND", yours: true, accountId: 21, title: "Brasserie Colvert", source: "classement App Store", offer: "DISCOVERY", contactId: 31, contactName: "Sami Haddad", contactRole: "Responsable digital", draftId: 301, step: 2, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "WAIT_SEND", yours: false, accountId: 17, title: "Atelier Fenouil", source: "presse", offer: "FORFAIT", contactId: 44, contactName: "Léa Dumas", contactRole: "CTO", step: 2, stepCount: 4 },
+    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 1, title: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", contactId: 45, contactName: "Claire Morel", replyId: 1, replyIntent: "MEETING_REQUEST" },
+    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 20, title: "Halle Numérique", source: "marché attribué", offer: "FORFAIT", replyId: 2, replyIntent: "NOT_NOW" },
+    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 15, title: "Nomad Assurances", source: "import CSV", offer: "TRAINING_ANTHROPIC", replyId: 3, replyIntent: "UNSUBSCRIBE" },
+    { stage: "MEETING", action: "NONE", yours: false, accountId: 18, title: "Maison Ondine", source: "classement App Store", offer: "DISCOVERY" },
+    { stage: "MEETING", action: "NONE", yours: false, accountId: 19, title: "Cycles Arpège", source: "BODACC", offer: "FORFAIT" }
   ] }
 };
+
+/** Why each example company has its score. The figures of the page are added up from here, so they cannot disagree. */
+const DEMO_REASONS = {
+  1: { on: "2026-10-10", TARGET: ["+12 app mobile en production", "+4 présent sur les deux stores (terrain KMP)", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: ["+20 plaintes qualité (avis)", "+18 note en baisse"], LINK: [] },
+  3: { on: "2026-10-09", TARGET: ["+12 app mobile en production", "+8 15 à 49 personnes", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+18 recrutement KMP", "+8 interaction LinkedIn"], LINK: ["+10 lien existant : ex-collègue Music Work"] },
+  11: { on: "2026-10-10", TARGET: ["+12 app mobile en production", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: ["+22 recrutement bloqué", "+13 nouveau dirigeant tech"], LINK: [] },
+  12: { on: "2026-10-08", TARGET: ["+12 app mobile en production", "+4 présent sur les deux stores (terrain KMP)", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+15 levée de fonds"], LINK: [] },
+  13: { on: "2026-10-09", TARGET: ["+4 marché France"], SIGNALS: ["+45 marché public"], LINK: [] },
+  14: { on: "2026-10-07", TARGET: ["+12 app mobile en production", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: ["+13 note en baisse", "+10 app sans mise à jour"], LINK: [] },
+  15: { on: "2026-10-05", TARGET: ["+12 app mobile en production", "+9 500+ personnes (cycle long, achats)", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: ["+6 équipe LLM"], LINK: [] },
+  16: { on: "2026-10-10", TARGET: ["+12 app mobile en production", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+22 recrutement bloqué", "+12 recrutement mobile"], LINK: [] },
+  17: { on: "2026-10-09", TARGET: ["+12 app mobile en production", "+9 500+ personnes (cycle long, achats)", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+15 levée de fonds", "+12 lancement produit", "+3 recrutement mobile"], LINK: [] },
+  18: { on: "2026-10-09", TARGET: ["+12 app mobile en production", "+4 présent sur les deux stores (terrain KMP)", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+18 plaintes qualité (avis)", "+18 note en baisse"], LINK: [] },
+  19: { on: "2026-10-08", TARGET: ["+12 app mobile en production", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+15 levée de fonds", "+9 lancement produit"], LINK: [] },
+  20: { on: "2026-10-08", TARGET: ["+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe"], SIGNALS: ["+24 marché à renouveler"], LINK: [] },
+  21: { on: "2026-10-08", TARGET: ["+12 app mobile en production", "+4 présent sur les deux stores (terrain KMP)", "+2 moins de 15 personnes (budget incertain)", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: ["+12 note en baisse", "+10 app sans mise à jour"], LINK: [] }
+};
+{
+  const points = (list) => list.reduce((sum, text) => sum + parseInt(text, 10), 0);
+  const scoreOf = (id) => {
+    const r = DEMO_REASONS[id], fit = points(r.TARGET), intent = points(r.SIGNALS), warm = points(r.LINK);
+    return { score: fit + intent + warm, fit, intent, warm, refreshedAt: r.on };
+  };
+  // The ranked accounts get plain texts, the signals first, and the cards get each reason with its part, like the server
+  const texts = (id) => ["SIGNALS", "LINK", "TARGET"].flatMap((part) => DEMO_REASONS[id][part]);
+  const parts = (id) => ["TARGET", "SIGNALS", "LINK"].flatMap((part) => DEMO_REASONS[id][part].map((text) => ({ part, text })));
+  [...DEMO.overview.accounts, ...DEMO.toComplete.map((p) => p.row)].forEach((r) => Object.assign(r, scoreOf(r.account.id), { reasons: texts(r.account.id) }));
+  DEMO.board.cards.forEach((c) => Object.assign(c, scoreOf(c.accountId), { reasons: parts(c.accountId) }));
+  DEMO.book.forEach((e) => (e.score = scoreOf(e.accountId).score));
+}
 
 // Example data only on demand (?demo=1): an error must never pass fictional drafts off as real ones.
 const DEMO_MODE = new URLSearchParams(location.search).has("demo");
@@ -834,6 +883,7 @@ const ICONS = {
   clock: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 6v6l4 2",
   copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
   external: "M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
+  search: "M11 3a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM21 21l-4.3-4.3", book: "M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20",
   ban: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM4.9 4.9l14.2 14.2"
 };
 const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -863,8 +913,30 @@ const searchButtons = (searches) => searches.map((q) => extLink(q.url, `${icon("
 const srcBadge = (source) => `<span class="badge soft"><span class="sq"${familyAttr(source)}></span>${esc(source || "manuel")}</span>`;
 const scoreBar = (r) => {
   const fit = r.fit ?? 0, intent = r.intent ?? 0, warm = r.warm ?? 0;
-  return `<div class="score"><b>${r.score}</b><div class="bar-score" title="adéquation ${fit}, intention ${intent}, lien chaud ${warm}"><i class="fit" style="width:${fit}%"></i><i class="int" style="width:${intent}%"></i><i class="warm" style="width:${warm}%"></i></div></div>`;
+  return `<div class="score"><b>${r.score}</b><div class="bar-score" title="cible ${fit} sur 40, signaux ${intent} sur 50, lien ${warm} sur 10"><i class="fit" style="width:${fit}%"></i><i class="int" style="width:${intent}%"></i><i class="warm" style="width:${warm}%"></i></div></div>`;
 };
+
+/** The three parts of a score: key of its reasons, id, field, name, ceiling, and what to say without any reason. */
+const SCORE_PARTS = [
+  ["TARGET", "why-fit", "fit", "Correspond à votre cible", 40, "Aucun critère de votre cible reconnu."],
+  ["SIGNALS", "why-int", "intent", "Signaux repérés", 50, "Aucun signal repéré pour l'instant."],
+  ["LINK", "why-warm", "warm", "Lien existant", 10, "Aucun lien connu avec cette entreprise."]
+];
+/** « Pourquoi ce score »: open where the user decides to write or not (À démarrer), folded at the later steps. */
+function scoreWhy(c) {
+  if (c.score == null) return "";
+  const parts = SCORE_PARTS.map(([part, id, field, name, max, none]) => {
+    const value = c[field] ?? 0, texts = (c.reasons || []).filter((r) => r.part === part).map((r) => r.text);
+    return `<div class="score-part"><div><span id="${id}">${name}</span><span class="pz-numeric">${value} sur ${max}</span></div>
+      <div class="pz-progress" role="progressbar" aria-labelledby="${id}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${value}" style="--pz-value:${value / max * 100}%"><div class="pz-progress__bar"></div></div>
+      <ul>${(texts.length ? texts : [none]).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+  }).join("");
+  const body = `<div class="score-parts">${parts}</div>
+    <span class="meta">Calculé par le code${c.refreshedAt ? " le " + day(c.refreshedAt) : ""}.</span>`;
+  return c.stage === "TO_START"
+    ? `<section class="panel score-why" aria-labelledby="why-title"><h4 class="kind" id="why-title">Pourquoi ce score</h4>${body}</section>`
+    : `<details class="sources"><summary>${icon("chevron")}Pourquoi ce score</summary><div class="panel score-why">${body}</div></details>`;
+}
 
 /* ---- Motion: what CSS cannot do alone. Everything ends at once when the system asks for reduced motion. */
 
@@ -1039,7 +1111,7 @@ const viewOf = (v) => VIEWS[v] ? v : ALIASES[v];
 function renderShell() {
   const o = state.overview, mode = $("#mode");
   mode.hidden = false;
-  mode.textContent = state.demo ? "Données d'exemple" : o.dryRun ? "Mode test : aucun envoi" : "Envois actifs";
+  mode.innerHTML = state.demo ? "Données d'exemple" : o.dryRun ? `Mode test<span class="more-words"> : envois simulés</span>` : "Envois actifs";
 }
 
 /** Headline and subline of the open view. Pilotage has none; loading views say so instead of showing empty queues. */
@@ -1049,7 +1121,7 @@ function renderHero() {
   const days = state.overview?.periodDays || 30;
   const head = {
     pilotage: ["", ""],
-    parcours: !L ? ["Chargement…", "Récupération du parcours."] : boardHeadline(),
+    parcours: !L ? ["Chargement…", "Récupération du parcours."] : emptyReason() ? ["Parcours vide", NEVER_FILLED.has(emptyReason()) ? "Il se remplit avec la première recherche ou le premier import." : ""] : boardHeadline(),
     demands: [!L ? "Chargement…" : openDemands().length ? `${plural(openDemands().length, "demande", "demandes")} à répondre` : state.demands.length ? "Aucune demande à répondre" : "Aucune demande", "Publiées par des entreprises. Bloom prépare la réponse, vous la collez sur la plateforme."],
     book: [!L ? "Chargement…" : state.book.length ? `${plural(state.book.length, "entreprise", "entreprises")}, ${plural(people, "contact", "contacts")}` : "Carnet vide", "Les personnes à qui écrire, entreprise par entreprise."],
     results: [`Résultats sur ${days} jours`, `Le pipeline, ce qui convertit et la santé de la boîte d'envoi, au ${todayLong()}.`],
@@ -1079,6 +1151,32 @@ function renderCounts() {
   renderToday();
 }
 
+/* ---- Nothing to contact yet: one empty state holds the first useful action, in Pilotage and in Parcours. */
+
+const EMPTY = {
+  first: ["Aucun prospect pour l'instant", "Bloom cherche des entreprises dans des sources publiques, puis l'IA lit le site des mieux notées.", "Chercher des prospects"],
+  running: ["Recherche en cours", "Les premiers prospects arriveront ici dans 15 à 30 minutes. Vous pouvez fermer cette page."],
+  nothing: ["La recherche n'a rien trouvé", "Le détail par source est dans Parcours, sous «&nbsp;Dernière recherche&nbsp;».", "Relancer la recherche"],
+  low: ["Aucun prospect à contacter", "Les comptes trouvés sont sous 45 points. Vous pouvez les voir dans Pilotage, sous «&nbsp;Comptes classés&nbsp;»."]
+};
+const NEVER_FILLED = new Set(["first", "running"]);
+/** Why there is nobody to contact (a key of EMPTY), or null when the board holds a card or when the work is simply done. */
+function emptyReason() {
+  if (state.board.cards.some(itemOf)) return null;
+  const accounts = state.overview.accounts;
+  if (accounts.length) return accounts.every((r) => tierOf(r.score) === "WATCH") ? "low" : null;
+  return state.lastRun?.running ? "running" : state.lastRun?.ranAt ? "nothing" : "first";
+}
+/** In Pilotage it is the headline of the hero cell; in a column of the board it goes without its icon. */
+function emptyHtml(reason, hero) {
+  const [title, text, action] = EMPTY[reason];
+  return `<div class="pz-empty">${hero ? `<span class="pz-empty__icon">${icon("search")}</span><h2 class="pz-heading" id="todo-title" tabindex="-1">${title}</h2>` : `<h3 class="pz-heading">${title}</h3>`}
+      <p class="pz-body">${text}</p>${action ? `
+      <button class="btn primary" type="button" data-act="run-discovery" data-id="0">${action}</button>
+      <p class="meta">L'IA peut être payante selon votre fournisseur.</p>
+      <div class="empty-more"><span class="meta">Vous avez déjà une liste ?</span><button class="btn ghost" type="button" data-act="import-csv">Importer un CSV</button></div>` : ""}</div>`;
+}
+
 /* ---- Pilotage: what waits for you, what leaves next, whether it works, then the ranked accounts. */
 
 const TODO_SHOWN = 8;
@@ -1091,7 +1189,9 @@ const TODO_ICONS = { ANSWER_REPLY: "reply", REVIEW_EMAIL: "mail", FIX_EMAIL: "al
 function renderToday() {
   const cards = waitingCards(), [title, line] = boardHeadline(cards), openable = cards;
   const rest = cards.length - TODO_SHOWN;
-  $("#todo").innerHTML = `<div><h2 class="headline" id="todo-title" tabindex="-1">${esc(title)}</h2><p class="note">${esc(line)}</p></div>
+  const empty = emptyReason();
+  $("#todo").classList.toggle("first", !!empty);
+  $("#todo").innerHTML = empty ? emptyHtml(empty, true) : `<div><h2 class="headline" id="todo-title" tabindex="-1">${esc(title)}</h2><p class="note">${esc(line)}</p></div>
     <div class="pz-list">${cards.slice(0, TODO_SHOWN).map((c) => `<button type="button" class="pz-listrow" data-open="${esc(cardKey(c))}">
       <span class="pz-listrow__lead">${icon(TODO_ICONS[c.action] || "mail")}</span>
       <span class="pz-listrow__text"><span class="pz-listrow__title">${esc(c.title)}</span><span class="pz-listrow__sub">${esc([actionText(c), c.contactName].filter(Boolean).join(" · "))}</span></span>
@@ -1118,7 +1218,7 @@ function renderPilotage() {
   const slot = o.nextSendAt ? sendSlot(o.nextSendAt).split(" à ") : null;
   $("#next-send").innerHTML = `<h3 class="pz-label">Prochain envoi</h3>
     <div class="when-big">${slot ? `${esc(slot[0].replace(/^./, (c) => c.toUpperCase()))}<small>à partir de ${esc(slot[1])}</small>` : "Aucun"}</div>
-    <div class="facts-2"><span>Emails approuvés <b>${num(o.queues.approvedEmails)}</b></span><span>Mode <b>${o.dryRun ? "test, rien ne part" : "envois actifs"}</b></span></div>`;
+    <div class="facts-2"><span>Emails approuvés <b>${num(o.queues.approvedEmails)}</b></span><span>Mode <b>${o.dryRun ? "test, envois simulés" : "envois actifs"}</b></span></div>`;
   $("#goal").innerHTML = `<h3 class="pz-label">Rendez-vous</h3>
     <div class="when-big">${num(k.meetings)}<small>sur ${o.periodDays} jours</small></div>
     <div class="pz-progress" role="progressbar" aria-label="Rendez-vous obtenus" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(k.meetings, goal)}" style="--pz-value:${goal ? Math.min(100, k.meetings / goal * 100) : 0}%"><div class="pz-progress__bar"></div></div>
@@ -1128,6 +1228,9 @@ function renderPilotage() {
   const fig = (value, label, delta) => `<div class="fig"><b>${value}</b><span>${label}${delta ? ` · ${delta}` : ""}</span></div>`;
   $("#figs").innerHTML = fig(num(s1), "emails en 30 jours", s0 ? signed((s1 - s0) / s0 * 100, 0, " %") : "") + fig(dec(rate1, 1) + " %", "de réponses", s0 ? signed(rate1 - rate0, 1, " pt") : "");
   $("#money").innerHTML = `<span>Audits et propositions en cours <b>${eur(amountOf("DISCOVERY_SOLD", "PROPOSAL"))}</b></span><span>Signé (${countOf("WON")}) <b>${eur(amountOf("WON"))}</b></span>`;
+  const none = !a.some((d) => d.sent || d.replies);
+  $("#chart-none").hidden = !none;
+  ["#chart-sub", "#ranges", "#figs", "#chart-box"].forEach((s) => ($(s).hidden = none));
   renderSigns();
   renderChart();
   renderAccounts();
@@ -1215,6 +1318,7 @@ function hoverChart(i) {
 
 function tierOf(score) { return score >= 65 ? "ACT_NOW" : score >= 45 ? "NURTURE" : "WATCH"; }
 const TIERS = { ACT_NOW: ["Agir", "default"], NURTURE: ["Suivre", "secondary"], WATCH: ["Veille", ""] };
+const TIER_ADVICE = { ACT_NOW: "À contacter cette semaine", NURTURE: "À suivre", WATCH: "En veille" };
 const tierBadge = (score, withScore) => { const [label, cls] = TIERS[tierOf(score)]; return `<span class="badge ${cls}">${label}${withScore ? " · " + score : ""}</span>`; };
 const SORTS = {
   name: (a, b) => a.account.name.localeCompare(b.account.name, "fr"),
@@ -1227,12 +1331,17 @@ const accountsShown = () => {
   return accountsInTier().filter((r) => matches(state.q.accounts, r.account.name, r.account.domain)).sort((a, b) => (dir === "ascending" ? 1 : -1) * SORTS[key](a, b));
 };
 
+/** The three first reasons that bring points, in the order of the server: signals, link, target. The CSV export has them all. */
+const mainReasons = (r) => r.reasons.filter((t) => /^[+-]/.test(t)).slice(0, 3);
+
 /** Ranked accounts: tabs by tier, sortable columns, a search from the header, checkboxes. */
 function renderAccounts() {
   const all = state.overview.accounts, { key, dir } = state.sort;
   slideBead($("#tiers"), () => { $("#tiers").innerHTML = [["all", "Tous"], ["ACT_NOW", "Agir"], ["NURTURE", "Suivre"], ["WATCH", "Veille"]].map(([t, label]) =>
     `<button role="tab" type="button" data-tier="${t}" aria-selected="${state.tier === t}">${label}<span class="n">${t === "all" ? all.length : all.filter((r) => tierOf(r.score) === t).length}</span></button>`).join(""); });
   document.querySelectorAll("th[data-col]").forEach((th) => th.setAttribute("aria-sort", th.dataset.col === key ? dir : "none"));
+  $("#accounts-none").hidden = all.length > 0;
+  ["#accounts-tools", "#accounts-box", "#accounts-foot"].forEach((s) => ($(s).hidden = !all.length));
   const rows = accountsShown();
   glide($("#accounts"), "tr[data-pick]", (tr) => tr.dataset.pick, () => { $("#accounts").innerHTML = !rows.length && all.length ? `<tr><td colspan="8" class="muted">${NO_MATCH}</td></tr>` : rows.map((r) => {
     const on = state.sel.has(r.account.id);
@@ -1243,7 +1352,7 @@ function renderAccounts() {
       <td class="nowrap">${scoreBar(r)}</td>
       <td>${tierBadge(r.score)}</td>
       <td class="nowrap">${esc(OFFERS[r.recommendedOffer] || "aucune")}</td>
-      <td class="why">${r.reasons.map(esc).join(" · ")}</td>
+      <td class="why">${mainReasons(r).map((t) => esc(t).replace(" ", "&nbsp;")).join(" · ")}</td>
       <td class="nowrap muted">${r.refreshedAt ? day(r.refreshedAt) : "jamais"}</td></tr>`;
   }).join(""); });
   const ids = accountsInTier().map((r) => r.account.id), nSel = ids.filter((id) => state.sel.has(id)).length;
@@ -1330,15 +1439,15 @@ function replyCard(r, accountId) {
     <div class="actions">${mail ? `<a class="btn primary" href="${esc(mail)}">Répondre</a>` : ""}${open ? `<button class="btn" data-act="meeting" data-id="${esc(r.id)}" data-account="${esc(accountId)}">Noter un rendez-vous</button>` : ""}<button class="btn ghost" data-act="handled" data-id="${r.id}">Classer</button></div></article>`;
 }
 
-/** A LinkedIn note to send by hand, as shown in the panel. */
-function taskCard({ draft: d, contactName, accountName, linkedinUrl }) {
+/** A LinkedIn note to send by hand, as shown in the panel. In a simulated sequence it can only be skipped: nothing to copy, no profile to open. */
+function taskCard({ draft: d, contactName, accountName, linkedinUrl }, simulated) {
   const text = noCites(d.body);
   return `<article class="card" id="t-${d.id}" tabindex="-1" style="gap:12px">
     <div class="row"><span><b style="font-weight:500">${esc(contactName)}</b><span class="muted"> · ${esc(accountName)}</span></span><span class="badge soft">Note · ${text.length}/300</span></div>
     <div class="note-body">${esc(text)}</div>
-    <div class="actions"><button class="btn primary" data-act="copy" data-id="${d.id}">${icon("copy")}Copier la note</button>
+    <div class="actions">${simulated ? `<button class="btn primary" data-act="done" data-id="${d.id}">Passer l'étape</button></div></article>` : `<button class="btn primary" data-act="copy" data-id="${d.id}">${icon("copy")}Copier la note</button>
     ${extLink(linkedinUrl, `${icon("external")}Ouvrir le profil`, "btn")}
-    <button class="btn ghost" data-act="done" data-id="${d.id}">Fait</button></div></article>`;
+    <button class="btn ghost" data-act="done" data-id="${d.id}">Fait</button></div></article>`}`;
 }
 
 /* ---- Prospects to complete: the card the panel shows for « Trouver la personne » */
@@ -1585,9 +1694,21 @@ const ACTIONS = {
   WAIT_DRAFT: "Bloom rédige le prochain message", WAIT_SEND: "Email approuvé, part dès le prochain créneau", WAIT_REPLY: "En attente de réponse",
   ANSWER_REPLY: "Répondre, noter un rendez-vous ou classer", NONE: "La suite se passe hors de Bloom"
 };
+/**
+ * What an approved email of this card does: it leaves ("real"), it is played without leaving ("simulated"), or it waits
+ * ("held"). In test mode a sequence that already wrote to someone is never simulated: it waits for real sending to be back.
+ */
+const sendingOf = (c) => !state.overview?.dryRun ? "real" : c.simulated || !(c.step > 1) ? "simulated" : "held";
 /** The action of a card as written on it: the sending slot when it is known, and only « Classer » for a reply nobody may answer. */
 function actionText(c) {
-  if (c.action === "WAIT_SEND" && state.overview?.nextSendAt) return `Email approuvé, part dès ${sendSlot(state.overview.nextSendAt)}`;
+  if (c.action === "WAIT_SEND") {
+    const slot = state.overview?.nextSendAt ? `dès ${sendSlot(state.overview.nextSendAt)}` : "au prochain créneau", sending = sendingOf(c);
+    if (sending !== "real") return sending === "held" ? "Email approuvé, attend les envois réels" : `Email approuvé, envoi simulé ${slot}`;
+    if (state.overview?.nextSendAt) return `Email approuvé, part ${slot}`;
+  }
+  if (c.simulated && c.action === "WAIT_REPLY") return "Envoi simulé";
+  // The step follows an email nobody received: it is skipped, not done
+  if (c.simulated && c.action === "SEND_LINKEDIN_NOTE") return itemOf(c)?.draft?.channel === "PHONE" ? "Passer l'appel de test" : "Passer la note LinkedIn";
   // An opposition, a refusal or a bounce: no reply and no meeting, the card can only be classed
   if (c.action === "ANSWER_REPLY" && INTENTS[c.replyIntent]?.[1] === "error") return "Classer";
   return ACTIONS[c.action] || "";
@@ -1619,15 +1740,16 @@ const queue = () => COLUMNS.map(([s]) => s).reverse().flatMap((s) => boardCards(
 
 /** Headline of Parcours: how many cards wait for the user, by kind. */
 function boardHeadline(mine = boardCards().filter((c) => c.yours)) {
-  const n = (a) => mine.filter((c) => a.includes(c.action)).length;
+  const n = (a, only = () => true) => mine.filter((c) => a.includes(c.action) && only(c)).length;
   const parts = [
     [["ANSWER_REPLY"], "réponse", "réponses"],
     [["REVIEW_EMAIL", "FIX_EMAIL"], "email à valider", "emails à valider"],
-    [["SEND_LINKEDIN_NOTE"], "note LinkedIn", "notes LinkedIn"],
+    [["SEND_LINKEDIN_NOTE"], "note LinkedIn", "notes LinkedIn", (c) => !c.simulated],
+    [["SEND_LINKEDIN_NOTE"], "étape à passer", "étapes à passer", (c) => c.simulated],
     [["CHECK_FAILED_SEND"], "envoi à vérifier", "envois à vérifier"],
     [["FIND_CONTACT"], "contact à trouver", "contacts à trouver"],
     [["ADD_EMAIL", "START_SEQUENCE"], "séquence à lancer", "séquences à lancer"]
-  ].filter(([a]) => n(a)).map(([a, one, many]) => plural(n(a), one, many));
+  ].filter(([a, , , only]) => n(a, only)).map(([a, one, many, only]) => plural(n(a, only), one, many));
   return mine.length
     ? [plural(mine.length, "action vous attend", "actions vous attendent"), parts.join(", ") + "."]
     : ["Rien ne vous attend", "Les prochains brouillons arriveront dans Email à valider."];
@@ -1647,14 +1769,18 @@ function drawBoard() {
     b.querySelector(".n").textContent = " " + (b.dataset.mine === "true" ? mineCount : all.length);
   }));
   $("#start").hidden = !queue().length;
+  // Nothing to filter before the first accounts: the empty state holds the search and the import. The errors of an import stay readable
+  const empty = emptyReason(), bare = !!empty && empty !== "low";
+  $("#mine").hidden = $("#board-tools").hidden = bare;
+  $("#runline").hidden = bare && empty !== "nothing" && $("#import-report").hidden;
   // The board and the tabs are rebuilt: the card or tab that had the focus gets it back
   const had = document.activeElement, hadCard = had?.dataset?.card, hadCol = had?.closest?.("#board-tabs") && had.dataset.col;
   $("#board").innerHTML = COLUMNS.map(([stage, title, line]) => {
     const list = cards.filter((c) => c.stage === stage);
     return `<section class="pz-glass col" data-stage="${stage}" aria-label="${esc(title)}"${(state.col || "TO_START") !== stage ? " data-off" : ""}>
       <div class="col-head"><span>${esc(title)}</span><span class="badge">${list.length}</span></div>
-      <div class="col-line">${esc(line)}</div>
-      ${list.map(boardCard).join("")}
+      <div class="col-line">${esc(stage === "IN_SEQUENCE" && state.overview.dryRun ? "En mode test, les envois sont simulés : personne ne reçoit d'email." : line)}</div>
+      ${empty && stage === "TO_START" ? emptyHtml(empty) : list.map(boardCard).join("")}
     </section>`;
   }).join("");
   $("#view-parcours").classList.toggle("panel-open", !!state.open);
@@ -1674,7 +1800,7 @@ function drawBoard() {
 
 function boardCard(c) {
   const context = {
-    TO_START: [OFFERS[c.offer], c.contactName, c.source].filter(Boolean).join(" · "),
+    TO_START: (c.simulated ? ["Test clos", c.contactName] : [OFFERS[c.offer], c.contactName, c.source]).filter(Boolean).join(" · "),
     MEETING: OFFERS[c.offer] || "",
     REPLIED: [c.contactName, (INTENTS[c.replyIntent] || [""])[0]].filter(Boolean).join(" · ")
   }[c.stage] ?? [c.contactName && `${c.contactName}${c.contactRole ? " · " + c.contactRole : ""}`, c.step && c.stepCount && `étape ${c.step} sur ${c.stepCount}`].filter(Boolean).join(" · ");
@@ -1693,7 +1819,9 @@ function boardCard(c) {
 const STAGE_ORDER = COLUMNS.map(([s]) => s);
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 // Approved emails leave one at a time, spaced and under a daily cap: the slot is the earliest, not a promise
-const leavesAtSlot = () => `part dès le prochain créneau${state.overview?.nextSendAt ? `, ${sendSlot(state.overview.nextSendAt)}` : ""}`;
+const slotText = () => state.overview?.nextSendAt ? `, ${sendSlot(state.overview.nextSendAt)}` : "";
+const leavesAtSlot = () => `part dès le prochain créneau${slotText()}`;
+const HELD = "attend le retour des envois réels", NOBODY = "Personne ne recevra cet email.";
 const FIRST_EMAIL = "Bloom rédige le premier email, vous le validez ici.";
 const CLASS_ONLY = "Classer : la carte quitte le tableau, le compte reste dans Pilotage et le Carnet.";
 // What happens after the primary action, under the content of the panel
@@ -1703,19 +1831,20 @@ const CONSEQUENCES = {
   START_SEQUENCE: FIRST_EMAIL,
   // A LinkedIn draft is not sent by Bloom: once approved it waits in En séquence for you to send it
   REVIEW_EMAIL: (c) => itemOf(c)?.draft?.channel && itemOf(c).draft.channel !== "EMAIL"
-    ? "Approuver : la note passe dans En séquence, vous l'envoyez sur LinkedIn."
-    : `Approuver : l'email ${leavesAtSlot()}.`,
+    ? c.simulated ? "Approuver : la note passe dans En séquence, où vous passez l'étape sans l'envoyer." : "Approuver : la note passe dans En séquence, vous l'envoyez sur LinkedIn."
+    : { real: `Approuver : l'email ${leavesAtSlot()}.`, simulated: `Approuver : l'envoi sera simulé au prochain créneau${slotText()}. ${NOBODY}`, held: `Approuver : l'email ${HELD}.` }[sendingOf(c)],
   FIX_EMAIL: "Corrigez le message, puis approuvez : le garde-fou le relit.",
-  SEND_LINKEDIN_NOTE: "Fait : la séquence passe à l'étape suivante.",
-  CHECK_FAILED_SEND: () => `Il est parti : la séquence continue. Renvoyer : l'email ${leavesAtSlot()}.`,
+  SEND_LINKEDIN_NOTE: (c) => c.simulated ? "Passer l'étape : la séquence de test continue." : "Fait : la séquence passe à l'étape suivante.",
+  CHECK_FAILED_SEND: (c) => `Il est parti : la séquence continue. Renvoyer : ${{ real: `l'email ${leavesAtSlot()}`, simulated: `l'envoi sera simulé au prochain créneau${slotText()}`, held: `l'email ${HELD}` }[sendingOf(c)]}.`,
   ANSWER_REPLY: "Noter un rendez-vous : le compte passe dans Rendez-vous et compte dans l'objectif. " + CLASS_ONLY
 };
 // What Bloom waits for, the whole body of a card that is not the user's turn
 const WAITING = {
   WAIT_DRAFT: "Bloom rédige le prochain message. Il arrivera dans Email à valider.",
-  WAIT_SEND: () => `Email approuvé. Il ${leavesAtSlot()}.`,
+  WAIT_SEND: (c) => ({ real: `Email approuvé. Il ${leavesAtSlot()}.`, simulated: `Email approuvé. L'envoi sera simulé au prochain créneau${slotText()}. ${NOBODY}`, held: `Email approuvé. Il ${HELD}.` })[sendingOf(c)],
   // The last step of a sequence has no follow-up: the sequence ends. The step sent may be a LinkedIn note
-  WAIT_REPLY: "Message envoyé. Sans réponse, Bloom prépare l'étape suivante, s'il en reste une, et vous la soumet ici.",
+  WAIT_REPLY: (c) => c.simulated ? "Envoi simulé : personne n'a reçu cet email, aucune réponse n'arrivera. La séquence avance pour vous montrer la suite."
+    : "Message envoyé. Sans réponse, Bloom prépare l'étape suivante, s'il en reste une, et vous la soumet ici.",
   NONE: "Rendez-vous noté. La suite se passe hors de Bloom."
 };
 /** A sentence that may depend on the card (the slot, the channel of the draft). */
@@ -1740,20 +1869,22 @@ function consequenceOf(c) {
 
 const contactLine = (c) => `<div><b style="font-weight:500">${esc(c.contactName)}</b>${c.contactRole ? `<span class="muted"> · ${esc(c.contactRole)}</span>` : ""}</div>`;
 
+const panelNote = (text) => `<p class="panel">${text}</p>`;
+
 function panelBody(c) {
   const item = itemOf(c);
   switch (c.action) {
-    case "REVIEW_EMAIL": case "FIX_EMAIL": return draftCard(item);
-    case "SEND_LINKEDIN_NOTE": return taskCard(item);
+    case "REVIEW_EMAIL": case "FIX_EMAIL": return (item.fromTestMode && item.draft.channel === "EMAIL" ? panelNote("Cet email date du mode test. Les envois sont maintenant réels : relisez-le avant d'approuver.") : "") + draftCard(item);
+    case "SEND_LINKEDIN_NOTE": return (c.simulated ? panelNote("Ne faites pas cette étape : elle suit un email que la personne n'a pas reçu.") : "") + taskCard(item, c.simulated);
     case "ANSWER_REPLY": return replyCard(item, c.accountId);
     case "FIND_CONTACT": {
       const entry = state.book.find((e) => e.accountId === c.accountId);
-      return prospectCard(item) + (entry ? officersHtml(entry) : "");
+      return prospectCard(item, c) + (entry ? officersHtml(entry) : "");
     }
     case "ADD_EMAIL": return `<form class="card stack" style="gap:12px">${contactLine(c)}
       <label class="lbl" for="ce-${esc(c.contactId)}">Email<input type="text" id="ce-${esc(c.contactId)}" inputmode="email" placeholder="prenom@entreprise.fr" autocomplete="off"></label>
       <div class="actions"><button class="btn primary" type="submit" data-act="contact-email" data-id="${esc(c.contactId)}">Enregistrer et lancer la séquence</button></div></form>`;
-    case "START_SEQUENCE": return `<div class="card stack" style="gap:12px">${contactLine(c)}
+    case "START_SEQUENCE": return `<div class="card stack" style="gap:12px">${contactLine(c)}${c.simulated ? panelNote("Séquence de test close, aucun email reçu.") : ""}
       <div class="actions"><button class="btn primary" type="button" data-act="start-sequence" data-id="${esc(c.contactId)}">Lancer la séquence</button></div></div>`;
     case "CHECK_FAILED_SEND": return failedCard(item, c);
     default: return `<p class="note">${esc(resolveText(WAITING[c.action], c) || "")}</p>`;
@@ -1777,10 +1908,10 @@ function renderPanel(c) {
   const at = STAGE_ORDER.indexOf(c.stage), consequence = consequenceOf(c);
   $("#panel").innerHTML = `
     <div class="panel-head"><div><h3 id="panel-title">${esc(c.title)}</h3>
-      <span class="muted">${[c.score != null && "Score " + c.score, OFFERS[c.offer], c.source].filter(Boolean).map(esc).join(" · ")}</span></div>
+      <span class="muted">${[c.score != null && `Score ${c.score} sur 100`, c.score != null && c.stage === "TO_START" && TIER_ADVICE[tierOf(c.score)], OFFERS[c.offer], c.source].filter(Boolean).map(esc).join(" · ")}</span>${c.simulated && c.stage !== "TO_START" ? `<span class="pz-chip pz-chip--info">Simulation</span>` : ""}</div>
       <button type="button" class="btn ghost" id="panel-close">Fermer</button></div>
     <ol class="frieze" aria-label="Étapes du parcours">${COLUMNS.map(([, t], i) => `<li${i < at ? ' class="done"' : ""}${i === at ? ' aria-current="step"' : ""}>${esc(t)}</li>`).join("")}</ol>
-    <div class="panel-body" id="panel-body">${panelBody(c)}${opposeRow(c)}</div>
+    <div class="panel-body" id="panel-body">${c.action === "FIND_CONTACT" ? "" : scoreWhy(c)}${panelBody(c)}${opposeRow(c)}</div>
     ${consequence ? `<p class="panel-note" id="panel-next-step">${esc(consequence)}</p>` : ""}
     <div class="panel-foot" id="panel-foot"></div>`;
   renderFoot(c);
@@ -1828,7 +1959,7 @@ function syncPanel() {
   if (next) openCard(cardKey(next)); else closePanel();
 }
 
-function prospectCard({ row: r, offer, roles, why, searches, facts, issues }) {
+function prospectCard({ row: r, offer, roles, why, searches, facts, issues }, c) {
   const id = r.account.id;
   // The first fact is the one behind the account's signal (the server sorts them): it explains why the prospect is here
   const [trigger, ...others] = facts || [];
@@ -1837,9 +1968,10 @@ function prospectCard({ row: r, offer, roles, why, searches, facts, issues }) {
   return `<article class="card" id="n-${id}">
     <div class="row" style="align-items:flex-start">
       <div class="stack" style="gap:2px"><span class="name">${esc(r.account.name)}</span><span class="meta">${esc(meta)}${appLink(r.appStoreUrl, "Voir l'app sur l'App Store")}</span></div>
-      <div class="actions" style="gap:12px">${srcBadge(r.account.source)}${scoreBar(r)}</div>
+      <div class="actions" style="gap:12px">${srcBadge(r.account.source)}</div>
     </div>
     ${trigger ? `<div class="panel" style="gap:4px"><span class="kind">${esc(FACT_KINDS[trigger.kind] || "Source")}</span><span>${esc(trigger.statement)} · ${extLink(trigger.sourceUrl, "source")}${retrieved(trigger)}</span></div>` : ""}
+    ${scoreWhy(c)}
     ${issuesPanel(issues)}
     <div><span style="font-weight:500">${esc(OFFERS[offer] || offer)}</span><span class="muted"> · à contacter : ${esc(roles.join(", "))}, ${esc(why)}</span></div>
     ${n ? `<details class="sources"><summary>${icon("chevron")}${n > 1 ? "Autres sources" : "Autre source"}</summary>${factList(others)}</details>` : ""}
@@ -1882,7 +2014,8 @@ function renderBook() {
   const list = state.book;
   // With ?demo=1 the page shows fictional companies: the export would download the real book
   $("#book-export").hidden = state.demo;
-  if (!list.length) { $("#book-list").innerHTML = `<div class="empty">Le carnet se remplit avec les prospects au-dessus de 45 et les contacts que vous ajoutez.</div>`; return; }
+  $("#book-tools").hidden = !list.length;
+  if (!list.length) { $("#book-list").innerHTML = `<div class="pz-empty"><span class="pz-empty__icon">${icon("book")}</span><h3 class="pz-heading">Aucun contact pour l'instant</h3><p class="pz-body">Le carnet se remplit avec les prospects au-dessus de 45 et les contacts que vous ajoutez.</p></div>`; return; }
   const shown = list.filter((e) => matches(state.q.book, e.name, ...e.contacts.map((c) => c.contact.fullName), ...e.officers.map((o) => o.fullName)));
   if (!shown.length) { $("#book-list").innerHTML = `<div class="empty">${NO_MATCH}</div>`; return; }
   $("#book-list").innerHTML = shown.map((e) => `<article class="card">
@@ -1901,7 +2034,7 @@ function renderBook() {
 function renderResults() {
   const o = state.overview, k = o.kpis;
   const tiles = [
-    ["Emails envoyés", num(k.sent), `Sur ${o.periodDays} jours`],
+    ["Emails envoyés", num(k.sent), `${o.simulated ? plural(o.simulated, "envoi simulé", "envois simulés") + " sur" : "Sur"} ${o.periodDays} jours`],
     ["Taux de réponse", pct(k.replyRate), plural(k.replies, "réponse", "réponses")],
     ["Réponses positives", pct(k.positiveRate), plural(k.positive, "prospect", "prospects")],
     ["Rendez-vous", num(k.meetings), "Objectif : 2 par semaine"]
@@ -1951,8 +2084,8 @@ const STEPS = [
     paras: ["Un agent lit le site, la page carrières et le blog tech, 6 pages au maximum. Une citation n'est gardée que si le code la retrouve mot pour mot dans la page. L'agent rédige ensuite un dossier : résumé, hypothèse sur le besoin, angle d'approche, offre adaptée, et les raisons de ne pas contacter s'il y en a."],
     ex: [{ eyebrow: "Dossier", rows: [["Hypothèse", "Une régression introduite en 5.2 dans le parcours de paiement, que les crash reports ne voient pas parce que l'app ne plante pas vraiment."], ["Offre", "Audit de 2 jours à prix fixe."]] }] },
   { title: "Classer", actors: ["auto"],
-    paras: ["Un score sur 100, calculé sans IA donc toujours explicable : adéquation avec votre cible (40 points), force et fraîcheur des signaux (50), lien chaud (10). Une stack Flutter ou React Native citée dans une offre d'emploi retire 20 points d'adéquation. À partir de 65, on écrit cette semaine. De 45 à 64, on suit. En dessous, on surveille."],
-    ex: [{ eyebrow: "Vélomoov", score: "78", note: "40 d'adéquation (app sur les deux stores, 100 à 199 personnes, secteur couvert), 38 d'intention (plaintes récentes, note en baisse)." }] },
+    paras: ["Un score sur 100 calculé par le code, avec ses raisons : ce qui correspond à votre cible (40 points), la force et la fraîcheur des signaux repérés (50), un lien existant (10). Une stack Flutter ou React Native citée dans une offre d'emploi retire 20 points à la cible. À partir de 65, on écrit cette semaine. De 45 à 64, on suit. En dessous, on surveille."],
+    ex: [{ eyebrow: "Vélomoov", score: "78", note: "40 pour la cible (app sur les deux stores, 100 à 199 personnes, secteur couvert), 38 pour les signaux (plaintes récentes, note en baisse)." }] },
   { title: "Trouver la bonne personne", actors: ["you", "auto"], you: true,
     paras: ["Pour chaque entreprise au-dessus du seuil, la colonne À démarrer de Parcours indique qui viser selon l'offre (Head of Mobile pour un audit, Engineering Manager pour de la régie) et propose la recherche LinkedIn toute prête. Vous choisissez la personne, vous saisissez son nom et son rôle. Si Dropcontact est branché, Bloom cherche son email professionnel. La séquence est lancée."],
     ex: [{ eyebrow: "Vélomoov", text: "Claire Morel, Head of Mobile. Séquence « App en difficulté » lancée." }] },
@@ -2125,6 +2258,7 @@ function showGuard(card, report) {
 // The demo refuses an edit that still holds banned vocabulary or an em dash, like the server guard
 const DEMO_BANNED = new RegExp("accompagn|leader|" + String.fromCharCode(0x2014), "i");
 
+const APPROVED = { real: "Approuvé, envoi au prochain créneau.", simulated: "Approuvé, envoi simulé au prochain créneau.", held: `Approuvé, l'email ${HELD}.` };
 async function approve(id) {
   const card = $("#d-" + id), editing = isEditing(card);
   const payload = editing ? { subject: card.querySelector(`#s-${id}`)?.value, body: card.querySelector(`#b-${id}`).value } : {};
@@ -2136,8 +2270,9 @@ async function approve(id) {
     if (err.status === 409) { dropCard(card, "drafts", (d) => d.draft.id === id); toast(errorText(err), { error: true }); return; }
     throw err;
   }
+  const c = state.board.cards.find((x) => x.draftId === id), note = draftOf(id)?.channel !== "EMAIL";
   dropCard(card, "drafts", (d) => d.draft.id === id);
-  toast("Approuvé, envoi au prochain créneau.");
+  toast(note ? "Approuvé, la note passe dans En séquence." : APPROVED[c ? sendingOf(c) : "real"]);
   // The person comes back in En séquence, waiting for the sending slot
   await syncLists();
 }
@@ -2167,7 +2302,7 @@ function leavePanel(next) {
   if (next && liveCard(cardKey(next))) openCard(cardKey(next)); else closePanel();
 }
 
-const FAILED_SENDS = { SENT: "Noté comme envoyé, la séquence continue.", RETRY: "L'email repartira au prochain créneau.", STOP: "Séquence arrêtée." };
+const FAILED_SENDS = { SENT: "Noté comme envoyé, la séquence continue.", RETRY: "L'email est de nouveau approuvé.", STOP: "Séquence arrêtée." };
 async function failedSend(id, outcome) {
   const next = nextOf(state.open);
   if (!state.demo) await api(`/api/drafts/${id}/failed`, { method: "POST", body: JSON.stringify({ outcome }) });
@@ -2287,10 +2422,13 @@ async function unblock(id, act, btn) {
   toast("Réintégré.");
 }
 
-async function runDiscovery() {
+async function runDiscovery(btn) {
+  const fromEmpty = btn.closest(".pz-empty");
   try { if (!state.demo) await api("/api/discovery/run", { method: "POST" }); }
   catch (err) { if (err.status === 409) { toast("Recherche déjà en cours.", { error: true }); return; } throw err; }
-  if (!state.demo) { state.lastRun = { ...(state.lastRun || {}), running: true }; renderRun(); watchRun(); }
+  if (!state.demo) { state.lastRun = { ...(state.lastRun || {}), running: true }; renderRun(); renderSigns(); renderCounts(); watchRun(); }
+  // The button left with the empty state it was in
+  if (fromEmpty && !fromEmpty.isConnected) $(state.view === "pilotage" ? "#todo-title" : "#headline").focus();
   toast("Recherche lancée, résultats dans 15 à 30 minutes.");
 }
 
@@ -2307,6 +2445,7 @@ async function copyNote(id, btn) {
 async function run(btn) {
   const id = Number(btn.dataset.id), act = btn.dataset.act;
   if (act === "edit") return toggleEdit(id);
+  if (act === "import-csv") return $("#csv").click();
   if (act === "copy") return copyNote(id, btn);
   if (act === "copy-reply") return copyReply(btn);
   if (act === "prepare-reply") return prepareReply(btn);
@@ -2348,7 +2487,7 @@ async function run(btn) {
       else if (act === "restore" || act === "unblock") await unblock(id, act, btn);
       else if (act === "block-name") await blockName();
       else if (act === "add-officer") await addOfficer(id, Number(btn.dataset.i));
-      else if (act === "run-discovery") await runDiscovery();
+      else if (act === "run-discovery") await runDiscovery(btn);
     } catch (err) {
       if (err.status === 401) setBanner("expired");
       toast(errorText(err), { error: true });
@@ -2587,7 +2726,7 @@ $("#csv").addEventListener("change", async (e) => {
     report.hidden = !r.errors.length;
     report.textContent = r.errors.length ? `Lignes non importées : ${r.errors.join(" · ")}.` : "";
     // The report sits in the disclosure of the last run: it opens so the errors are seen
-    if (r.errors.length) $("#runline").open = true;
+    if (r.errors.length) { $("#runline").open = true; if (state.view !== "parcours") goTab("parcours"); }
     await syncLists();
   } catch (err) {
     toast(err.status === 401 ? errorText(err) : "Import impossible. Vérifiez l'en-tête du fichier.", { error: true });
