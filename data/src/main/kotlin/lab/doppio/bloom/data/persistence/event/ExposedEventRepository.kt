@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
@@ -38,6 +39,6 @@ class ExposedEventRepository : EventRepository {
     }
 
     override suspend fun eventsSince(since: Instant): List<Triple<EventType, Long?, Instant>> = dbQuery {
-        EventsTable.selectAll().where { EventsTable.occurredAt greaterEq since }.mapNotNull { row -> EventType.fromName(row[EventsTable.type])?.let { Triple(it, row[EventsTable.accountId], row[EventsTable.occurredAt]) } }
+        EventsTable.selectAll().where { (EventsTable.occurredAt greaterEq since) and (EventsTable.type neq EventType.PAGE_READ.name) }.mapNotNull { row -> EventType.fromName(row[EventsTable.type])?.let { Triple(it, row[EventsTable.accountId], row[EventsTable.occurredAt]) } }
     }
 }

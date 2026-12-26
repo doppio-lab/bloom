@@ -315,9 +315,19 @@ mise run backup                    # dump de la base locale dans backups/, à fa
 scripts/ui-demo.sh                 # dashboard avec données d'exemple sur http://localhost:8099/?demo=1, sans serveur ni mot de passe
 docker compose logs -f app         # logs du serveur (option A)
 docker compose exec db psql -U bloom bloom   # console SQL
+docker compose exec -T db psql -U bloom bloom < scripts/page-reads.sql   # pages de sites lues, refusées ou vides (voir ci-dessous)
 docker compose down                # arrêter, en gardant les données
 docker compose down -v             # arrêter et effacer la base
 ```
+
+**Pages de sites illisibles.** Chaque page demandée pendant la recherche d'un compte est notée dans le journal
+(`events`, type `PAGE_READ`) : adresse sans ses paramètres, résultat (`READ`, `REFUSED`, `UNREADABLE`,
+`NEARLY_EMPTY`), statut HTTP, longueur du texte avant et après le retrait des menus et du pied de page. Rien n'en
+apparaît dans le dashboard, et la purge mensuelle retire les lectures de plus de 90 jours. `scripts/page-reads.sql`
+répond à une seule question, sur les 14 derniers jours : quelle part des comptes a un accueil ou une page carrières
+que seul un navigateur sait lire (`need_javascript_percent`) ? À partir de 15 % sur 50 comptes au moins, un service
+payant comme Firecrawl mérite un essai. La colonne `emptied_by_cleaning` compte les pages vidées par notre propre
+nettoyage : si elles peuvent faire passer le seuil, la requête ne conclut pas et il faut les regarder à la main.
 
 ### En cas de problème
 
@@ -519,7 +529,8 @@ Vélomoov;velomoov.fr;123456789;;MOBILITY_TRANSPORT;120;Recommandé par Julie;Cl
 - `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058), lien signé HMAC, sans compte ni motif.
 - Liste d'opposition par email, jamais purgée ; vérifiée avant chaque brouillon et chaque envoi. Une opposition reçue par téléphone ou sur LinkedIn se note dans le panneau de la carte (« Ne plus contacter »). Un domaine en opposition serait respecté, mais rien n'en inscrit aujourd'hui.
 - Purge mensuelle des contacts sans échange depuis 3 ans (recommandation CNIL), avec leurs réponses et leur
-  historique. Le texte des réponses de plus de 12 mois est effacé : l'intention et le résumé restent.
+  historique. Le texte des réponses de plus de 12 mois est effacé : l'intention et le résumé restent. Les
+  adresses des pages de sites lues pendant la recherche sont effacées après 90 jours.
 - Pas de pixel de suivi d'ouverture, pas de lien dans le premier email, texte brut.
 - Aucune action automatisée sur LinkedIn (CGU, section 8.2).
 - Rien n'est publié sur Codeur : la réponse à une demande est préparée, puis collée à la main sur la plateforme.

@@ -12,6 +12,7 @@ import lab.doppio.bloom.core.discovery.BoardProvider
 import lab.doppio.bloom.core.discovery.BoardRef
 import lab.doppio.bloom.data.sources.discovery.CitedPageSource
 import lab.doppio.bloom.data.sources.facts.JobBoardSource
+import lab.doppio.bloom.core.usecase.FakePageReadRepository
 import lab.doppio.bloom.data.sources.facts.WebPageSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,13 +39,13 @@ class AcceptHeaderTest {
 
     @Test
     fun `une page est demandée en HTML ou en texte, jamais en JSON, à chaque redirection aussi`() = runTest {
-        WebPageSource(client, resolve = resolver).read(1, "https://acme.fr/ancien")
+        WebPageSource(client, FakePageReadRepository(), resolve = resolver).read(1, "https://acme.fr/ancien")
         assertEquals(listOf(listOf("text/html", "text/plain"), listOf("text/html", "text/plain")), accepted())
     }
 
     @Test
     fun `un sitemap et les fichiers de son index sont demandés en XML`() = runTest {
-        WebPageSource(client, resolve = resolver).sitemap("acme.fr")
+        WebPageSource(client, FakePageReadRepository(), resolve = resolver).sitemap("acme.fr")
         assertEquals(listOf(listOf("application/xml", "text/xml"), listOf("application/xml", "text/xml")), accepted())
     }
 

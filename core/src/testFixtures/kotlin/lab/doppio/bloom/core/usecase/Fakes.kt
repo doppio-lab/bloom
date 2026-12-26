@@ -27,6 +27,7 @@ import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.InboundMail
 import lab.doppio.bloom.core.model.Mailbox
 import lab.doppio.bloom.core.model.Offer
+import lab.doppio.bloom.core.model.PageRead
 import lab.doppio.bloom.core.model.Persona
 import lab.doppio.bloom.core.model.ReplyClassification
 import lab.doppio.bloom.core.model.ReplyIntent
@@ -58,6 +59,7 @@ import lab.doppio.bloom.core.port.DemandRow
 import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.Discovery
 import lab.doppio.bloom.core.port.DiscoveryStateRepository
+import lab.doppio.bloom.core.port.PageReadRepository
 import lab.doppio.bloom.core.port.DraftRepository
 import lab.doppio.bloom.core.port.Drafter
 import lab.doppio.bloom.core.port.EventRepository
@@ -247,6 +249,17 @@ class FakeEventRepository : EventRepository {
     override suspend fun countEvents(type: EventType, since: Instant): Int = 0
     override suspend fun eventTimes(types: Set<EventType>, since: Instant): List<Pair<EventType, Instant>> = emptyList()
     override suspend fun eventsSince(since: Instant): List<Triple<EventType, Long?, Instant>> = emptyList()
+}
+
+/** Keeps the page reads in memory. [failure] is thrown by every record, as a database that is down would. */
+class FakePageReadRepository(private val failure: Exception? = null) : PageReadRepository {
+    val reads = mutableListOf<Pair<AccountId, PageRead>>()
+
+    override suspend fun record(accountId: AccountId, read: PageRead) {
+        failure?.let { throw it }
+        reads += accountId to read
+    }
+    override suspend fun purgeOldPageReads(now: Instant?): Int = 7
 }
 
 class FakeJobRunRepository : JobRunRepository {

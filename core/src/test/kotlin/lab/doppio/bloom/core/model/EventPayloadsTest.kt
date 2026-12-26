@@ -17,8 +17,8 @@ class EventPayloadsTest {
 
     @Test
     fun `gdpr purge counts`() = assertEquals(
-        """{"contacts":2,"officers":1,"demands":3,"replyBodies":4,"signals":5,"seenKeys":6}""",
-        GdprPurgePayload(2, 1, 3, 4, 5, 6).toJson(),
+        """{"contacts":2,"officers":1,"demands":3,"replyBodies":4,"signals":5,"seenKeys":6,"pageReads":7}""",
+        GdprPurgePayload(2, 1, 3, 4, 5, 6, 7).toJson(),
     )
 
     @Test
@@ -50,7 +50,8 @@ class EventTypeTest {
             "EMAIL_FOUND", "EMAIL_NOT_FOUND", "EMAIL_SENT", "ENROLLED", "ENROLLMENT_STOPPED_REJECTIONS", "GDPR_PURGE", "IMPORT",
             "LINKEDIN_TASK_DONE", "MEETING_BOOKED", "PHONE_TASK_DONE", "REPLY_POSITIVE", "REPLY_RECEIVED", "UNSUBSCRIBED", "WEEKLY_MEMO",
         )
-        assertEquals(stored, EventType.entries.map { it.name })
+        // A measurement, apart from the steps of the workflow listed above
+        assertEquals((stored + "PAGE_READ").toSet(), EventType.entries.map { it.name }.toSet())
     }
 
     @Test

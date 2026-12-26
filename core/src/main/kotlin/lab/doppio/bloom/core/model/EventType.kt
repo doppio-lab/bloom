@@ -23,6 +23,7 @@ enum class EventType {
     IMPORT,
     LINKEDIN_TASK_DONE,
     MEETING_BOOKED,
+    PAGE_READ,
     PHONE_TASK_DONE,
     REPLY_POSITIVE,
     REPLY_RECEIVED,

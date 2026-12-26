@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.discovery.BoardProvider
 import lab.doppio.bloom.core.discovery.BoardRef
 import lab.doppio.bloom.data.sources.facts.JobBoardSource
+import lab.doppio.bloom.core.usecase.FakePageReadRepository
 import lab.doppio.bloom.data.sources.facts.WebPageSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,7 +31,7 @@ class PublicFetchTest {
     @Test
     fun `une page de 3 Mo est tronquée à 2 Mo avant d'être lue`() = runTest {
         val html = "<html><body>" + "a".repeat(3 * 1024 * 1024) + "</body></html>"
-        val read = WebPageSource(client("text/html; charset=utf-8", html), resolve = resolver).read(1, "https://velomoov.fr", maxChars = Int.MAX_VALUE)
+        val read = WebPageSource(client("text/html; charset=utf-8", html), FakePageReadRepository(), resolve = resolver).read(1, "https://velomoov.fr", maxChars = Int.MAX_VALUE)
         assertNotNull(read)
         assertTrue(read.text.length <= 2_000_000, "read ${read.text.length} chars")
         assertTrue(read.text.length >= 2_000_000 - 100, "read ${read.text.length} chars")
@@ -38,11 +39,11 @@ class PublicFetchTest {
 
     @Test
     fun `seul du texte ou du HTML est lu`() = runTest {
-        assertNull(WebPageSource(client("application/pdf", "%PDF-1.4"), resolve = resolver).read(1, "https://velomoov.fr/plaquette.pdf"))
-        assertNull(WebPageSource(client("application/octet-stream", "data"), resolve = resolver).read(1, "https://velomoov.fr/app.bin"))
-        assertNull(WebPageSource(HttpClient(MockEngine { respond("no type") }), resolve = resolver).read(1, "https://velomoov.fr"), "no content type")
-        assertEquals("Page lue : Velomoov", WebPageSource(client("text/html", "<title>Velomoov</title>"), resolve = resolver).read(1, "https://velomoov.fr")?.fact?.statement)
-        assertEquals("plain text", WebPageSource(client("text/plain", "plain text"), resolve = resolver).read(1, "https://velomoov.fr/robots.txt")?.text)
+        assertNull(WebPageSource(client("application/pdf", "%PDF-1.4"), FakePageReadRepository(), resolve = resolver).read(1, "https://velomoov.fr/plaquette.pdf"))
+        assertNull(WebPageSource(client("application/octet-stream", "data"), FakePageReadRepository(), resolve = resolver).read(1, "https://velomoov.fr/app.bin"))
+        assertNull(WebPageSource(HttpClient(MockEngine { respond("no type") }), FakePageReadRepository(), resolve = resolver).read(1, "https://velomoov.fr"), "no content type")
+        assertEquals("Page lue : Velomoov", WebPageSource(client("text/html", "<title>Velomoov</title>"), FakePageReadRepository(), resolve = resolver).read(1, "https://velomoov.fr")?.fact?.statement)
+        assertEquals("plain text", WebPageSource(client("text/plain", "plain text"), FakePageReadRepository(), resolve = resolver).read(1, "https://velomoov.fr/robots.txt")?.text)
     }
 
     @Test

@@ -2,12 +2,18 @@ package lab.doppio.bloom.data.sources.facts
 
 import lab.doppio.bloom.data.sources.Reply
 import java.net.InetAddress
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.FactKind
+import lab.doppio.bloom.core.model.PageRead
+import lab.doppio.bloom.core.model.PageReadResult
+import lab.doppio.bloom.core.port.PageReadRepository
 import lab.doppio.bloom.core.port.WebLink
+import lab.doppio.bloom.core.usecase.FakePageReadRepository
 import lab.doppio.bloom.data.sources.MockHttp
 import lab.doppio.bloom.data.sources.MutableClock
 import lab.doppio.bloom.data.sources.failure
@@ -17,6 +23,7 @@ import java.io.IOException
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -33,7 +40,9 @@ class WebPageSourceTest {
         listOf(InetAddress.getByName(if (host.first().isDigit()) host else if (host == "interne.acme.fr") "10.0.0.5" else "93.184.215.14"))
     }
 
-    private fun source(http: MockHttp) = WebPageSource(http.client, MutableClock(now), publicDns)
+    private val reads = FakePageReadRepository()
+
+    private fun source(http: MockHttp, reads: PageReadRepository = this.reads) = WebPageSource(http.client, reads, MutableClock(now), publicDns)
 
     @Test
     fun `read returns the visible text and a fact that cites the exact URL`() = runTest {
@@ -67,7 +76,8 @@ class WebPageSourceTest {
     @Test
     fun `a transport error gives null`() = runTest {
         val client = HttpClient(MockEngine { throw IOException("connexion refusée") })
-        assertNull(WebPageSource(client, MutableClock(now), publicDns).read(7, "https://acme.fr", 100))
+        assertNull(WebPageSource(client, reads, MutableClock(now), publicDns).read(7, "https://acme.fr", 100))
+        assertEquals(listOf(7L to PageRead("https://acme.fr", PageReadResult.UNREADABLE)), reads.reads)
     }
 
     @Test
@@ -151,6 +161,59 @@ class WebPageSourceTest {
             assertNull(source(redirected).read(7, "https://acme.fr", 100), target)
             assertEquals(1, redirected.urls.size, target)
         }
+    }
+
+    @Test
+    fun `chaque page demandée est comptée avec son statut et son texte avant et après nettoyage`() = runTest {
+        val menu = "m".repeat(300)
+        val pages = mapOf(
+            "https://acme.fr/lue" to html("<nav>$menu</nav><p>${"a".repeat(1_000)}</p>"),
+            "https://acme.fr/menu" to html("<nav>$menu</nav><p>Bonjour</p>"),
+            "https://acme.fr/script" to html("<div id='root'></div><script>${"x".repeat(5_000)}</script>"),
+            "https://acme.fr/refusee" to html("<p>${"Accès refusé ".repeat(50)}</p>", HttpStatusCode.Forbidden),
+            "https://acme.fr/plaquette" to Reply("%PDF-1.4", contentType = ContentType.Application.Pdf),
+            "https://acme.fr/dedans" to redirect("https://interne.acme.fr/"),
+        )
+        val source = source(MockHttp { pages.getValue(it.url.toString()) })
+        // The text handed to the agent is cut to 100 characters, the one counted is not
+        for (url in pages.keys) source.read(7, url, 100)
+        assertEquals(
+            listOf(
+                PageRead("https://acme.fr/lue", PageReadResult.READ, 200, 1_301, 1_000),
+                PageRead("https://acme.fr/menu", PageReadResult.NEARLY_EMPTY, 200, 308, 7),
+                PageRead("https://acme.fr/script", PageReadResult.NEARLY_EMPTY, 200, 0, 0),
+                PageRead("https://acme.fr/refusee", PageReadResult.REFUSED, 403),
+                PageRead("https://acme.fr/plaquette", PageReadResult.UNREADABLE, 200),
+                PageRead("https://acme.fr/dedans", PageReadResult.UNREADABLE, 302),
+            ).map { 7L to it },
+            reads.reads,
+        )
+    }
+
+    @Test
+    fun `une page redirigée est comptée une fois, à l'adresse demandée`() = runTest {
+        val http = MockHttp { if (it.url.toString() == "https://acme.fr/?ref=mail") redirect("https://www.acme.fr/fr") else html(page) }
+        source(http).read(7, "https://acme.fr/?ref=mail", 100)
+        assertEquals(listOf("https://acme.fr/" to 200), reads.reads.map { (_, read) -> read.url to read.status })
+    }
+
+    @Test
+    fun `le sitemap n'est pas compté comme une page`() = runTest {
+        source(MockHttp { xml("<urlset></urlset>") }).sitemap("acme.fr")
+        assertTrue(reads.reads.isEmpty())
+    }
+
+    @Test
+    fun `un comptage en échec ne fait pas perdre la page`() = runTest {
+        val broken = FakePageReadRepository(failure = IllegalStateException("base indisponible"))
+        assertNotNull(source(MockHttp { html(page) }, broken).read(7, "https://acme.fr", 100))
+        assertNull(source(MockHttp { failure() }, broken).read(7, "https://acme.fr", 100))
+    }
+
+    @Test
+    fun `un arrêt pendant le comptage n'est pas avalé`() = runTest {
+        val stopped = FakePageReadRepository(failure = CancellationException("arrêt"))
+        assertFailsWith<CancellationException> { source(MockHttp { html(page) }, stopped).read(7, "https://acme.fr", 100) }
     }
 
     @Test

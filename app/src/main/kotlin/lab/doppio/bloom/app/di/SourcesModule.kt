@@ -54,7 +54,7 @@ fun sourcesModule(config: BloomConfig): Module = module {
     // PlayStoreSource (data/sources/facts) is deliberately not bound: Google Play's terms on automated reading
     // have not been checked. ResearchAgent runs without it.
     single { CompanyRegistrySource(get(), get()) } bind CompanyRegistryFacts::class
-    single { WebPageSource(get(), get()) } bind WebPages::class
+    single { WebPageSource(get(), get(), get()) } bind WebPages::class
 
     // Optional: without France Travail credentials the job offer facts and signals are simply absent
     discovery.franceTravail?.let { ft ->
