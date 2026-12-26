@@ -2,8 +2,9 @@
 --   docker compose exec -T db psql -U bloom bloom < scripts/page-reads.sql
 --
 -- Over the last 14 days, the accounts whose home or careers page the research asked for, each counted once.
---   need_javascript      a page nearly empty (under 200 characters) even before its menus and footer were removed
---   emptied_by_cleaning  a page nearly empty only after that: look at it by hand, the menus can hide a JavaScript page
+--   need_javascript      a page nearly empty (under 200 characters) even before its menus and footer were removed,
+--                        or whose main area was: only its menus had text (emptyMain)
+--   emptied_by_cleaning  any other page nearly empty after that: look at it by hand, it can still be a JavaScript page
 --   nearly_empty         one or the other: when only this one reaches 15 %, the query does not conclude
 --   refused, unreadable  an error status, or no usable answer: Firecrawl is not expected to change that
 -- An account can be in several of these columns. PageReadRepositoryTest runs this file.
@@ -16,15 +17,16 @@ WITH reads AS MATERIALIZED (
     SELECT account_id, page, domain, regexp_replace(lower(page ->> 'url'), '^https?://(www\.)?', '') AS address
     FROM reads
 ), main_pages AS (
-    SELECT account_id, page ->> 'result' AS result, (page ->> 'charsBefore')::int AS chars_before
+    SELECT account_id, page ->> 'result' AS result,
+           (page ->> 'charsBefore')::int < 200 OR coalesce((page ->> 'emptyMain')::boolean, false) AS javascript
     FROM addresses
     WHERE rtrim(address, '/') = domain
        -- The careers words of SiteLinks.kt, looked for around the domain name and never in it
        OR replace(address, domain, '') ~ 'carri[eè]re|career|recrut|\yjobs?\y|emploi|rejoindre|rejoignez|join-?us|hiring|\ytalents?\y'
 ), per_account AS (
     SELECT account_id,
-           bool_or(result = 'NEARLY_EMPTY' AND chars_before < 200) AS need_javascript,
-           bool_or(result = 'NEARLY_EMPTY' AND chars_before >= 200) AS emptied_by_cleaning,
+           bool_or(result = 'NEARLY_EMPTY' AND javascript) AS need_javascript,
+           bool_or(result = 'NEARLY_EMPTY' AND NOT javascript) AS emptied_by_cleaning,
            bool_or(result = 'NEARLY_EMPTY') AS nearly_empty,
            bool_or(result = 'REFUSED') AS refused,
            bool_or(result = 'UNREADABLE') AS unreadable

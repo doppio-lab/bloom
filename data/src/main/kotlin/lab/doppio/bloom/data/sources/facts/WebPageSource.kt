@@ -47,6 +47,9 @@ class WebPageSource(
         /** Files of a sitemap index that are read: a large site splits its articles over dozens of them. */
         const val MAX_SITEMAP_FILES = 3
         const val LINK_LABEL_CHARS = 80
+
+        /** Where a page puts its content, or where its script will. */
+        const val MAIN_AREAS = "main, [role=main], #root, #app, #__next"
     }
 
     /** Renvoie le texte visible d'une page, tronqué, et ses liens. Le fait créé contient l'URL finale, après redirection. */
@@ -61,10 +64,12 @@ class WebPageSource(
         // Read before the menus are removed: that is where the links to the careers page and the blog are
         val links = links(doc, page.url)
         val charsBefore = doc.body().text().length
+        // One area with text is enough: the page is not waiting for a script
+        val mainChars = doc.select(MAIN_AREAS).maxOfOrNull { it.text().length }
         doc.select("script, style, nav, footer, noscript, svg").remove()
         val title = doc.title().ifBlank { page.url }
         val visible = doc.body().text()
-        count(accountId, PageRead.of(url, page.status, charsBefore, visible.length))
+        count(accountId, PageRead.of(url, page.status, charsBefore, visible.length, mainChars))
         val text = visible.take(maxChars)
         val f = fact(accountId, FactKind.WEB_PAGE, FactTemplates.webPage(title), page.url, excerpt = text.take(Limits.FACT_EXCERPT_CHARS), at = clock.instant())
         return WebPage(f, text, links)

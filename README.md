@@ -322,12 +322,13 @@ docker compose down -v             # arrêter et effacer la base
 
 **Pages de sites illisibles.** Chaque page demandée pendant la recherche d'un compte est notée dans le journal
 (`events`, type `PAGE_READ`) : adresse sans ses paramètres, résultat (`READ`, `REFUSED`, `UNREADABLE`,
-`NEARLY_EMPTY`), statut HTTP, longueur du texte avant et après le retrait des menus et du pied de page. Rien n'en
+`NEARLY_EMPTY`), statut HTTP, longueur du texte avant et après le retrait des menus et du pied de page, et
+`emptyMain` quand la zone principale était déjà vide avant ce retrait (le texte attend JavaScript). Rien n'en
 apparaît dans le dashboard, et la purge mensuelle retire les lectures de plus de 90 jours. `scripts/page-reads.sql`
 répond à une seule question, sur les 14 derniers jours : quelle part des comptes a un accueil ou une page carrières
 que seul un navigateur sait lire (`need_javascript_percent`) ? À partir de 15 % sur 50 comptes au moins, un service
-payant comme Firecrawl mérite un essai. La colonne `emptied_by_cleaning` compte les pages vidées par notre propre
-nettoyage : si elles peuvent faire passer le seuil, la requête ne conclut pas et il faut les regarder à la main.
+payant comme Firecrawl mérite un essai. La colonne `emptied_by_cleaning` compte les autres pages vidées par notre
+propre nettoyage : si elles peuvent faire passer le seuil, la requête ne conclut pas et il faut les regarder à la main.
 
 ### En cas de problème
 

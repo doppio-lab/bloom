@@ -181,13 +181,31 @@ class WebPageSourceTest {
             listOf(
                 PageRead("https://acme.fr/lue", PageReadResult.READ, 200, 1_301, 1_000),
                 PageRead("https://acme.fr/menu", PageReadResult.NEARLY_EMPTY, 200, 308, 7),
-                PageRead("https://acme.fr/script", PageReadResult.NEARLY_EMPTY, 200, 0, 0),
+                PageRead("https://acme.fr/script", PageReadResult.NEARLY_EMPTY, 200, 0, 0, emptyMain = true),
                 PageRead("https://acme.fr/refusee", PageReadResult.REFUSED, 403),
                 PageRead("https://acme.fr/plaquette", PageReadResult.UNREADABLE, 200),
                 PageRead("https://acme.fr/dedans", PageReadResult.UNREADABLE, 302),
             ).map { 7L to it },
             reads.reads,
         )
+    }
+
+    @Test
+    fun `une zone principale vide avant le nettoyage est signalée`() = runTest {
+        val menu = "m".repeat(300)
+        val pages = mapOf(
+            // Built like the home page of Doctolib: all the text is in the footer, the script fills the rest
+            "https://acme.fr/script" to "<main id='main-content'><div id='react-main'></div><script>${"x".repeat(5_000)}</script></main><footer>$menu</footer>",
+            "https://acme.fr/role" to "<div role='main'></div><footer>$menu</footer>",
+            // The cleaning emptied these two: their main area had text
+            "https://acme.fr/menu" to "<main><nav>$menu</nav></main>",
+            "https://acme.fr/plusieurs" to "<div id='app'></div><main><nav>$menu</nav></main>",
+            "https://acme.fr/sans" to "<div></div><footer>$menu</footer>",
+            "https://acme.fr/lue" to "<main></main><p>$menu</p>",
+        )
+        val source = source(MockHttp { html(pages.getValue(it.url.toString())) })
+        for (url in pages.keys) source.read(7, url, 100)
+        assertEquals(listOf("script" to true, "role" to true, "menu" to false, "plusieurs" to false, "sans" to false, "lue" to false), reads.reads.map { (_, read) -> read.url.substringAfterLast('/') to read.emptyMain })
     }
 
     @Test
