@@ -232,6 +232,14 @@ class RoutesTest {
     }
 
     @Test
+    fun `the board gives the parts of a score with readable reasons`() = routeTest { ports ->
+        ports.accounts.rows = listOf(AccountRow(Account(10, "Acme"), 60, 26, 34, 0, null, listOf("+20 signal quality_complaints"), "2026-10-10T00:14:00Z"))
+        ports.accounts.toComplete = ports.accounts.rows
+        val body = client.get("/api/board") { admin() }.bodyAsText()
+        assertTrue(""""fit":26,"intent":34,"warm":0,"refreshedAt":"2026-10-10T00:14:00Z","reasons":[{"part":"SIGNALS","text":"+20 plaintes qualité (avis)"}]""" in body, body)
+    }
+
+    @Test
     fun `the API tells simulations from real sends`() = routeTest { ports ->
         val old = ports.pendingDraft()
         ports.drafts.drafts[old] = ports.drafts.drafts.getValue(old).copy(createdAt = java.time.Instant.parse("2026-11-03T09:00:00Z"))

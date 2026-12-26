@@ -41,6 +41,11 @@ data class BoardCard(
     val step: Int? = null, val stepCount: Int? = null,
     /** The sequence of this card contains a simulated step (TO_START: the previous one did). This person received nothing. */
     val simulated: Boolean = false,
+    /** The parts of [score], out of 40, 50 and 10. Null, like the score, when the card has no account. */
+    val fit: Int? = null, val intent: Int? = null, val warm: Int? = null,
+    /** When the score was computed, null when it never was. */
+    val refreshedAt: String? = null,
+    val reasons: List<ScoreReason> = emptyList(),
 )
 
 @Serializable
@@ -77,6 +82,7 @@ class GetBoard(
             accountId = row.account.id, title = row.account.name, score = row.score, source = row.account.source,
             offer = offer ?: dossier(row.account.id)?.offer ?: row.recommendedOffer,
             contactId = contact?.id, contactName = contact?.fullName, contactRole = contact?.role,
+            fit = row.fit, intent = row.intent, warm = row.warm, refreshedAt = row.refreshedAt, reasons = row.reasons.map(ReadableReasons::read),
         )
 
         // 1. A meeting: one card for the account, and nothing else for it. It shows the offer of its most advanced deal

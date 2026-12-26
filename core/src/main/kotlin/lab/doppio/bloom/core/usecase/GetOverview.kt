@@ -83,7 +83,7 @@ class GetOverview(
                 discoveredThisWeek = eventRepo.countEvents(EventType.ACCOUNT_DISCOVERED, clock.instant().minus(Limits.WEEK_DAYS, ChronoUnit.DAYS)),
             ),
             pipeline = DealStage.entries.map { s -> deals.filter { it.stage == s }.let { StageRow(s, it.size, it.sumOf { d -> d.amountEur }) } },
-            accounts = accountRepo.accountsByScore(Limits.OVERVIEW_ACCOUNTS),
+            accounts = accountRepo.accountsByScore(Limits.OVERVIEW_ACCOUNTS).map { it.copy(reasons = whyNow(it)) },
             agents = agentRunRepo.agentStats(clock.instant().minus(Limits.WEEK_DAYS, ChronoUnit.DAYS)).map { AgentRow(it.agent, it.runs, it.failures, it.inputTokens, it.outputTokens, it.avgMs) },
             dryRun = dryRun,
             bySignal = conversionBySignal(),
@@ -94,6 +94,10 @@ class GetOverview(
             modeSince = modes.current().since?.toString(),
         )
     }
+
+    /** The page shows the first reasons only: what is happening now, then who can introduce us, then the profile of the company. */
+    private fun whyNow(row: AccountRow): List<String> =
+        row.reasons.map(ReadableReasons::read).sortedBy { WHY_ORDER.indexOf(it.part) }.map { it.text }
 
     /** One entry per day over the last [ACTIVITY_DAYS] days, today included, empty days at zero. */
     private suspend fun activity(): List<DayCount> {
@@ -120,5 +124,6 @@ class GetOverview(
 
     private companion object {
         const val ACTIVITY_DAYS = 90L
+        val WHY_ORDER = listOf(ScorePart.SIGNALS, ScorePart.LINK, ScorePart.TARGET)
     }
 }
