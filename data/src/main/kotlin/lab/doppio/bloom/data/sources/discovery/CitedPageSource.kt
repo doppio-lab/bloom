@@ -20,6 +20,7 @@ import lab.doppio.bloom.core.port.CitedPage
 import lab.doppio.bloom.core.port.CitedPages
 import lab.doppio.bloom.data.sources.http.PublicAddresses
 import lab.doppio.bloom.data.sources.http.RateLimiter
+import lab.doppio.bloom.data.sources.http.asksFor
 import org.jsoup.Jsoup
 
 /**
@@ -44,7 +45,7 @@ class CitedPageSource(
             val addresses = withContext(Dispatchers.IO) { resolve(PublicUrls.authority(url)) }
             if (!PublicAddresses.allPublic(addresses)) return null
             limiter.run {
-                http.prepareGet(url).execute { response ->
+                http.prepareGet(url) { asksFor(listOf(ContentType.Text.Html)) }.execute { response ->
                     if (!response.status.isSuccess() || response.contentType()?.match(ContentType.Text.Html) != true) return@execute null
                     // The body is read as it comes and no further than the cap: a server cannot fill the memory
                     val bytes = response.bodyAsChannel().readBuffer(MAX_PAGE_BYTES.toLong()).readByteArray()

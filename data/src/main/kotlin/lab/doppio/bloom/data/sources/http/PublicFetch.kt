@@ -1,6 +1,9 @@
 package lab.doppio.bloom.data.sources.http
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.contentnegotiation.exclude
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
@@ -18,6 +21,15 @@ import kotlinx.io.readByteArray
 internal val TEXT_CONTENT_TYPES = listOf(ContentType.Text.Html, ContentType.Text.Plain)
 internal val JSON_CONTENT_TYPES = listOf(ContentType.Application.Json)
 internal val XML_CONTENT_TYPES = listOf(ContentType.Application.Xml, ContentType.Text.Xml)
+
+/**
+ * Asks the site for [types] and nothing else. The JSON plugin of the client would add "application/json" to them, and
+ * a site can answer 406 instead of its page: the plugin is told to stay out of this request.
+ */
+internal fun HttpRequestBuilder.asksFor(types: List<ContentType>) {
+    header(HttpHeaders.Accept, types.joinToString(", "))
+    exclude(ContentType.Application.Json)
+}
 
 /** A body and the address it came from, after the redirects. */
 internal class Fetched(val url: String, val body: String)
@@ -43,7 +55,7 @@ internal class PublicFetch(client: HttpClient, private val resolve: (String) -> 
         var url = start
         repeat(MAX_REDIRECTS + 1) {
             if (!isPublic(url)) return null
-            val (body, next) = http.prepareGet(url).execute { response ->
+            val (body, next) = http.prepareGet(url) { asksFor(accepted) }.execute { response ->
                 val location = response.headers[HttpHeaders.Location]
                 val type = response.contentType()
                 when {
