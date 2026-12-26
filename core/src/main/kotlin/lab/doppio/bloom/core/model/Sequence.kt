@@ -36,7 +36,11 @@ data class Sequence(
 )
 
 @Serializable
-enum class EnrollmentStatus { ACTIVE, PAUSED, REPLIED, COMPLETED, STOPPED_BOUNCE, STOPPED_UNSUBSCRIBE, STOPPED_MANUAL }
+enum class EnrollmentStatus {
+    ACTIVE, PAUSED, REPLIED, COMPLETED, STOPPED_BOUNCE, STOPPED_UNSUBSCRIBE, STOPPED_MANUAL,
+    /** Played in test mode, then closed when real sending started: this person never received anything from it. */
+    STOPPED_SIMULATION,
+}
 
 @Serializable
 data class Enrollment(

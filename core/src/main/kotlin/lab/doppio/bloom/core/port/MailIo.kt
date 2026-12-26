@@ -6,7 +6,7 @@ import lab.doppio.bloom.core.model.Mailbox
 /** The server refused the message, or was never reached: it did not leave, so trying again cannot send it twice. */
 class SendRefused(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** Sends the outreach emails. Implemented by the SMTP gateway (or by a log in dry run). */
+/** Sends the outreach emails. Implemented by the SMTP gateway, which refuses in dry run: simulations never reach it. */
 interface MailSender {
     /** Chosen before the send and stored with the draft, so a reply can always be matched to it. */
     fun newMessageId(mailbox: Mailbox): String

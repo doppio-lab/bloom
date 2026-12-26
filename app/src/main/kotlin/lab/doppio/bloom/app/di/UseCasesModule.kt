@@ -35,6 +35,7 @@ import lab.doppio.bloom.core.usecase.RunDiscovery
 import lab.doppio.bloom.core.usecase.RunPeriodicJobs
 import lab.doppio.bloom.core.usecase.SendNextApproved
 import lab.doppio.bloom.core.usecase.StopContactSequences
+import lab.doppio.bloom.core.usecase.SwitchSendingMode
 import lab.doppio.bloom.core.usecase.UnsubscribeContact
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
@@ -46,7 +47,8 @@ val useCasesModule: Module = module {
     singleOf(::StopContactSequences)
     singleOf(::UnsubscribeContact)
     singleOf(::PlanDrafts)
-    single { SendNextApproved(get(), get(), get(), get(), get(), get(), get<MailConfig>().mailboxes, get(), get()) }
+    single { SendNextApproved(get(), get(), get(), get(), get(), get(), get(), get<MailConfig>().mailboxes, get(), get(), get<MailConfig>().dryRun) }
+    single { SwitchSendingMode(get(), get(), get(), get(), get<MailConfig>().dryRun) }
     singleOf(::ResumePausedSequences)
     singleOf(::ProcessReplies)
     singleOf(::ResearchOnce)
@@ -72,7 +74,7 @@ val useCasesModule: Module = module {
     singleOf(::ReviewQueue)
     single {
         val mail = get<MailConfig>()
-        GetOverview(get(), get(), get(), get(), get(), get(), get(), get(), get(), mail.dryRun, mail.mailboxes.size)
+        GetOverview(get(), get(), get(), get(), get(), get(), get(), get(), get(), mail.dryRun, mail.mailboxes.size, get())
     }
     singleOf(::ContactBook)
     singleOf(::ListToComplete)

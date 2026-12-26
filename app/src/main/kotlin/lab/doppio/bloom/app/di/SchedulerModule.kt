@@ -23,5 +23,5 @@ val schedulerModule: Module = module {
     single(LOOPS) { CoroutineScope(SupervisorJob() + Dispatchers.Default) } onClose { it?.cancel() }
     single(BACKGROUND) { CoroutineScope(SupervisorJob() + Dispatchers.Default) } onClose { it?.cancel() }
     singleOf(::LeaderGate)
-    single { Scheduler(get(), get(), get(), get(), get(), get(), intervals = get()) }
+    single { Scheduler(get(), get(), get(), get(), get(), get(), get(), intervals = get()) }
 }

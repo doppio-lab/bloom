@@ -26,7 +26,7 @@ class GetBoardTest {
     private val replies = FakeReplyRepository()
     private val deals = FakeDealRepository()
     private val facts = FakeFactRepository()
-    private val board = GetBoard(accounts, contacts, sequences, drafts, replies, deals, facts)
+    private val board = GetBoard(accounts, contacts, sequences, drafts, replies, deals, facts, FakeSimulatedSendRepository(drafts, sequences))
 
     private fun row(id: Long, name: String, score: Int = 70, offer: Offer? = Offer.DISCOVERY) =
         AccountRow(Account(id, name, source = "BODACC"), score, 0, 0, 0, offer, emptyList(), null)
@@ -98,6 +98,30 @@ class GetBoardTest {
         assertEquals(BoardAction.WAIT_DRAFT, cards.getValue("Rédaction").action)
         assertEquals(BoardAction.WAIT_REPLY, cards.getValue("Attente").action)
         assertTrue(listOf("Envoi", "Rédaction", "Attente").none { cards.getValue(it).yours })
+    }
+
+    @Test
+    fun `la carte d'une séquence simulée le dit, celle d'une vraie séquence non`() = runTest {
+        accounts.rows = listOf(row(10, "Simulée"), row(11, "Vraie"))
+        val simulated = sequences.addEnrollment(contacts.add(accountId = 10).id, nextStep = 1)
+        drafts.add(simulated.id, DraftStatus.SIMULATED)
+        val real = sequences.addEnrollment(contacts.add(accountId = 11).id, nextStep = 1)
+        drafts.add(real.id, DraftStatus.SENT)
+        val cards = board().cards.associateBy { it.title }
+        assertEquals(BoardAction.WAIT_REPLY, cards.getValue("Simulée").action)
+        assertTrue(cards.getValue("Simulée").simulated)
+        assertFalse(cards.getValue("Vraie").simulated)
+    }
+
+    @Test
+    fun `une personne dont la séquence de test est close revient à démarrer`() = runTest {
+        accounts.rows = listOf(row(10, "Test"), row(11, "Neuf"))
+        sequences.addEnrollment(contacts.add(accountId = 10).id, EnrollmentStatus.STOPPED_SIMULATION, nextStep = 1)
+        contacts.add(accountId = 11)
+        val cards = board().cards.associateBy { it.title }
+        assertEquals(listOf(BoardAction.START_SEQUENCE, BoardAction.START_SEQUENCE), cards.values.map { it.action })
+        assertTrue(cards.getValue("Test").simulated)
+        assertFalse(cards.getValue("Neuf").simulated)
     }
 
     @Test

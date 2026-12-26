@@ -1,5 +1,8 @@
 package lab.doppio.bloom.app.config
 
+import java.net.URI
+import lab.doppio.bloom.app.outreach.MailConfig
+
 /** Values copied from .env.example that must never reach a running server. */
 private val placeholders = setOf("change-me", "une-longue-chaine-aleatoire")
 
@@ -23,3 +26,25 @@ internal fun requireSecret(name: String, value: String?): String {
     require(value.length >= MIN_SECRET_LENGTH) { "$name doit faire au moins $MIN_SECRET_LENGTH caractères" }
     return value
 }
+
+/**
+ * What must hold before a real email can leave. Without a mailbox nothing would be sent, silently; without a public
+ * https address the unsubscribe link of every email would be dead.
+ */
+internal fun requireRealSendingReady(mail: MailConfig) {
+    if (mail.dryRun) return
+    check(mail.mailboxes.isNotEmpty()) { "DRY_RUN=false demande au moins une boîte d'envoi dans MAILBOXES" }
+    check(isPublicHttps(mail.publicBaseUrl)) {
+        "DRY_RUN=false demande une adresse https publique dans PUBLIC_BASE_URL (les liens de désinscription en dépendent), pas « ${mail.publicBaseUrl} »"
+    }
+}
+
+/** https on a host name that can exist on the Internet: not an IP address, not a name of the local machine or network. */
+private fun isPublicHttps(url: String): Boolean {
+    val uri = runCatching { URI(url) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase() ?: return false
+    val named = '.' in host && host.any { it.isLetter() } && ':' !in host
+    return uri.scheme.equals("https", ignoreCase = true) && named && LOCAL_SUFFIXES.none { host.endsWith(it) }
+}
+
+private val LOCAL_SUFFIXES = listOf(".localhost", ".local", ".internal")

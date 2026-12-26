@@ -96,7 +96,7 @@ Le serveur refuse aussi les valeurs d'exemple du `.env.example` (`change-me`, `u
 un `DRY_RUN` autre que `true` ou `false`.
 
 Tout le reste peut garder sa valeur d'exemple pour un premier lancement. `DRY_RUN=true` garantit qu'aucun
-email ne part : les messages « envoyés » sont écrits dans les logs.
+email ne part : les envois sont simulés, enregistrés comme tels et comptés à part des vrais.
 
 Le `.env` est ignoré par git. Les valeurs qui contiennent des espaces doivent rester entre guillemets doubles.
 
@@ -222,7 +222,7 @@ contact inscrit un vendredi ou un week-end n'aura donc son brouillon que le lund
 | Boucle | Fréquence | Rôle |
 |---|---|---|
 | planification | 10 min | prépare les brouillons dus (agent rédacteur) |
-| envoi | 2 min | envoie les emails approuvés, mar-jeu 8h30-11h30 (journalisés si `DRY_RUN=true`) |
+| envoi | 2 min | envoie les emails approuvés, mar-jeu 8h30-11h30 (simulés si `DRY_RUN=true`) |
 | relève | 5 min | lit les réponses en IMAP (désactivée si `DRY_RUN=true`) |
 | tâches | vérifiées toutes les 30 min | découverte (chaque nuit entre 2h et 5h, puis recherche), recherche (une fois par jour, dès 5h si la découverte ne l'a pas lancée), note du coach (une fois par semaine, dès le lundi 7h), purge RGPD (une fois par mois, dès le 1er à 4h) |
 
@@ -265,7 +265,7 @@ Garanties :
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | vides | clé et racine de l'API avec `openai` |
 | `ADMIN_PASSWORD` | obligatoire | mot de passe du dashboard et de l'API, 16 caractères au moins |
 | `UNSUBSCRIBE_SECRET` | obligatoire | signe les liens de désinscription (HMAC), 16 caractères au moins |
-| `DRY_RUN` | `true` | tant que c'est `true`, aucun email ne part et aucune boîte n'est relevée ; toute autre valeur que `true` ou `false` bloque le démarrage |
+| `DRY_RUN` | `true` | tant que c'est `true`, aucun email ne part et aucune boîte n'est relevée : les séquences avancent avec des envois simulés, jamais comptés comme envoyés. `false` exige `MAILBOXES` et une adresse https publique dans `PUBLIC_BASE_URL`. Toute autre valeur bloque le démarrage |
 | `JAVA_OPTS` | vide | options de la JVM, par exemple `-XX:MaxRAMPercentage=60` (fixé par `deploy/docker-compose.prod.yml`) |
 | `PORT` | `8080` | port HTTP du serveur (option B ; en option A, changer le mapping dans `docker-compose.yml`) |
 | `LOG_LEVEL` | `INFO` | niveau des logs de Bloom (`DEBUG` pour le détail) |
@@ -352,7 +352,22 @@ propre nettoyage : si elles peuvent faire passer le seuil, la requête ne conclu
 
 Ne mettre `DRY_RUN=false` qu'une fois le domaine d'envoi configuré (SPF, DKIM, DMARC) et chauffé 3 à 4
 semaines, `MAILBOXES` rempli avec de vrais mots de passe d'application, et `PUBLIC_BASE_URL` pointant vers une
-URL joignable depuis Internet (les liens de désinscription en dépendent).
+URL joignable depuis Internet (les liens de désinscription en dépendent). Bloom refuse de démarrer en réel sans
+boîte d'envoi, ou si cette adresse n'est pas en https sur un nom de domaine public.
+
+Au premier démarrage avec `DRY_RUN=false`, avant tout envoi, Bloom met de côté ce qui a été fait en mode test :
+
+- les séquences qui contiennent un envoi simulé sont closes et leurs brouillons ouverts rejetés. Personne n'a reçu
+  leur premier email, donc aucune relance ne part. Ces personnes reviennent dans « À démarrer » et rien ne
+  redémarre tout seul ;
+- les emails approuvés en mode test, pas encore traités, reviennent dans « Email à valider ».
+
+Si cette étape échoue, aucune boucle ne démarre et `/health` répond `loops` ; elle est retentée toutes les 30 secondes.
+Revenir à `DRY_RUN=true` laisse les vraies séquences en attente : leurs relances ne sont ni envoyées ni simulées.
+
+La migration V14 convertit en simulations tous les envois enregistrés avant elle, car aucune base n'avait alors servi
+en réel. Elle s'arrête sans rien modifier si une réponse est enregistrée, ce qui prouverait le contraire. Une image
+antérieure à V14 ne sait pas lire ces données : pour revenir en arrière, restaurer la sauvegarde faite avant.
 
 ## Mettre en production
 

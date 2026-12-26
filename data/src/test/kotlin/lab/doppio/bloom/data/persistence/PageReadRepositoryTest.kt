@@ -18,6 +18,7 @@ import lab.doppio.bloom.data.persistence.account.ExposedAccountRepository
 import lab.doppio.bloom.data.persistence.agentrun.ExposedAgentRunRepository
 import lab.doppio.bloom.data.persistence.deal.ExposedDealRepository
 import lab.doppio.bloom.data.persistence.draft.ExposedDraftRepository
+import lab.doppio.bloom.data.persistence.draft.ExposedSendingModeRepository
 import lab.doppio.bloom.data.persistence.event.EventsTable
 import lab.doppio.bloom.data.persistence.event.ExposedEventRepository
 import lab.doppio.bloom.data.persistence.event.ExposedPageReadRepository
@@ -77,6 +78,7 @@ class PageReadRepositoryTest {
         val overview = GetOverview(
             events, ExposedDealRepository(), ExposedDraftRepository(), ExposedReplyRepository(), accounts, ExposedAgentRunRepository(),
             ExposedFactRepository(), SendingPolicy(), MutableClock(Instant.now()), dryRun = true, mailboxCount = 1,
+            modes = ExposedSendingModeRepository(),
         )
         val id = account("acme")
         for (type in listOf(EventType.ACCOUNT_DISCOVERED, EventType.EMAIL_SENT, EventType.REPLY_RECEIVED, EventType.REPLY_POSITIVE)) events.logEvent(type, accountId = id)

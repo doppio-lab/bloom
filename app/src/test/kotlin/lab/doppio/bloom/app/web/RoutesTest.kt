@@ -232,6 +232,29 @@ class RoutesTest {
     }
 
     @Test
+    fun `the API tells simulations from real sends`() = routeTest { ports ->
+        val old = ports.pendingDraft()
+        ports.drafts.drafts[old] = ports.drafts.drafts.getValue(old).copy(createdAt = java.time.Instant.parse("2026-11-03T09:00:00Z"))
+        val sequence = ports.drafts.drafts.getValue(old).enrollmentId
+        ports.drafts.add(sequence, DraftStatus.SIMULATED)
+        val note = ports.drafts.add(sequence, DraftStatus.APPROVED, step = 1, channel = lab.doppio.bloom.core.model.Channel.LINKEDIN)
+        ports.events.logEvent(EventType.EMAIL_SIMULATED)
+        ports.modes.state = lab.doppio.bloom.core.model.SendingModeState(lab.doppio.bloom.core.model.SendingMode.REAL, java.time.Instant.parse("2026-11-04T08:00:00Z"))
+
+        val overview = client.get("/api/overview") { admin() }.bodyAsText()
+        assertTrue(""""simulated":1""" in overview, overview)
+        assertTrue(""""modeSince":"2026-11-04T08:00:00Z"""" in overview, overview)
+        assertTrue(""""sent":0""" in overview, overview)
+        val board = client.get("/api/board") { admin() }.bodyAsText()
+        assertTrue(""""simulated":true""" in board, board)
+        val drafts = client.get("/api/drafts") { admin() }.bodyAsText()
+        assertTrue(""""fromTestMode":true""" in drafts, drafts)
+        assertTrue("createdAt" !in drafts, "the date stays inside: $drafts")
+        assertTrue("SIMULATED" in client.get("/api/drafts?status=SIMULATED") { admin() }.bodyAsText())
+        assertEquals("""{"status":"SIMULATED"}""", client.post("/api/drafts/${note.id}/done") { admin() }.bodyAsText())
+    }
+
+    @Test
     fun `recording a meeting creates the deal and closes the reply`() = routeTest { ports ->
         ports.accounts.rows = listOf(AccountRow(Account(10, "Acme"), 60, 0, 0, 0, null, emptyList(), null))
         ports.replies.open += ReplyRow(7, null, "jane@acme.test", ReplyIntent.MEETING_REQUEST, "appel jeudi", null, "2026-11-04T09:00:00Z", false)

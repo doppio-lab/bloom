@@ -24,7 +24,10 @@ interface SequenceRepository {
     /** Enrollments waiting for an absence to end, or for an answer to be classified. */
     suspend fun pausedEnrollments(): List<Enrollment>
 
-    /** Every contact that was ever enrolled, whatever the status of the enrollment. */
+    /**
+     * Every contact that was ever enrolled, whatever the status of the enrollment, except those whose only sequences
+     * were closed as simulations: they never received anything and can be started.
+     */
     suspend fun enrolledContactIds(): Set<ContactId>
 
     suspend fun enrollmentsOfContact(contactId: ContactId): List<Enrollment>

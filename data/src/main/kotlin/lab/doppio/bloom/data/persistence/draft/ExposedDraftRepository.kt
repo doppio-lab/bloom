@@ -12,6 +12,7 @@ import lab.doppio.bloom.data.persistence.dbQuery
 import lab.doppio.bloom.data.persistence.decodeList
 import lab.doppio.bloom.data.persistence.encode
 import lab.doppio.bloom.data.persistence.sequence.EnrollmentsTable
+import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
@@ -30,7 +31,7 @@ class ExposedDraftRepository(private val clock: Clock = Clock.systemDefaultZone(
     override suspend fun hasOpenDraft(enrollmentId: Long, stepIndex: Int): Boolean = dbQuery {
         DraftsTable.selectAll().where {
             (DraftsTable.enrollmentId eq enrollmentId) and (DraftsTable.stepIndex eq stepIndex) and
-                (DraftsTable.status inList listOf(DraftStatus.PENDING_REVIEW, DraftStatus.APPROVED, DraftStatus.SENDING, DraftStatus.SENT, DraftStatus.TASK_DONE, DraftStatus.FAILED).map { it.name })
+                (DraftsTable.status inList listOf(DraftStatus.PENDING_REVIEW, DraftStatus.APPROVED, DraftStatus.SENDING, DraftStatus.SENT, DraftStatus.SIMULATED, DraftStatus.TASK_DONE, DraftStatus.FAILED).map { it.name })
         }.any()
     }
 
@@ -52,6 +53,7 @@ class ExposedDraftRepository(private val clock: Clock = Clock.systemDefaultZone(
         this[DraftsTable.id], this[DraftsTable.enrollmentId], this[DraftsTable.stepIndex], Channel.valueOf(this[DraftsTable.channel]), this[DraftsTable.subject],
         this[DraftsTable.body], this[DraftsTable.citedFactIds].decodeList(), this[DraftsTable.referenceUsed], this[DraftsTable.rationale],
         DraftStatus.valueOf(this[DraftsTable.status]), this[DraftsTable.guardReport].decodeList(),
+        this[DraftsTable.createdAt],
     )
 
     override suspend fun draft(id: Long): Draft? = dbQuery { DraftsTable.selectAll().where { DraftsTable.id eq id }.firstOrNull()?.toDraft() }
@@ -73,8 +75,9 @@ class ExposedDraftRepository(private val clock: Clock = Clock.systemDefaultZone(
         }
 
     override suspend fun humanEditedExamples(limit: Int): List<Draft> = dbQuery {
-        DraftsTable.selectAll().where { (DraftsTable.editedByHuman eq true) and (DraftsTable.status eq DraftStatus.SENT.name) }
-            .orderBy(DraftsTable.sentAt, SortOrder.DESC_NULLS_LAST).limit(limit).map { it.toDraft() }
+        // A correction says how the owner writes, whether the email left or was simulated
+        DraftsTable.selectAll().where { (DraftsTable.editedByHuman eq true) and (DraftsTable.status inList listOf(DraftStatus.SENT.name, DraftStatus.SIMULATED.name)) }
+            .orderBy(Coalesce(DraftsTable.sentAt, DraftsTable.simulatedAt), SortOrder.DESC_NULLS_LAST).limit(limit).map { it.toDraft() }
     }
 
     // --- Envoi : réserver, envoyer, constater. Un brouillon réservé n'est jamais renvoyé. ------------

@@ -63,7 +63,8 @@ class WriterAgent(
         val dossier = factRepo.dossier(account.id)
         val references = ReferenceLibrary.eligible(account.sector, sequence.offer)
         val examples = draftRepo.humanEditedExamples(WriterLimits.HUMAN_EXAMPLES)
-        val previous = draftRepo.draftsByStatus(DraftStatus.SENT).filter { it.enrollmentId == enrollment.id }
+        // A sequence is all real or all simulated, so only one of the two holds the earlier emails
+        val previous = (draftRepo.draftsByStatus(DraftStatus.SENT) + draftRepo.draftsByStatus(DraftStatus.SIMULATED)).filter { it.enrollmentId == enrollment.id }
 
         val context = Prompts.writerContext(contact, account, sequence, step, dossier, facts, references, examples = examples, previous = previous)
 

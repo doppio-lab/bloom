@@ -140,6 +140,7 @@ data class BloomConfig(
                 ),
                 dryRun = dryRun,
             )
+            requireRealSendingReady(mail)
 
             val discovery = DiscoverySettings(
                 sources = e.value("DISCOVERY_SOURCES", DEFAULT_DISCOVERY_SOURCES).split(',').map { it.trim().lowercase() }.toSet(),

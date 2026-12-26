@@ -26,5 +26,6 @@ internal object DraftsTable : Table("drafts") {
     val nextAttemptAt = timestamp("next_attempt_at").nullable()
     val lastError = text("last_error").nullable()
     val sendAfter = timestamp("send_after").nullable()
+    val simulatedAt = timestamp("simulated_at").nullable()
     override val primaryKey = PrimaryKey(id)
 }

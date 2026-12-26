@@ -12,6 +12,6 @@ data class MailConfig(
     /** Identité de l'expéditeur et source des données : obligation d'information RGPD art. 14 et CNIL. */
     val legalFooterFr: String,
     val legalFooterEn: String,
-    /** Tant que dryRun est vrai, rien ne part : les emails sont journalisés. Valeur par défaut. */
+    /** Tant que dryRun est vrai, rien ne part : les envois sont simulés et comptés à part. Valeur par défaut. */
     val dryRun: Boolean,
 )

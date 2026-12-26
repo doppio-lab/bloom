@@ -192,6 +192,7 @@ class ApiRoutes(
         post("/drafts/{id}/done") {
             when (completeTask(call.parameters["id"]!!.toLong())) {
                 CompleteTask.Result.DONE -> call.respond(HttpStatusCode.OK, mapOf("status" to DraftStatus.TASK_DONE.name))
+                CompleteTask.Result.SKIPPED -> call.respond(HttpStatusCode.OK, mapOf("status" to DraftStatus.SIMULATED.name))
                 CompleteTask.Result.NOT_FOUND -> call.respond(HttpStatusCode.NotFound)
                 CompleteTask.Result.NOT_A_PENDING_TASK -> call.respond(HttpStatusCode.Conflict, mapOf("error" to ApiMessages.TASK_NOT_PENDING))
             }

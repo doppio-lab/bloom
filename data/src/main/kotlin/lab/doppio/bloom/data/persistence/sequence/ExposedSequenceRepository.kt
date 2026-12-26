@@ -14,6 +14,7 @@ import lab.doppio.bloom.data.persistence.dbQuery
 import lab.doppio.bloom.data.persistence.json
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
@@ -56,7 +57,8 @@ class ExposedSequenceRepository(private val clock: Clock = Clock.systemDefaultZo
     }
 
     override suspend fun enrolledContactIds(): Set<ContactId> = dbQuery {
-        EnrollmentsTable.select(EnrollmentsTable.contactId).withDistinct().map { it[EnrollmentsTable.contactId] }.toSet()
+        EnrollmentsTable.select(EnrollmentsTable.contactId).where { EnrollmentsTable.status neq EnrollmentStatus.STOPPED_SIMULATION.name }.withDistinct()
+            .map { it[EnrollmentsTable.contactId] }.toSet()
     }
 
     override suspend fun enrollmentsOfContact(contactId: ContactId): List<Enrollment> = dbQuery {
