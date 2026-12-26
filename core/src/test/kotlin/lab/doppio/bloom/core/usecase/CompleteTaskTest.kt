@@ -5,6 +5,7 @@ import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.DraftStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import lab.doppio.bloom.core.model.EventType
 
 class CompleteTaskTest {
@@ -12,7 +13,7 @@ class CompleteTaskTest {
     private val sequences = FakeSequenceRepository()
     private val contacts = FakeContactRepository()
     private val events = FakeEventRepository()
-    private val complete = CompleteTask(drafts, sequences, contacts, events)
+    private val complete = CompleteTask(drafts, sequences, contacts, events, FakeSimulatedSendRepository(drafts, sequences))
 
     private val contact = contacts.add()
     private val enrollment = sequences.addEnrollment(contact.id, nextStep = 1)
@@ -24,6 +25,16 @@ class CompleteTaskTest {
         assertEquals(DraftStatus.TASK_DONE, drafts.status(task.id))
         assertEquals(2, sequences.enrollment(enrollment.id)!!.nextStep)
         assertEquals(listOf(EventType.LINKEDIN_TASK_DONE), events.types)
+    }
+
+    @Test
+    fun `l'étape manuelle d'une séquence simulée est passée, pas comptée comme faite`() = runTest {
+        drafts.add(enrollment.id, DraftStatus.SIMULATED)
+        val task = drafts.add(enrollment.id, DraftStatus.APPROVED, step = 1, channel = Channel.LINKEDIN)
+        assertEquals(CompleteTask.Result.SKIPPED, complete(task.id))
+        assertEquals(DraftStatus.SIMULATED, drafts.status(task.id))
+        assertEquals(2, sequences.enrollment(enrollment.id)!!.nextStep)
+        assertTrue(events.events.isEmpty())
     }
 
     @Test

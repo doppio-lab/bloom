@@ -1,6 +1,8 @@
 package lab.doppio.bloom.core.model
 
+import java.time.Instant
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 enum class DraftStatus {
@@ -8,6 +10,8 @@ enum class DraftStatus {
     /** Claimed by the sender: SMTP is being called. Never picked again, even after a crash. */
     SENDING,
     REJECTED, SENT, TASK_DONE,
+    /** Test mode (DRY_RUN=true): the step was played, nobody received anything. Never counted as sent. */
+    SIMULATED,
     /** Gave up after repeated SMTP errors, or interrupted while sending: a human checks the sent folder. */
     FAILED,
 }
@@ -25,4 +29,6 @@ data class Draft(
     val rationale: String,
     val status: DraftStatus,
     val guardReport: List<String> = emptyList(),
+    /** When it was written, once stored. Not part of the API: see DraftView.fromTestMode. */
+    @Transient val createdAt: Instant? = null,
 )

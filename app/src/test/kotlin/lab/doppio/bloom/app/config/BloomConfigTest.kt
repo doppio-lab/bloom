@@ -16,6 +16,9 @@ class BloomConfigTest {
     private fun env(vararg extra: Pair<String, String>): Map<String, String> =
         mapOf("ADMIN_PASSWORD" to secret, "UNSUBSCRIBE_SECRET" to "fedcba9876543210", "ANTHROPIC_API_KEY" to "sk-test") + extra
 
+    /** What real sending needs on top of DRY_RUN=false. */
+    private val realSending = arrayOf("MAILBOXES" to "a@doppio.test:pw:A", "PUBLIC_BASE_URL" to "https://bloom.doppio.test")
+
     @Test
     fun `defaults apply when only the required values are set`() {
         val c = BloomConfig.from(env())
@@ -116,7 +119,7 @@ class BloomConfigTest {
     fun `explicit values override the defaults`() {
         val c = BloomConfig.from(
             env(
-                "PORT" to "9090", "DB_USER" to "u", "SMTP_PORT" to "465", "DRY_RUN" to "false", "MAX_PER_MAILBOX_PER_DAY" to "10",
+                "PORT" to "9090", "DB_USER" to "u", "SMTP_PORT" to "465", "DRY_RUN" to "false", *realSending, "MAX_PER_MAILBOX_PER_DAY" to "10",
                 "SENDER_NAME" to "Alex", "LLM_DAILY_TOKEN_BUDGET" to "500000", "DISCOVERY_SOURCES" to " BODACC , ted ",
                 "DISCOVERY_EXCLUDE" to "Acme, ,Globex", "CODEUR_MIN_BUDGET" to "2500",
             ),
@@ -155,6 +158,27 @@ class BloomConfigTest {
         assertFailsWith<IllegalArgumentException> { BloomConfig.from(env() - "UNSUBSCRIBE_SECRET") }
         assertFailsWith<IllegalArgumentException> { BloomConfig.from(env("ADMIN_PASSWORD" to "change-me")) }
         assertFailsWith<IllegalArgumentException> { BloomConfig.from(env("UNSUBSCRIBE_SECRET" to "short")) }
+    }
+
+    @Test
+    fun `l'envoi réel est refusé sans boîte d'envoi`() {
+        val error = assertFailsWith<IllegalStateException> { BloomConfig.from(env("DRY_RUN" to "false", "PUBLIC_BASE_URL" to "https://bloom.doppio.test")) }
+        assertTrue("MAILBOXES" in error.message.orEmpty(), error.message)
+        assertTrue(BloomConfig.from(env("DRY_RUN" to "true")).mail.mailboxes.isEmpty(), "test mode needs none")
+    }
+
+    @Test
+    fun `l'envoi réel est refusé quand les liens de désinscription ne mènent nulle part`() {
+        val refused = listOf(
+            "http://localhost:8080", "https://localhost", "http://bloom.doppio.test", "https://127.0.0.1", "https://192.168.1.10:8080",
+            "https://[::1]", "https://bloom", "https://bloom.local", "bloom.doppio.test", "https://",
+        )
+        refused.forEach { url ->
+            val error = assertFailsWith<IllegalStateException>(url) { BloomConfig.from(env("DRY_RUN" to "false", "MAILBOXES" to "a@doppio.test:pw:A", "PUBLIC_BASE_URL" to url)) }
+            assertTrue("PUBLIC_BASE_URL" in error.message.orEmpty(), error.message)
+        }
+        assertFalse(BloomConfig.from(env("DRY_RUN" to "false", *realSending)).mail.dryRun)
+        assertEquals("http://localhost:8080", BloomConfig.from(env("DRY_RUN" to "true")).mail.publicBaseUrl, "test mode accepts a local address")
     }
 
     @Test

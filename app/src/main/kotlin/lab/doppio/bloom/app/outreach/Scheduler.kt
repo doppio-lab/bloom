@@ -10,6 +10,7 @@ import lab.doppio.bloom.core.usecase.PlanDrafts
 import lab.doppio.bloom.core.usecase.ProcessReplies
 import lab.doppio.bloom.core.usecase.RunPeriodicJobs
 import lab.doppio.bloom.core.usecase.SendNextApproved
+import lab.doppio.bloom.core.usecase.SwitchSendingMode
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.ComparableTimeMark
@@ -44,6 +45,7 @@ data class LoopIntervals(
 class Scheduler(
     private val gate: LeaderGate,
     private val draftRepo: DraftRepository,
+    private val switchSendingMode: SwitchSendingMode,
     private val planDrafts: PlanDrafts,
     private val sendNextApproved: SendNextApproved,
     private val processReplies: ProcessReplies,
@@ -54,7 +56,7 @@ class Scheduler(
     private val log = LoggerFactory.getLogger(javaClass)
 
     private companion object {
-        /** A standby instance asks for the loops' lock again after this long. */
+        /** A standby instance asks for the loops' lock again after this long, and a failed change of mode is tried again. */
         const val LOCK_RETRY_SECONDS = 30L
 
         /** A loop is stalled after this many missed passes, and never before [STALLED_AFTER_AT_LEAST]: planning waits for the model. */
@@ -68,8 +70,14 @@ class Scheduler(
     /** When each loop last ended a pass (or started), and how often it should. */
     private val passes = ConcurrentHashMap<String, Pair<ComparableTimeMark, Duration>>()
 
-    /** True when a loop of this instance has not ended a pass for a long time. A standby instance has no loop to stall. */
-    fun stalled(): Boolean = passes.values.any { (last, every) -> last.elapsedNow() > maxOf(every * MISSED_PASSES, STALLED_AFTER_AT_LEAST) }
+    /** The change of sending mode failed at startup: no loop runs until it goes through. */
+    @Volatile private var switchFailed = false
+
+    /**
+     * True when a loop of this instance has not ended a pass for a long time, or when none could start because the
+     * change of sending mode failed. A standby instance has no loop to stall.
+     */
+    fun stalled(): Boolean = switchFailed || passes.values.any { (last, every) -> last.elapsedNow() > maxOf(every * MISSED_PASSES, STALLED_AFTER_AT_LEAST) }
 
     fun start(scope: CoroutineScope) {
         jobs = scope
@@ -82,11 +90,33 @@ class Scheduler(
             // Avant toute boucle : un brouillon resté SENDING date d'avant le redémarrage
             val interrupted = draftRepo.reconcileInterruptedSends()
             if (interrupted > 0) log.warn("$interrupted email(s) interrompu(s) pendant l'envoi, passés en FAILED : vérifier la boîte d'envoi")
+            switchMode()
             runCatching { runPeriodicJobs.reconcileInterrupted() }.onFailure { log.error("Tâches interrompues non reprises", it) }
             loop("planification", intervals.plan) { planDrafts() }
             loop("envoi", intervals.send) { sendNextApproved() }
             loop("relève", intervals.replies) { processReplies() }
             loop("nuit", intervals.periodic) { runPeriodicJobs(spawn = { job -> jobs?.launch { job() } ?: job() }) }
+        }
+    }
+
+    /** Before any loop: what was done in test mode must be put aside before the first real send. Tried until it works. */
+    private suspend fun switchMode() {
+        while (true) {
+            try {
+                if (gate.ensureLeader()) {
+                    switchSendingMode()?.let {
+                        log.warn("Mode d'envoi changé : ${it.closedSequences} séquence(s) simulée(s) close(s), ${it.reopenedEmails} email(s) approuvé(s) renvoyé(s) en validation")
+                    }
+                    switchFailed = false
+                    return
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                switchFailed = true
+                log.error("Changement de mode d'envoi en échec, aucune boucle ne démarre : nouvel essai dans $LOCK_RETRY_SECONDS s", e)
+            }
+            delay(LOCK_RETRY_SECONDS * 1_000)
         }
     }
 

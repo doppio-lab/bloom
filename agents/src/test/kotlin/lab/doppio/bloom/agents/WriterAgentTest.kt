@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.Account
 import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.Contact
+import lab.doppio.bloom.core.model.Draft
 import lab.doppio.bloom.core.model.DraftStatus
 import lab.doppio.bloom.core.model.Enrollment
 import lab.doppio.bloom.core.model.EnrollmentStatus
@@ -14,6 +15,7 @@ import lab.doppio.bloom.core.model.Persona
 import lab.doppio.bloom.core.model.Sector
 import lab.doppio.bloom.core.model.Sequence
 import lab.doppio.bloom.core.model.SequenceStep
+import lab.doppio.bloom.core.port.DraftRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,7 +43,7 @@ class WriterAgentTest {
         cited = """["a2"]""",
     )
 
-    private fun writer(executor: CannedExecutor, maxRepairs: Int = 2) = WriterAgent(
+    private fun writer(executor: CannedExecutor, maxRepairs: Int = 2, draftRepo: DraftRepository = this.draftRepo) = WriterAgent(
         llm = fakeLlm(executor),
         accountRepo = FakeAccountRepository(listOf(Account(id = 1, name = "Acme", sector = Sector.OTHER))),
         contactRepo = FakeContactRepository(listOf(Contact(id = 3, accountId = 1, fullName = "Claire Martin", role = "CTO", persona = Persona.CTO, email = "claire@acme.test", dataSource = "annuaire"))),
@@ -119,6 +121,22 @@ class WriterAgentTest {
         val draft = draftRepo.created.single()
         assertEquals("Crash au paiement", draft.subject)
         assertEquals("""{"attempts":2,"publishable":true}""", eventRepo.events.single().payload)
+    }
+
+    @Test
+    fun `en mode test, la relance connaît l'email simulé qui la précède`() = runTest {
+        val first = Draft(
+            id = 1, enrollmentId = enrollment.id, stepIndex = 0, channel = Channel.EMAIL, subject = "Crash au paiement", body = "Votre version 5.2",
+            citedFactIds = emptyList(), referenceUsed = null, rationale = "angle", status = DraftStatus.SIMULATED,
+        )
+        val stored = object : DraftRepository by draftRepo {
+            override suspend fun draftsByStatus(status: DraftStatus, channel: Channel?): List<Draft> =
+                listOf(first, first.copy(id = 2, enrollmentId = 99, subject = "Autre séquence")).filter { it.status == status }
+        }
+        val executor = CannedExecutor(good)
+        writer(executor, draftRepo = stored).draft(enrollment, sequence, step)
+        assertTrue("- Crash au paiement : Votre version 5.2" in executor.userText(0), executor.userText(0))
+        assertFalse("Autre séquence" in executor.userText(0))
     }
 
     @Test

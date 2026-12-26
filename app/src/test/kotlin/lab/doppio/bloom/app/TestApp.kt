@@ -39,7 +39,9 @@ import lab.doppio.bloom.core.port.PageReadRepository
 import lab.doppio.bloom.core.port.ReplyClassifier
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.Researcher
+import lab.doppio.bloom.core.port.SendingModeRepository
 import lab.doppio.bloom.core.port.SequenceRepository
+import lab.doppio.bloom.core.port.SimulatedSendRepository
 import lab.doppio.bloom.core.usecase.FakeAccountRepository
 import lab.doppio.bloom.core.usecase.FakeAgentRunRepository
 import lab.doppio.bloom.core.usecase.FakeDealRepository
@@ -64,7 +66,9 @@ import lab.doppio.bloom.core.usecase.FakeOfficerRepository
 import lab.doppio.bloom.core.usecase.FakePageReadRepository
 import lab.doppio.bloom.core.usecase.FakeReplyRepository
 import lab.doppio.bloom.core.usecase.FakeResearcher
+import lab.doppio.bloom.core.usecase.FakeSendingModeRepository
 import lab.doppio.bloom.core.usecase.FakeSequenceRepository
+import lab.doppio.bloom.core.usecase.FakeSimulatedSendRepository
 import lab.doppio.bloom.core.usecase.WEDNESDAY_MORNING
 import lab.doppio.bloom.core.usecase.clockAt
 import lab.doppio.bloom.core.usecase.emailSequence
@@ -92,6 +96,9 @@ class TestPorts {
     val facts = FakeFactRepository()
     val sequences = FakeSequenceRepository().apply { sequences += emailSequence() }
     val drafts = FakeDraftRepository()
+    val simulations = FakeSimulatedSendRepository(drafts, sequences)
+    val modes = FakeSendingModeRepository()
+    val mailSender = FakeMailSender()
     val replies = FakeReplyRepository()
     val deals = FakeDealRepository()
     val events = FakeEventRepository()
@@ -109,6 +116,8 @@ class TestPorts {
         single<FactRepository> { facts }
         single<SequenceRepository> { sequences }
         single<DraftRepository> { drafts }
+        single<SimulatedSendRepository> { simulations }
+        single<SendingModeRepository> { modes }
         single<ReplyRepository> { replies }
         single<DealRepository> { deals }
         single<EventRepository> { events }
@@ -123,7 +132,7 @@ class TestPorts {
         single<Researcher> { FakeResearcher() }
         single<ReplyClassifier> { FakeClassifier() }
         single<Coach> { FakeCoach() }
-        single<MailSender> { FakeMailSender() }
+        single<MailSender> { mailSender }
         single<Inbox> { FakeInbox() }
         single<Discovery> { FakeDiscovery() }
         single<DemandReplyRepository> { demands }

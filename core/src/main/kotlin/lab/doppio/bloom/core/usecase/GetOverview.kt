@@ -20,6 +20,7 @@ import lab.doppio.bloom.core.port.DraftRepository
 import lab.doppio.bloom.core.port.EventRepository
 import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.ReplyRepository
+import lab.doppio.bloom.core.port.SendingModeRepository
 import lab.doppio.bloom.core.sequence.SequenceEngine
 
 @Serializable data class Kpis(
@@ -40,6 +41,10 @@ import lab.doppio.bloom.core.sequence.SequenceEngine
     val mailboxes: Int = 0,
     /** Start of the next sending window, whatever the queue holds. */
     val nextSendAt: String? = null,
+    /** Emails simulated over the period. They count nowhere else. */
+    val simulated: Int = 0,
+    /** When real sending was last turned on or off, null when it never was. */
+    val modeSince: String? = null,
 )
 
 /** The numbers of the dashboard: funnel, queues, pipeline, agent usage, activity and conversion per signal. */
@@ -55,6 +60,7 @@ class GetOverview(
     private val clock: Clock,
     private val dryRun: Boolean,
     private val mailboxCount: Int,
+    private val modes: SendingModeRepository,
 ) {
     suspend operator fun invoke(days: Int): Overview {
         val since = clock.instant().minus(days.toLong(), ChronoUnit.DAYS)
@@ -84,6 +90,8 @@ class GetOverview(
             activity = activity(),
             mailboxes = mailboxCount,
             nextSendAt = SequenceEngine.nextSendingSlot(clock.instant(), policy).toString(),
+            simulated = eventRepo.countEvents(EventType.EMAIL_SIMULATED, since),
+            modeSince = modes.current().since?.toString(),
         )
     }
 

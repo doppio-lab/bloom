@@ -18,6 +18,7 @@ import lab.doppio.bloom.core.port.DraftRepository
 import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.SequenceRepository
+import lab.doppio.bloom.core.port.SimulatedSendRepository
 
 /** The columns of the board, in the order of the journey. */
 @Serializable
@@ -38,6 +39,8 @@ data class BoardCard(
     val contactId: ContactId? = null, val contactName: String? = null, val contactRole: String? = null,
     val draftId: Long? = null, val replyId: Long? = null, val replyIntent: ReplyIntent? = null,
     val step: Int? = null, val stepCount: Int? = null,
+    /** The sequence of this card contains a simulated step (TO_START: the previous one did). This person received nothing. */
+    val simulated: Boolean = false,
 )
 
 @Serializable
@@ -56,6 +59,7 @@ class GetBoard(
     private val replyRepo: ReplyRepository,
     private val dealRepo: DealRepository,
     private val factRepo: FactRepository,
+    private val simulations: SimulatedSendRepository,
 ) {
     suspend operator fun invoke(): Board {
         val rows = accountRepo.accountsByScore(AccountRepository.ALL).associateBy { it.account.id }
@@ -106,6 +110,7 @@ class GetBoard(
         // A failed draft counts as open, so the sequence waits on it until a human checks the sent folder
         val failed = draftRepo.draftsByStatus(DraftStatus.FAILED).groupBy { it.enrollmentId }
         val approved = (draftRepo.draftsByStatus(DraftStatus.APPROVED) + draftRepo.draftsByStatus(DraftStatus.SENDING)).groupBy { it.enrollmentId }
+        val simulated = simulations.simulatedEnrollmentIds()
         for (e in sequenceRepo.activeEnrollments()) {
             if (e.contactId in replied) continue
             val contact = contactById[e.contactId] ?: continue
@@ -128,11 +133,13 @@ class GetBoard(
                 draftId = draft?.id,
                 step = draft?.let { it.stepIndex + 1 } ?: e.nextStep.coerceAtLeast(1),
                 stepCount = stepCounts[e.sequenceId],
+                simulated = e.id in simulated,
             )
         }
 
-        // 4. Not started: nobody of the account was ever enrolled. An address that opposed prospecting is never offered
+        // 4. Not started: nobody of the account was ever enrolled, except in a test sequence closed since. An address that opposed prospecting is never offered
         val enrolled = sequenceRepo.enrolledContactIds()
+        val testOnly = simulations.closedContactIds()
         val byAccount = contacts.groupBy { it.accountId }
         for ((accountId, people) in byAccount) {
             if (accountId in meetings || people.any { it.id in enrolled || it.id in replied }) continue
@@ -140,7 +147,7 @@ class GetBoard(
             val reachable = people.firstOrNull { it.email != null && !replyRepo.isSuppressed(it.email) }
             val withoutEmail = people.firstOrNull { it.email == null }
             when {
-                reachable != null -> cards += card(row, BoardStage.TO_START, BoardAction.START_SEQUENCE, reachable)
+                reachable != null -> cards += card(row, BoardStage.TO_START, BoardAction.START_SEQUENCE, reachable).copy(simulated = reachable.id in testOnly)
                 withoutEmail != null -> cards += card(row, BoardStage.TO_START, BoardAction.ADD_EMAIL, withoutEmail)
             }
         }

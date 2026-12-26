@@ -31,6 +31,8 @@ import lab.doppio.bloom.core.model.PageRead
 import lab.doppio.bloom.core.model.Persona
 import lab.doppio.bloom.core.model.ReplyClassification
 import lab.doppio.bloom.core.model.ReplyIntent
+import lab.doppio.bloom.core.model.SendingMode
+import lab.doppio.bloom.core.model.SendingModeState
 import lab.doppio.bloom.core.model.Sequence
 import lab.doppio.bloom.core.model.SequenceStep
 import lab.doppio.bloom.core.model.Signal
@@ -74,7 +76,9 @@ import lab.doppio.bloom.core.port.ReplyClassifier
 import lab.doppio.bloom.core.port.ReplyRepository
 import lab.doppio.bloom.core.port.ReplyRow
 import lab.doppio.bloom.core.port.Researcher
+import lab.doppio.bloom.core.port.SendingModeRepository
 import lab.doppio.bloom.core.port.SequenceRepository
+import lab.doppio.bloom.core.port.SimulatedSendRepository
 import lab.doppio.bloom.core.port.Transactions
 import lab.doppio.bloom.core.scoring.ScoreBreakdown
 import java.time.Clock
@@ -112,7 +116,7 @@ class FakeSequenceRepository : SequenceRepository {
     override suspend fun enrollment(id: Long): Enrollment? = enrollments[id]
     override suspend fun activeEnrollments(): List<Enrollment> = enrollments.values.filter { it.status == EnrollmentStatus.ACTIVE }
     override suspend fun pausedEnrollments(): List<Enrollment> = enrollments.values.filter { it.status == EnrollmentStatus.PAUSED }
-    override suspend fun enrolledContactIds(): Set<ContactId> = enrollments.values.map { it.contactId }.toSet()
+    override suspend fun enrolledContactIds(): Set<ContactId> = enrollments.values.filter { it.status != EnrollmentStatus.STOPPED_SIMULATION }.map { it.contactId }.toSet()
     override suspend fun enrollmentsOfContact(contactId: ContactId): List<Enrollment> = enrollments.values.filter { it.contactId == contactId }
     override suspend fun advance(enrollmentId: Long, nextStep: Int, threadMessageId: String?) {
         enrollments[enrollmentId] = enrollments.getValue(enrollmentId).copy(nextStep = nextStep)
@@ -157,8 +161,8 @@ class FakeDraftRepository : DraftRepository {
     val failures = mutableListOf<Pair<Long, String>>()
     private var nextId = 1L
 
-    fun add(enrollmentId: Long, status: DraftStatus, step: Int = 0, channel: Channel = Channel.EMAIL, body: String = "Bonjour"): Draft {
-        val d = Draft(nextId++, enrollmentId, step, channel, "Sujet", body, emptyList(), null, "", status)
+    fun add(enrollmentId: Long, status: DraftStatus, step: Int = 0, channel: Channel = Channel.EMAIL, body: String = "Bonjour", createdAt: Instant? = null): Draft {
+        val d = Draft(nextId++, enrollmentId, step, channel, "Sujet", body, emptyList(), null, "", status, createdAt = createdAt)
         drafts[d.id] = d
         return d
     }
@@ -166,7 +170,7 @@ class FakeDraftRepository : DraftRepository {
     fun status(id: Long) = drafts.getValue(id).status
 
     override suspend fun hasOpenDraft(enrollmentId: Long, stepIndex: Int): Boolean =
-        drafts.values.any { it.enrollmentId == enrollmentId && it.stepIndex == stepIndex && it.status in setOf(DraftStatus.PENDING_REVIEW, DraftStatus.APPROVED, DraftStatus.SENDING) }
+        drafts.values.any { it.enrollmentId == enrollmentId && it.stepIndex == stepIndex && it.status in setOf(DraftStatus.PENDING_REVIEW, DraftStatus.APPROVED, DraftStatus.SENDING, DraftStatus.SIMULATED) }
     override suspend fun rejectedDrafts(enrollmentId: Long, stepIndex: Int): Int = rejections[enrollmentId to stepIndex] ?: 0
     override suspend fun createDraft(d: Draft): Long { val id = nextId++; drafts[id] = d.copy(id = id); return id }
     override suspend fun draft(id: Long): Draft? = drafts[id]
@@ -215,6 +219,49 @@ class FakeDraftRepository : DraftRepository {
     override suspend fun enrollmentByMessageId(messageId: String): Long? = messageIdToEnrollment[messageId]
 }
 
+/** Simulations over the same drafts and enrollments as the other fakes, as the real one works on the same tables. */
+class FakeSimulatedSendRepository(private val drafts: FakeDraftRepository, private val sequences: FakeSequenceRepository) : SimulatedSendRepository {
+    val simulatedToday = mutableMapOf<String, Int>()
+    val lastSimulated = mutableMapOf<String, Instant>()
+
+    /** Mailbox of the last simulated email of an enrollment. */
+    val mailboxes = mutableMapOf<Long, String>()
+
+    override suspend fun recordSimulated(draft: Draft, mailbox: String?, now: Instant?): Boolean {
+        if (drafts.drafts.getValue(draft.id).status != DraftStatus.APPROVED) return false
+        drafts.drafts[draft.id] = draft.copy(status = DraftStatus.SIMULATED)
+        mailbox?.let { mailboxes[draft.enrollmentId] = it }
+        sequences.advance(draft.enrollmentId, draft.stepIndex + 1)
+        return true
+    }
+    override suspend fun isSimulated(enrollmentId: Long): Boolean = enrollmentId in simulatedEnrollmentIds()
+    override suspend fun simulatedEnrollmentIds(): Set<Long> = drafts.drafts.values.filter { it.status == DraftStatus.SIMULATED }.map { it.enrollmentId }.toSet()
+    override suspend fun closedContactIds(): Set<ContactId> =
+        sequences.enrollments.values.filter { it.status == EnrollmentStatus.STOPPED_SIMULATION }.map { it.contactId }.toSet()
+    override suspend fun simulatedTodayBy(mailbox: String, since: Instant): Int = simulatedToday[mailbox] ?: 0
+    override suspend fun lastSimulatedAt(mailbox: String): Instant? = lastSimulated[mailbox]
+    override suspend fun simulatedMailboxOf(enrollmentId: Long): String? = mailboxes[enrollmentId]
+    override suspend fun closeSimulatedSequences(): Int {
+        val closable = setOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.PAUSED, EnrollmentStatus.COMPLETED)
+        val ids = simulatedEnrollmentIds()
+        drafts.drafts.values.filter { it.enrollmentId in ids && it.status in DraftRepository.UNDECIDED }
+            .forEach { drafts.drafts[it.id] = it.copy(status = DraftStatus.REJECTED) }
+        return ids.filter { sequences.status(it) in closable }.onEach { sequences.setEnrollmentStatus(it, EnrollmentStatus.STOPPED_SIMULATION) }.size
+    }
+    override suspend fun reopenApprovedEmails(): Int {
+        val approved = drafts.drafts.values.filter { it.status == DraftStatus.APPROVED && it.channel == Channel.EMAIL }
+        approved.forEach { drafts.drafts[it.id] = it.copy(status = DraftStatus.PENDING_REVIEW) }
+        return approved.size
+    }
+}
+
+class FakeSendingModeRepository(var state: SendingModeState = SendingModeState(SendingMode.TEST, null)) : SendingModeRepository {
+    var failure: Exception? = null
+
+    override suspend fun current(): SendingModeState { failure?.let { throw it }; return state }
+    override suspend fun record(mode: SendingMode, since: Instant) { state = SendingModeState(mode, since) }
+}
+
 class FakeReplyRepository : ReplyRepository {
     val suppressed = mutableMapOf<String, String>()
     val saved = mutableListOf<ReplyIntent>()
@@ -246,7 +293,7 @@ class FakeEventRepository : EventRepository {
 
     override suspend fun logEvent(type: EventType, accountId: AccountId?, contactId: ContactId?, draftId: Long?, payload: String) { events += type to payload }
     override suspend fun lastEvent(type: EventType): Pair<String, Instant>? = null
-    override suspend fun countEvents(type: EventType, since: Instant): Int = 0
+    override suspend fun countEvents(type: EventType, since: Instant): Int = types.count { it == type }
     override suspend fun eventTimes(types: Set<EventType>, since: Instant): List<Pair<EventType, Instant>> = emptyList()
     override suspend fun eventsSince(since: Instant): List<Triple<EventType, Long?, Instant>> = emptyList()
 }

@@ -20,12 +20,13 @@ class SendNextApprovedTest {
     private val replies = FakeReplyRepository()
     private val events = FakeEventRepository()
     private val sender = FakeMailSender()
+    private val simulations = FakeSimulatedSendRepository(drafts, sequences)
     private val contact: Contact = contacts.add()
     private val enrollment = sequences.addEnrollment(contact.id)
     private val draft = drafts.add(enrollment.id, DraftStatus.APPROVED, body = "Bonjour [F:abc]")
 
-    private fun send(now: Instant = WEDNESDAY_MORNING, mailboxes: List<lab.doppio.bloom.core.model.Mailbox> = listOf(mailboxA)) =
-        SendNextApproved(drafts, sequences, contacts, replies, events, sender, mailboxes, policy, clockAt(now))
+    private fun send(now: Instant = WEDNESDAY_MORNING, mailboxes: List<lab.doppio.bloom.core.model.Mailbox> = listOf(mailboxA), dryRun: Boolean = false) =
+        SendNextApproved(drafts, sequences, contacts, replies, events, sender, simulations, mailboxes, policy, clockAt(now), dryRun)
 
     @Test
     fun `outside the sending window nothing is sent`() = runTest {
@@ -154,5 +155,79 @@ class SendNextApprovedTest {
         drafts.mailboxes[enrollment.id] = "partie@doppio.test"
         send()()
         assertEquals(mailboxA, sender.sent.single().mailbox)
+    }
+
+    // --- Test mode ------------------------------------------------------------------------------
+
+    @Test
+    fun `en mode test, l'email est simulé, la séquence avance et rien ne part`() = runTest {
+        send(dryRun = true)()
+        assertTrue(sender.sent.isEmpty())
+        assertTrue(drafts.claims.isEmpty(), "no Message-ID, no thread")
+        assertTrue(drafts.sent.isEmpty())
+        assertEquals(DraftStatus.SIMULATED, drafts.status(draft.id))
+        assertEquals(1, sequences.enrollment(enrollment.id)!!.nextStep)
+        assertEquals(listOf(EventType.EMAIL_SIMULATED), events.types)
+    }
+
+    @Test
+    fun `le mode test garde la fenêtre d'envoi et les oppositions`() = runTest {
+        send(Instant.parse("2026-11-06T09:00:00Z"), dryRun = true)() // Friday
+        assertEquals(DraftStatus.APPROVED, drafts.status(draft.id))
+        replies.suppressed[contact.email!!] = "opposition"
+        send(dryRun = true)()
+        assertEquals(DraftStatus.REJECTED, drafts.status(draft.id))
+        assertTrue(events.events.isEmpty())
+    }
+
+    @Test
+    fun `le mode test suit ses propres plafonds, pas ceux des vrais envois`() = runTest {
+        drafts.sentToday[mailboxA.address] = 2
+        drafts.lastSent[mailboxA.address] = WEDNESDAY_MORNING.minusSeconds(1)
+        simulations.simulatedToday[mailboxA.address] = 2
+        send(dryRun = true)()
+        assertEquals(DraftStatus.APPROVED, drafts.status(draft.id), "its own cap is reached")
+        simulations.simulatedToday.clear()
+        simulations.lastSimulated[mailboxA.address] = WEDNESDAY_MORNING.minusSeconds(60)
+        send(dryRun = true)()
+        assertEquals(DraftStatus.APPROVED, drafts.status(draft.id), "its own spacing is not over")
+        simulations.lastSimulated.clear()
+        send(dryRun = true)()
+        assertEquals(DraftStatus.SIMULATED, drafts.status(draft.id))
+    }
+
+    @Test
+    fun `les simulations ne comptent pas dans les plafonds des vrais envois`() = runTest {
+        simulations.simulatedToday[mailboxA.address] = 2
+        simulations.lastSimulated[mailboxA.address] = WEDNESDAY_MORNING
+        send()()
+        assertEquals(1, sender.sent.size)
+    }
+
+    @Test
+    fun `en mode test, la relance d'une vraie séquence attend sans retenir les autres emails`() = runTest {
+        drafts.mailboxes[enrollment.id] = mailboxA.address // its first email really left
+        val other = drafts.add(sequences.addEnrollment(contacts.add(email = "joe@client.test").id).id, DraftStatus.APPROVED)
+        send(dryRun = true)()
+        assertEquals(DraftStatus.APPROVED, drafts.status(draft.id))
+        assertEquals(DraftStatus.SIMULATED, drafts.status(other.id))
+    }
+
+    @Test
+    fun `en mode test, la relance est simulée depuis la boîte du premier email`() = runTest {
+        simulations.mailboxes[enrollment.id] = mailboxB.address
+        simulations.simulatedToday[mailboxB.address] = 2
+        send(mailboxes = listOf(mailboxA, mailboxB), dryRun = true)()
+        assertEquals(DraftStatus.APPROVED, drafts.status(draft.id), "it waits for its mailbox")
+    }
+
+    @Test
+    fun `en réel, rien ne part dans une séquence commencée par une simulation, et elle est close`() = runTest {
+        drafts.add(enrollment.id, DraftStatus.SIMULATED)
+        send()()
+        assertTrue(sender.sent.isEmpty())
+        assertEquals(DraftStatus.REJECTED, drafts.status(draft.id))
+        assertEquals(EnrollmentStatus.STOPPED_SIMULATION, sequences.status(enrollment.id), "or the planner would write another one")
+        assertTrue(events.events.isEmpty())
     }
 }

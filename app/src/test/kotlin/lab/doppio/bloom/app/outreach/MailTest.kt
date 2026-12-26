@@ -7,6 +7,9 @@ import jakarta.mail.Flags
 import jakarta.mail.MessagingException
 import jakarta.mail.Session
 import jakarta.mail.internet.MimeMessage
+import kotlinx.coroutines.test.runTest
+import lab.doppio.bloom.app.testConfig
+import lab.doppio.bloom.core.model.Mailbox
 import lab.doppio.bloom.core.port.SendRefused
 import org.eclipse.angus.mail.smtp.SMTPSendFailedException
 import java.net.SocketTimeoutException
@@ -67,5 +70,16 @@ class MailTest {
         assertTrue(term.match(Received(since.minusSeconds(90 * 86_400), seen = false)), "unread, however old")
         assertTrue(term.match(Received(since.plusSeconds(2 * 86_400), seen = true)), "read on a phone two days later")
         assertFalse(term.match(Received(since.minusSeconds(2 * 86_400), seen = true)), "read long ago")
+    }
+
+    @Test
+    fun `en mode test, la passerelle refuse d'envoyer au lieu de faire semblant`() = runTest {
+        val config = testConfig().mail
+        assertTrue(config.dryRun)
+        val gateway = EmailGateway(config, UnsubscribeTokens("fedcba9876543210"))
+        val error = assertFailsWith<SendRefused> {
+            gateway.send(Mailbox("a@doppio.test", "pw", "A"), "jane@acme.test", "Objet", "Bonjour", 7, "fr", null, "<id@doppio.test>")
+        }
+        assertTrue("DRY_RUN" in error.message.orEmpty(), error.message)
     }
 }

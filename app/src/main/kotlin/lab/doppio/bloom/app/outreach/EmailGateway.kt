@@ -12,13 +12,10 @@ import lab.doppio.bloom.core.model.Mailbox
 import lab.doppio.bloom.core.port.MailSender
 import lab.doppio.bloom.core.port.SendRefused
 import org.eclipse.angus.mail.smtp.SMTPSendFailedException
-import org.slf4j.LoggerFactory
 import java.util.Properties
 import java.util.UUID
 
 class EmailGateway(private val config: MailConfig, private val tokens: UnsubscribeTokens) : MailSender {
-    private val log = LoggerFactory.getLogger(javaClass)
-
     private fun session(mailbox: Mailbox): Session = Session.getInstance(
         Properties().apply {
             put("mail.smtp.host", config.smtpHost)
@@ -57,13 +54,10 @@ class EmailGateway(private val config: MailConfig, private val tokens: Unsubscri
         inReplyTo: String?,
         messageId: String,
     ): String = withContext(Dispatchers.IO) {
+        // Simulations are recorded by SendNextApproved and never come here. Pretending would record a send that never was
+        if (config.dryRun) throw SendRefused("DRY_RUN=true : aucun email ne part")
         val unsubscribeUrl = unsubscribeUrl(contactId)
         val fullBody = body + footer(contactId, language)
-
-        if (config.dryRun) {
-            log.info("[DRY RUN] {} -> {} | {}\n{}", mailbox.address, to, subject, fullBody)
-            return@withContext messageId
-        }
         val session = session(mailbox)
         val msg = object : MimeMessage(session) {
             override fun updateMessageID() { setHeader("Message-ID", messageId) }

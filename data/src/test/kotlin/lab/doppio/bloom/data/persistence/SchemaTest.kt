@@ -11,6 +11,7 @@ import lab.doppio.bloom.data.persistence.discovery.DemandRepliesTable
 import lab.doppio.bloom.data.persistence.discovery.DemandsTable
 import lab.doppio.bloom.data.persistence.discovery.DiscoverySeenTable
 import lab.doppio.bloom.data.persistence.draft.DraftsTable
+import lab.doppio.bloom.data.persistence.draft.SendingModeTable
 import lab.doppio.bloom.data.persistence.event.EventsTable
 import lab.doppio.bloom.data.persistence.fact.DossiersTable
 import lab.doppio.bloom.data.persistence.fact.FactsTable
@@ -30,7 +31,7 @@ import kotlin.test.assertEquals
 class SchemaTest {
     private val tables: List<Table> = listOf(
         AccountsTable, BlocklistTable, OfficersTable, ContactsTable, FactsTable, SignalsTable, DossiersTable,
-        SequencesTable, EnrollmentsTable, DraftsTable, RepliesTable, SuppressionsTable, DealsTable, JobRunsTable,
+        SequencesTable, EnrollmentsTable, DraftsTable, SendingModeTable, RepliesTable, SuppressionsTable, DealsTable, JobRunsTable,
         EventsTable, AgentRunsTable, DiscoverySeenTable, DemandsTable, DemandRepliesTable, AccountJobBoardsTable,
     )
 

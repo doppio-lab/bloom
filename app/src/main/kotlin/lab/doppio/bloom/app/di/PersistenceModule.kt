@@ -15,7 +15,9 @@ import lab.doppio.bloom.core.port.JobRunRepository
 import lab.doppio.bloom.core.port.OfficerRepository
 import lab.doppio.bloom.core.port.PageReadRepository
 import lab.doppio.bloom.core.port.ReplyRepository
+import lab.doppio.bloom.core.port.SendingModeRepository
 import lab.doppio.bloom.core.port.SequenceRepository
+import lab.doppio.bloom.core.port.SimulatedSendRepository
 import lab.doppio.bloom.core.port.Transactions
 import lab.doppio.bloom.data.persistence.PostgresCheck
 import lab.doppio.bloom.data.persistence.ExposedTransactions
@@ -27,6 +29,8 @@ import lab.doppio.bloom.data.persistence.deal.ExposedDealRepository
 import lab.doppio.bloom.data.persistence.discovery.ExposedDemandReplyRepository
 import lab.doppio.bloom.data.persistence.discovery.ExposedDiscoveryStateRepository
 import lab.doppio.bloom.data.persistence.draft.ExposedDraftRepository
+import lab.doppio.bloom.data.persistence.draft.ExposedSendingModeRepository
+import lab.doppio.bloom.data.persistence.draft.ExposedSimulatedSendRepository
 import lab.doppio.bloom.data.persistence.event.ExposedEventRepository
 import lab.doppio.bloom.data.persistence.event.ExposedPageReadRepository
 import lab.doppio.bloom.data.persistence.fact.ExposedFactRepository
@@ -48,6 +52,8 @@ val persistenceModule: Module = module {
     singleOf(::ExposedFactRepository) { bind<FactRepository>() }
     singleOf(::ExposedSequenceRepository) { bind<SequenceRepository>() }
     singleOf(::ExposedDraftRepository) { bind<DraftRepository>() }
+    singleOf(::ExposedSimulatedSendRepository) { bind<SimulatedSendRepository>() }
+    singleOf(::ExposedSendingModeRepository) { bind<SendingModeRepository>() }
     singleOf(::ExposedReplyRepository) { bind<ReplyRepository>() }
     singleOf(::ExposedDealRepository) { bind<DealRepository>() }
     singleOf(::ExposedJobRunRepository) { bind<JobRunRepository>() }
