@@ -271,4 +271,43 @@ class GetBoardTest {
         sequences.addEnrollment(contacts.add(accountId = 10).id, EnrollmentStatus.PAUSED)
         assertTrue(board().cards.isEmpty())
     }
+
+    @Test
+    fun `chaque carte d'un compte explique son score, avec des raisons lisibles`() = runTest {
+        fun scored(id: Long, name: String) = AccountRow(
+            Account(id, name), 70, 26, 34, 10, Offer.DISCOVERY,
+            listOf("+12 app mobile en production", "+20 signal quality_complaints", "+10 lien chaud : ancien client"), "2026-10-10T00:14:00Z",
+        )
+        accounts.rows = listOf(scored(10, "À trouver"), scored(11, "À démarrer"), scored(12, "En séquence"), scored(13, "Réponse"), scored(14, "Rendez-vous"))
+        accounts.toComplete = listOf(accounts.rows[0])
+        contacts.add(email = "a@b.test", accountId = 11)
+        sequences.addEnrollment(contacts.add(email = "c@d.test", accountId = 12).id, nextStep = 1)
+        contacts.add(email = "e@f.test", accountId = 13)
+        replies.open += reply(5, "e@f.test")
+        deals.deals += Deal(1, 14, Offer.REGIE, DealStage.MEETING, 0, null, null)
+        val cards = board().cards
+        assertEquals(accounts.rows.map { it.account.name }.toSet(), cards.map { it.title }.toSet())
+        cards.forEach { card ->
+            assertEquals(listOf(26, 34, 10), listOf(card.fit, card.intent, card.warm), card.title)
+            assertEquals("2026-10-10T00:14:00Z", card.refreshedAt, card.title)
+            assertEquals(
+                listOf(
+                    ScoreReason(ScorePart.TARGET, "+12 app mobile en production"),
+                    ScoreReason(ScorePart.SIGNALS, "+20 plaintes qualité (avis)"),
+                    ScoreReason(ScorePart.LINK, "+10 lien existant : ancien client"),
+                ),
+                card.reasons, card.title,
+            )
+        }
+    }
+
+    @Test
+    fun `une réponse d'une adresse inconnue n'a ni score ni raisons`() = runTest {
+        replies.open += reply(5, "inconnu@nulle.test")
+        val card = board().cards.single()
+        assertNull(card.score)
+        assertEquals(listOf(null, null, null), listOf(card.fit, card.intent, card.warm))
+        assertNull(card.refreshedAt)
+        assertTrue(card.reasons.isEmpty())
+    }
 }
