@@ -2,6 +2,8 @@ package lab.doppio.bloom.core.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PageReadTest {
     private val url = "https://acme.fr/carrieres"
@@ -14,6 +16,16 @@ class PageReadTest {
     @Test
     fun `une page de moins de 200 caractères après nettoyage est presque vide`() {
         assertEquals(PageRead(url, PageReadResult.NEARLY_EMPTY, 200, 900, 199), PageRead.of(url, 200, charsBefore = 900, charsAfter = 199))
+    }
+
+    @Test
+    fun `une page presque vide dont la zone principale l'était déjà est signalée`() {
+        fun emptyMain(charsAfter: Int, mainChars: Int?) = PageRead.of(url, 200, charsBefore = 1_800, charsAfter = charsAfter, mainChars = mainChars).emptyMain
+        assertTrue(emptyMain(charsAfter = 0, mainChars = 0))
+        assertTrue(emptyMain(charsAfter = 0, mainChars = 199))
+        assertFalse(emptyMain(charsAfter = 0, mainChars = 200), "its text was there before the cleaning")
+        assertFalse(emptyMain(charsAfter = 0, mainChars = null), "no main area to judge")
+        assertFalse(emptyMain(charsAfter = 200, mainChars = 0), "the page has text elsewhere")
     }
 
     @Test
@@ -39,5 +51,9 @@ class PageReadTest {
             PageRead.of(url, 200, charsBefore = 40, charsAfter = 0).toJson(),
         )
         assertEquals("""{"url":"$url","result":"UNREADABLE"}""", PageRead.of(url, null).toJson())
+        assertEquals(
+            """{"url":"$url","result":"NEARLY_EMPTY","status":200,"charsBefore":1839,"charsAfter":0,"emptyMain":true}""",
+            PageRead.of(url, 200, charsBefore = 1_839, charsAfter = 0, mainChars = 0).toJson(),
+        )
     }
 }

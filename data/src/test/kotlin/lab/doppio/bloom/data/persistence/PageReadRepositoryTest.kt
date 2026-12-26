@@ -158,6 +158,17 @@ class PageReadRepositoryTest {
     }
 
     @Test
+    fun `une zone principale vide compte comme JavaScript, et plus comme vidée par le nettoyage`() = runTest {
+        repeat(50) { n ->
+            val url = "https://acme$n.fr/"
+            reads.record(account("acme$n"), if (n < 8) PageRead.of(url, 200, charsBefore = 1_839, charsAfter = 0, mainChars = 0) else full(url))
+        }
+        val answer = report()
+        assertEquals(listOf("8", "0", "8"), listOf("need_javascript", "emptied_by_cleaning", "nearly_empty").map { answer[it] })
+        assertEquals("15 % reached: Firecrawl is worth a trial", answer["verdict"])
+    }
+
+    @Test
     fun `la requête ne regarde que les quatorze derniers jours`() = runTest {
         reads.record(account("acme"), script("https://acme.fr/"))
         backdate(13)
