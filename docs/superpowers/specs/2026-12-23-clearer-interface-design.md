@@ -199,7 +199,8 @@ explanation. Exposing the failure is a small addition to `/api/discovery/last`, 
 | Under 520 px | The badge shortens to « Mode test », it is never cut | Name and number stay on one line, reasons wrap | « À démarrer » is the open tab, button 44 px high |
 
 Looked at on 23/12/2026 with headless Chrome: every changed or new artboard in light and dark at 1440 px and in light at 390 px,
-a selection in dark at 390 px. The page itself (`index.html`) is not implemented yet, so it has not been looked at.
+a selection in dark at 390 px. The page itself was looked at on 26/12/2026 the same way, with `?demo=1` and, for the states the
+example data does not show, with a small static server answering `/api` with made-up data (never Bloom).
 
 ## Artboards
 
@@ -209,7 +210,7 @@ a selection in dark at 390 px. The page itself (`index.html`) is not implemented
   `Parcours-simulation` (simulated card and LinkedIn note), `Passage-au-reel`, `Carnet-vide`.
 - `Parcours-vide` stays: it is the « work done » state.
 
-The canvas is done (version `1798026549-e754`, 23/12/2026). The code comes next, once `index.html` is committed.
+The canvas is done (version `1798278095-17e4`, 26/12/2026) and `index.html` follows it since 26/12/2026.
 
 Differences between the canvas and the plan above:
 
@@ -226,7 +227,18 @@ Differences between the canvas and the plan above:
   « En mode test, les envois sont simulés : personne ne reçoit d'email. » (En séquence),
   « Les comptes trouvés seront classés ici, le meilleur score en premier. »
 
-Code to follow in step 2: example data in real sending, with score reasons that add up.
+Differences between the code and the plan above:
+
+- A real sequence that is still running when test mode comes back is not simulated: its approved follow-up waits. New copy says
+  so: « Email approuvé, attend les envois réels ».
+- A LinkedIn note to review in a simulated sequence says « Approuver : la note passe dans En séquence, où vous passez l'étape
+  sans l'envoyer. », and approving a note no longer announces an email: « Approuvé, la note passe dans En séquence. ».
+- « La recherche n'a rien trouvé » points to Parcours, sous « Dernière recherche »: the detail by source is there, not in Pilotage.
+- « Aucun prospect à contacter » keeps the filters and « Chercher maintenant » in Parcours, otherwise nobody could search or import.
+- « Importer un CSV » is a button that opens the file picker of Parcours. An import with errors opens Parcours, where they are listed.
+- A target part with no reason says « Aucun critère de votre cible reconnu. ».
+- « L'email repartira au prochain créneau. » (toast after « Renvoyer ») becomes « L'email est de nouveau approuvé. », true in both modes.
+- The scores of the example data are added up from one table of reasons, `DEMO_REASONS`, so they cannot disagree.
 
 ## Limits from `marketing/claims-audit.md`
 
