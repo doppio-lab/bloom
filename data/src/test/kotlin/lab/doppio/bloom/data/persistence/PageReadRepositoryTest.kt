@@ -7,6 +7,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
+import lab.doppio.bloom.core.discovery.BoardProvider
+import lab.doppio.bloom.core.discovery.BoardRef
 import lab.doppio.bloom.core.discovery.SiteLinks
 import lab.doppio.bloom.core.model.Account
 import lab.doppio.bloom.core.model.EventType
@@ -17,6 +19,7 @@ import lab.doppio.bloom.data.TestDatabase
 import lab.doppio.bloom.data.persistence.account.ExposedAccountRepository
 import lab.doppio.bloom.data.persistence.agentrun.ExposedAgentRunRepository
 import lab.doppio.bloom.data.persistence.deal.ExposedDealRepository
+import lab.doppio.bloom.data.persistence.discovery.ExposedDiscoveryStateRepository
 import lab.doppio.bloom.data.persistence.draft.ExposedDraftRepository
 import lab.doppio.bloom.data.persistence.draft.ExposedSendingModeRepository
 import lab.doppio.bloom.data.persistence.event.EventsTable
@@ -36,6 +39,7 @@ class PageReadRepositoryTest {
     private val accounts = ExposedAccountRepository()
     private val events = ExposedEventRepository()
     private val reads = ExposedPageReadRepository()
+    private val boards = ExposedDiscoveryStateRepository()
 
     @BeforeTest
     fun clean() = TestDatabase.reset()
@@ -123,7 +127,7 @@ class PageReadRepositoryTest {
         assertEquals(
             mapOf<String, String?>(
                 "accounts" to "50", "need_javascript" to "8", "need_javascript_percent" to "16.0", "emptied_by_cleaning" to "2", "nearly_empty" to "10",
-                "refused" to "4", "unreadable" to "1", "verdict" to "15 % reached: Firecrawl is worth a trial",
+                "careers_pages_left_out" to "0", "refused" to "4", "unreadable" to "1", "verdict" to "15 % reached: Firecrawl is worth a trial",
             ),
             report(),
         )
@@ -168,6 +172,39 @@ class PageReadRepositoryTest {
         val answer = report()
         assertEquals(listOf("8", "0", "8"), listOf("need_javascript", "emptied_by_cleaning", "nearly_empty").map { answer[it] })
         assertEquals("15 % reached: Firecrawl is worth a trial", answer["verdict"])
+    }
+
+    @Test
+    fun `une page carrières vide ne compte plus quand le tableau d'offres du compte est connu`() = runTest {
+        repeat(50) { n ->
+            val id = account("acme$n")
+            reads.record(id, full("https://acme$n.fr/"))
+            if (n >= 10) return@repeat
+            boards.saveJobBoard(id, BoardRef(BoardProvider.ASHBY, "acme$n"))
+            // Waiting for JavaScript or emptied by the cleaning, read once or twice: one page left out
+            val careers = "https://careers.acme$n.fr/"
+            if (n < 5) repeat(2) { reads.record(id, script(careers)) } else reads.record(id, PageRead.of(careers, 200, charsBefore = 900, charsAfter = 0))
+        }
+        val answer = report()
+        assertEquals(
+            listOf("50", "0", "0.0", "0", "0", "10"),
+            listOf("accounts", "need_javascript", "need_javascript_percent", "emptied_by_cleaning", "nearly_empty", "careers_pages_left_out").map { answer[it] },
+        )
+        assertEquals("under 15 %: Firecrawl is not needed", answer["verdict"])
+    }
+
+    @Test
+    fun `un tableau d'offres connu n'excuse que la page carrières, et un tableau cherché en vain n'excuse rien`() = runTest {
+        val home = account("accueil")
+        boards.saveJobBoard(home, BoardRef(BoardProvider.LEVER, "accueil"))
+        reads.record(home, script("https://www.accueil.fr/"))
+        reads.record(home, script("https://accueil.fr/jobs"))
+        val searched = account("cherche")
+        boards.saveJobBoard(searched, null)
+        reads.record(searched, script("https://cherche.fr/jobs"))
+        val never = account("jamais")
+        reads.record(never, script("https://jamais.fr/jobs"))
+        assertEquals(listOf("3", "3", "1"), report().let { r -> listOf("accounts", "need_javascript", "careers_pages_left_out").map { r[it] } })
     }
 
     @Test

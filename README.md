@@ -329,6 +329,8 @@ répond à une seule question, sur les 14 derniers jours : quelle part des compt
 que seul un navigateur sait lire (`need_javascript_percent`) ? À partir de 15 % sur 50 comptes au moins, un service
 payant comme Firecrawl mérite un essai. La colonne `emptied_by_cleaning` compte les autres pages vidées par notre
 propre nettoyage : si elles peuvent faire passer le seuil, la requête ne conclut pas et il faut les regarder à la main.
+Une page carrières presque vide ne compte pas quand le tableau d'offres du compte est connu, puisque Bloom y lit déjà
+les offres : `careers_pages_left_out` donne le nombre de ces pages.
 
 ### En cas de problème
 
