@@ -28,8 +28,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.slf4j.LoggerFactory
@@ -63,10 +61,7 @@ internal class KoogModelClient(private val provider: String, private val client:
         val refusal = causes.filterIsInstance<KoogHttpClientException>().firstOrNull { it.statusCode != null }
         val status = refusal?.statusCode
         return when {
-            status != null -> {
-                log.warn("{} a refusé un appel : HTTP {}, type d'erreur : {}", provider, status, errorType(refusal.errorBody) ?: "non indiqué")
-                ModelHttpException(status, provider)
-            }
+            status != null -> Refusal.of(provider, status, Refusal.typeIn(refusal.errorBody))
             causes.any { it is HttpRequestTimeoutException || it is SocketTimeoutException || it is TimeoutCancellationException } -> ModelTimeoutException(provider, e)
             causes.any { it is IOException || it is CancellationException } -> ModelNetworkException(provider, e)
             causes.any { it is LLMClientException || it is SerializationException } -> {
@@ -78,15 +73,7 @@ internal class KoogModelClient(private val provider: String, private val client:
         }
     }
 
-    /** The provider's own code for the error, when it looks like one: never its message, which can quote the request. */
-    private fun errorType(body: String?): String? = runCatching {
-        val error = Json.parseToJsonElement(body.orEmpty()).jsonObject.getValue("error").jsonObject
-        (error["type"] ?: error["code"])?.jsonPrimitive?.contentOrNull?.takeIf { ERROR_TYPE.matches(it) }
-    }.getOrNull()
-
     private companion object {
-        val ERROR_TYPE = Regex("[A-Za-z0-9_.-]{1,60}")
-
         /** Enough for any chain of causes, and an end for one that loops. */
         const val MAX_CAUSES = 20
     }
@@ -139,9 +126,6 @@ internal class KoogModelClient(private val provider: String, private val client:
     }
 }
 
-private const val DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com"
-private const val DEFAULT_OPENAI_URL = "https://api.openai.com"
-
 private val OLLAMA_CAPABILITIES = listOf(LLMCapability.Temperature, LLMCapability.Tools, LLMCapability.Schema.JSON.Standard)
 
 /** Chat Completions API: the only one every compatible server implements. */
@@ -160,7 +144,7 @@ internal fun koogLlm(config: LlmConfig, timeouts: ConnectionTimeoutConfig = Conn
     when (config.provider) {
         LlmProvider.ANTHROPIC -> {
             val key = requireNotNull(config.apiKey) { "ANTHROPIC_API_KEY est obligatoire avec LLM_PROVIDER=anthropic" }
-            client = AnthropicLLMClient(key, AnthropicClientSettings(baseUrl = config.baseUrl ?: DEFAULT_ANTHROPIC_URL, timeoutConfig = timeouts))
+            client = AnthropicLLMClient(key, AnthropicClientSettings(baseUrl = config.baseUrl ?: Llm.DEFAULT_ANTHROPIC_URL, timeoutConfig = timeouts))
             research = config.model?.let { AnthropicModels.Sonnet_5.copy(id = it) } ?: AnthropicModels.Sonnet_5
             fast = config.fastModel?.let { AnthropicModels.Haiku_4_5.copy(id = it) } ?: AnthropicModels.Haiku_4_5
         }
@@ -178,7 +162,7 @@ internal fun koogLlm(config: LlmConfig, timeouts: ConnectionTimeoutConfig = Conn
         LlmProvider.OPENAI -> {
             val id = requireNotNull(config.model) { "LLM_MODEL est obligatoire avec LLM_PROVIDER=openai" }
             // Local compatible servers need no key, but the header must be present
-            client = OpenAILLMClient(config.apiKey ?: "not-needed", OpenAIClientSettings(baseUrl = config.baseUrl ?: DEFAULT_OPENAI_URL, timeoutConfig = timeouts))
+            client = OpenAILLMClient(config.apiKey ?: "not-needed", OpenAIClientSettings(baseUrl = config.baseUrl ?: Llm.DEFAULT_OPENAI_URL, timeoutConfig = timeouts))
             research = localModel(LLMProvider.OpenAI, id, OPENAI_CAPABILITIES)
             fast = config.fastModel?.let { localModel(LLMProvider.OpenAI, it, OPENAI_CAPABILITIES) } ?: research
         }

@@ -1,6 +1,7 @@
 [versions]
 kotlin = "2.5.0"
 koog = "1.4.0"
+spring-ai = "2.1.1"
 ktor = "3.6.3"
 # 4.2.x needs Ktor 3.4 or newer (its pom pulls ktor-server-di 3.4.0): do not downgrade Ktor below it
 koin = "4.2.2"
@@ -20,6 +21,10 @@ testcontainers = "2.0.5"
 
 [libraries]
 koog-agents = { module = "ai.koog:koog-agents", version.ref = "koog" }
+spring-ai-bom = { module = "org.springframework.ai:spring-ai-bom", version.ref = "spring-ai" }
+spring-ai-anthropic = { module = "org.springframework.ai:spring-ai-anthropic" }
+spring-ai-ollama = { module = "org.springframework.ai:spring-ai-ollama" }
+spring-ai-openai = { module = "org.springframework.ai:spring-ai-openai" }
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }

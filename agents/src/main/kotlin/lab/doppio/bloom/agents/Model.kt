@@ -1,6 +1,11 @@
 package lab.doppio.bloom.agents
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.slf4j.LoggerFactory
 
 /** One model, one call. No loop, no repair, no retry: those belong to Bloom. */
 fun interface ModelClient {
@@ -46,3 +51,20 @@ class ModelHttpException(val status: Int, provider: String) : ModelException("HT
 class ModelTimeoutException(provider: String, cause: Throwable) : ModelException("Timeout ($provider)", cause)
 class ModelNetworkException(provider: String, cause: Throwable) : ModelException("Network failure ($provider)", cause)
 class ModelAnswerException(provider: String) : ModelException("Empty or unreadable answer ($provider)")
+
+/** What Bloom keeps when a provider refuses a call: the status for everyone, the type of the error for the log. */
+internal object Refusal {
+    private val log = LoggerFactory.getLogger(javaClass)
+    private val TYPE = Regex("[A-Za-z0-9_.-]{1,60}")
+
+    /** @param type the provider's own code for the error. Left out when it does not look like one: a free text can quote the request. */
+    fun of(provider: String, status: Int, type: String?): ModelHttpException {
+        log.warn("{} a refusé un appel : HTTP {}, type d'erreur : {}", provider, status, type?.takeIf { TYPE.matches(it) } ?: "non indiqué")
+        return ModelHttpException(status, provider)
+    }
+
+    fun typeIn(body: String?): String? = runCatching {
+        val error = Json.parseToJsonElement(body.orEmpty()).jsonObject.getValue("error").jsonObject
+        (error["type"] ?: error["code"])?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+}
