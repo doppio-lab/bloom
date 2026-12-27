@@ -271,6 +271,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .alert b { font-weight: 600; }
 .alert.warn { color: var(--warning-text); }
 .alert.warn > div span { color: var(--text-2); }
+.runline + .alert { flex: 1 0 100%; }
 .banner { flex-wrap: wrap; align-items: center; padding: var(--space-3) var(--space-4); background: none; box-shadow: none; }
 .banner > div { flex: 1 1 280px; }
 .confirm { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--fill); color: var(--danger-text); }
@@ -497,9 +498,14 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
             <div class="runline-body">
               <div class="runchips" id="run-chips" hidden></div>
               <p class="run-notes" id="run-notes" hidden></p>
+              <p class="run-notes" id="ai-budget-detail" hidden></p>
               <p class="note" id="import-report" hidden></p>
             </div>
           </details>
+          <div class="alert warn" id="ai-budget" role="status" hidden>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 8v4M12 16h.01"/></svg>
+            <div><b>Budget IA du jour atteint</b><span id="ai-budget-accounts"></span><span id="ai-budget-work"></span><span id="ai-budget-replies">Les nouvelles réponses de vos prospects n'apparaissent pas ici : regardez votre boîte mail.</span></div>
+          </div>
           <div class="tabs board-tabs" id="board-tabs" role="group" aria-label="Colonne affichée"></div>
         </div>
       </div>
@@ -847,6 +853,8 @@ const DEMO_REASONS = {
 
 // Example data only on demand (?demo=1): an error must never pass fictional drafts off as real ones.
 const DEMO_MODE = new URLSearchParams(location.search).has("demo");
+// ?demo=1&budget=3 shows the example with the AI budget of the day spent and 3 accounts waiting (0 works too)
+const DEMO_WAITING = new URLSearchParams(location.search).get("budget");
 const NO_FACETS = { source: "all", tier: "all", offer: "all" };
 const UNDO_MS = 5000;
 // The sending window is set in Paris time, whatever the browser's time zone
@@ -1049,7 +1057,7 @@ function setBanner(kind) {
 
 async function load() {
   if (DEMO_MODE) {
-    Object.assign(state, { loaded: true, demo: true, overview: structuredClone(DEMO.overview), drafts: structuredClone(DEMO.drafts), tasks: structuredClone(DEMO.tasks), failed: structuredClone(DEMO.failed), replies: structuredClone(DEMO.replies), toComplete: structuredClone(DEMO.toComplete), lastRun: DEMO.lastRun, demands: structuredClone(DEMO.demands), book: structuredClone(DEMO.book), blacklist: structuredClone(DEMO.blacklist), board: structuredClone(DEMO.board) });
+    Object.assign(state, { loaded: true, demo: true, overview: structuredClone(DEMO.overview), drafts: structuredClone(DEMO.drafts), tasks: structuredClone(DEMO.tasks), failed: structuredClone(DEMO.failed), replies: structuredClone(DEMO.replies), toComplete: structuredClone(DEMO.toComplete), lastRun: { ...DEMO.lastRun, researchPaused: DEMO_WAITING === null ? null : { accountsWaiting: Number(DEMO_WAITING) || 0, tokensUsed: 512000, tokenBudget: 500000 } }, demands: structuredClone(DEMO.demands), book: structuredClone(DEMO.book), blacklist: structuredClone(DEMO.blacklist), board: structuredClone(DEMO.board) });
     render();
     return;
   }
@@ -1461,9 +1469,24 @@ const FACT_KINDS = {
 const SOURCE_FAMILIES = { "classement App Store": "store", "offres d'emploi": "hiring", "BODACC": "legal", "marché public": "legal", "marché européen": "legal", "marché attribué": "legal", "presse": "watch", "GitHub": "watch", "Codeur": "demand" };
 const familyAttr = (source) => SOURCE_FAMILIES[source] ? ` data-family="${SOURCE_FAMILIES[source]}"` : "";
 
+/** The AI budget of the day is spent: who waits, what stops, and where the new replies are. Nothing when the server sends no pause. */
+function renderBudget() {
+  const paused = state.lastRun?.researchPaused, n = paused?.accountsWaiting, test = state.overview?.dryRun;
+  $("#ai-budget").hidden = $("#ai-budget-detail").hidden = !paused;
+  if (!paused) return;
+  $("#ai-budget-accounts").textContent = !n ? "L'IA reprend demain."
+    : n === 1 ? "1 compte attend que l'IA l'étudie. Elle reprend à partir de demain."
+    : `${num(n)} comptes attendent que l'IA les étudie. Elle reprend à partir de demain, en plusieurs nuits s'il le faut.`;
+  // In test mode nothing leaves and the mailbox is not read: neither sentence would be true
+  $("#ai-budget-work").textContent = "D'ici là, elle n'écrit ni email ni réponse aux demandes." + (test ? "" : " Vos emails approuvés partent comme prévu.");
+  $("#ai-budget-replies").hidden = test;
+  $("#ai-budget-detail").textContent = `Budget IA : ${num(paused.tokensUsed)} tokens utilisés sur ${num(paused.tokenBudget)}. Pour reprendre aujourd'hui, augmentez LLM_DAILY_TOKEN_BUDGET, puis redémarrez Bloom.`;
+}
+
 /** Last discovery run: when, what each source brought, and the notes of the sources that are off or failed. */
 function renderRun() {
   const run = state.lastRun;
+  renderBudget();
   const when = run?.ranAt ? new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(run.ranAt)).replace(/^./, (c) => c.toUpperCase()) : "";
   $("#run-title").textContent = run?.running ? "Recherche en cours" : "Dernière recherche";
   // Codeur counts demands, not accounts: they are not new prospects
@@ -2433,7 +2456,7 @@ async function runDiscovery(btn) {
   if (!state.demo) { state.lastRun = { ...(state.lastRun || {}), running: true }; renderRun(); renderSigns(); renderCounts(); watchRun(); }
   // The button left with the empty state it was in
   if (fromEmpty && !fromEmpty.isConnected) $(state.view === "pilotage" ? "#todo-title" : "#headline").focus();
-  toast("Recherche lancée, résultats dans 15 à 30 minutes.");
+  toast(state.lastRun?.researchPaused ? "Recherche lancée. L'IA étudiera les nouveaux comptes à partir de demain." : "Recherche lancée, résultats dans 15 à 30 minutes.");
 }
 
 /** Copies a text; when the clipboard refuses, the text is selected in the page so it can be copied by hand. */
