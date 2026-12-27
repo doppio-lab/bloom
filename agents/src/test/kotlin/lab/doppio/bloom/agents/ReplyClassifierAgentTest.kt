@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class ReplyClassifierAgentTest {
     private val runRepo = FakeAgentRunRepository()
 
-    private fun classifier(executor: CannedExecutor) = ReplyClassifierAgent(fakeLlm(executor), RunTracker(runRepo, clock = fixedClock), fixedClock)
+    private fun classifier(executor: CannedExecutor) = ReplyClassifierAgent(fakeLlm(executor), testTracker(runRepo), fixedClock)
 
     private fun answer(intent: String, confidence: Double = 0.9, followUpOn: String = "", referral: String = "", suggestedReply: String = "") =
         """{"intent":"$intent","confidence":$confidence,"followUpOn":"$followUpOn","referral":"$referral","summary":"Résumé","suggestedReply":"$suggestedReply"}"""

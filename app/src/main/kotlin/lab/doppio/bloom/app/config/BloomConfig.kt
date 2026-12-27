@@ -3,7 +3,6 @@ package lab.doppio.bloom.app.config
 import lab.doppio.bloom.agents.LlmConfig
 import lab.doppio.bloom.agents.LlmEngine
 import lab.doppio.bloom.agents.LlmProvider
-import lab.doppio.bloom.agents.RunTracker
 import lab.doppio.bloom.app.outreach.LoopIntervals
 import lab.doppio.bloom.app.outreach.MailConfig
 import lab.doppio.bloom.app.outreach.MailTexts
@@ -11,7 +10,9 @@ import lab.doppio.bloom.core.model.DemandReplyLimits
 import lab.doppio.bloom.core.model.Mailbox
 import lab.doppio.bloom.core.model.SendingPolicy
 import lab.doppio.bloom.core.discovery.Decp
+import lab.doppio.bloom.core.usecase.DailyTokenBudget
 import lab.doppio.bloom.core.usecase.ResearchBatch
+import lab.doppio.bloom.core.usecase.ResearchQueue
 import lab.doppio.bloom.data.discovery.DiscoveryConfig
 import lab.doppio.bloom.data.sources.http.REQUEST_TIMEOUT_MILLIS
 import lab.doppio.bloom.data.persistence.DbConfig
@@ -122,7 +123,7 @@ data class BloomConfig(
                     contextLength = e.value("LLM_CONTEXT_LENGTH", LlmConfig.DEFAULT_CONTEXT_LENGTH.toString()).toLong(),
                     engine = e.optional("LLM_ENGINE")?.let(LlmEngine::parse) ?: LlmConfig.DEFAULT_ENGINE,
                 ),
-                dailyTokenBudget = e.optional("LLM_DAILY_TOKEN_BUDGET")?.toLong() ?: RunTracker.NO_TOKEN_LIMIT,
+                dailyTokenBudget = e.optional("LLM_DAILY_TOKEN_BUDGET")?.toLong() ?: DailyTokenBudget.NO_LIMIT,
             )
 
             val mail = MailConfig(
@@ -182,7 +183,7 @@ data class BloomConfig(
                 discovery = discovery,
                 research = ResearchSettings(
                     batchSize = e.positiveInt("RESEARCH_BATCH_SIZE", ResearchBatch.DEFAULT_BATCH_SIZE),
-                    staleDays = e.positiveLong("RESEARCH_STALE_DAYS", ResearchBatch.DEFAULT_STALE_DAYS),
+                    staleDays = e.positiveLong("RESEARCH_STALE_DAYS", ResearchQueue.DEFAULT_STALE_DAYS),
                 ),
                 demandReplies = DemandReplySettings(
                     readProjectPages = parseFlag("CODEUR_READ_PROJECT_PAGES", env["CODEUR_READ_PROJECT_PAGES"], default = true),

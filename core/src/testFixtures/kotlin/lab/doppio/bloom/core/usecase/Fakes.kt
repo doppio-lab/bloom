@@ -292,7 +292,7 @@ class FakeEventRepository : EventRepository {
     val types: List<EventType> get() = events.map { it.first }
 
     override suspend fun logEvent(type: EventType, accountId: AccountId?, contactId: ContactId?, draftId: Long?, payload: String) { events += type to payload }
-    override suspend fun lastEvent(type: EventType): Pair<String, Instant>? = null
+    override suspend fun lastEvent(type: EventType): Pair<String, Instant>? = events.lastOrNull { it.first == type }?.let { it.second to WEDNESDAY_MORNING }
     override suspend fun countEvents(type: EventType, since: Instant): Int = types.count { it == type }
     override suspend fun eventTimes(types: Set<EventType>, since: Instant): List<Pair<EventType, Instant>> = emptyList()
     override suspend fun eventsSince(since: Instant): List<Triple<EventType, Long?, Instant>> = emptyList()
@@ -449,9 +449,12 @@ class FakeDealRepository : DealRepository {
     override suspend fun deals(): List<Deal> = deals
 }
 
-class FakeAgentRunRepository : AgentRunRepository {
+class FakeAgentRunRepository(var tokensToday: Long = 0) : AgentRunRepository {
+    /** The start of the day, at each time the tokens were asked for. */
+    val askedSince = mutableListOf<Instant>()
+
     override suspend fun logAgentRun(agent: String, accountId: AccountId?, model: String, inTok: Int, outTok: Int, durationMs: Long, success: Boolean, error: String?) {}
-    override suspend fun tokensSince(since: Instant): Long = 0
+    override suspend fun tokensSince(since: Instant): Long = tokensToday.also { askedSince += since }
     override suspend fun agentStats(since: Instant): List<AgentStats> = emptyList()
 }
 

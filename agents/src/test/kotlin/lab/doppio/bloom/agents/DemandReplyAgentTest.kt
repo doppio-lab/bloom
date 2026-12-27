@@ -26,7 +26,7 @@ class DemandReplyAgentTest {
     private val bad = json("Bonjour, nous livrons une première version en 2 semaines. Un échange ?")
 
     private fun agent(executor: CannedExecutor, maxRepairs: Int = 2, budget: Long = 0) =
-        DemandReplyAgent(fakeLlm(executor), RunTracker(runRepo, dailyTokenBudget = budget, clock = fixedClock), senderName = "Renaud", maxRepairs = maxRepairs)
+        DemandReplyAgent(fakeLlm(executor), testTracker(runRepo, dailyTokenBudget = budget), senderName = "Renaud", maxRepairs = maxRepairs)
 
     @Test
     fun `une réponse publiable coûte un appel et aucun correctif`() = runTest {

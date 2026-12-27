@@ -1,6 +1,7 @@
 package lab.doppio.bloom.app.di
 
 import lab.doppio.bloom.agents.Llm
+import lab.doppio.bloom.agents.RunTracker
 import lab.doppio.bloom.app.config.BloomConfig
 import lab.doppio.bloom.app.outreach.LoopIntervals
 import lab.doppio.bloom.app.outreach.Scheduler
@@ -18,7 +19,10 @@ import lab.doppio.bloom.core.usecase.ListDemands
 import lab.doppio.bloom.core.usecase.PrepareDemandReplies
 import lab.doppio.bloom.core.usecase.PrepareDemandReply
 import lab.doppio.bloom.data.sources.discovery.CodeurProjectPageSource
+import lab.doppio.bloom.core.usecase.DailyTokenBudget
+import lab.doppio.bloom.core.usecase.GetResearchPause
 import lab.doppio.bloom.core.usecase.ResearchBatch
+import lab.doppio.bloom.core.usecase.ResearchQueue
 import kotlin.time.Duration.Companion.minutes
 import lab.doppio.bloom.app.testConfig
 import lab.doppio.bloom.app.web.ApiRoutes
@@ -48,6 +52,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -187,6 +192,7 @@ class ModulesTest {
             "DISCOVERY_LEADS_PER_SOURCE" to "11", "DISCOVERY_JOB_BOARD_LOOKUPS" to "12", "DISCOVERY_OFFICER_LOOKUPS" to "13",
             "DISCOVERY_RECHECK_DAYS" to "45", "LOOP_PLAN_MINUTES" to "1", "LOOP_SEND_MINUTES" to "3", "LOOP_REPLIES_MINUTES" to "4",
             "LOOP_PERIODIC_MINUTES" to "60", "MAX_PER_MAILBOX_PER_DAY" to "9", "DEMAND_REPLIES_PER_TICK" to "7",
+            "LLM_DAILY_TOKEN_BUDGET" to "500000",
         )
         val app = koinApplication { modules(allModules(config)) }
         try {
@@ -196,8 +202,13 @@ class ModulesTest {
             // The components keep their settings private: read them back
             assertEquals(LoopIntervals(1.minutes, 3.minutes, 4.minutes, 60.minutes), privateField(koin.get<Scheduler>(), "intervals"))
             val batch = koin.get<ResearchBatch>()
-            assertEquals(5, privateField(batch, "budget"))
-            assertEquals(21L, privateField(batch, "staleAfterDays"))
+            assertEquals(5, privateField(batch, "batchSize"))
+            assertEquals(21L, privateField(koin.get<ResearchQueue>(), "staleAfterDays"))
+            assertEquals(500_000L, privateField(koin.get<DailyTokenBudget>(), "limit"))
+            // What refuses a run and what the page shows are the same budget and the same queue
+            val pause = koin.get<GetResearchPause>()
+            assertSame(privateField(koin.get<RunTracker>(), "budget"), privateField(pause, "budget"))
+            assertSame(privateField(batch, "queue"), privateField(pause, "queue"))
             val discoveryConfig = privateField(koin.get<Discovery>(), "config") as DiscoveryConfig
             assertEquals(14, discoveryConfig.jobsPublishedWithinDays)
             assertEquals(11, discoveryConfig.leadsPerSource)

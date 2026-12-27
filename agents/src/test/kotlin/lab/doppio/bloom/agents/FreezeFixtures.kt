@@ -59,7 +59,7 @@ class ResearchRun(
     }
     private val agent = ResearchAgent(
         llm = llm, accountRepo = accounts, eventRepo = events, factRepo = factRepo,
-        tracker = RunTracker(runs, dailyTokenBudget = dailyTokenBudget, clock = fixedClock),
+        tracker = testTracker(runs, dailyTokenBudget = dailyTokenBudget),
         appStore = object : AppStoreFacts { override suspend fun analyze(accountId: Long, appId: Long, now: Instant) = asked("App Store") },
         playStore = object : PlayStoreFacts { override suspend fun analyze(accountId: Long, packageName: String, now: Instant) = asked("Google Play") },
         registry = object : CompanyRegistryFacts { override suspend fun facts(accountId: Long, siren: String) = asked("Annuaire").facts },
@@ -87,7 +87,7 @@ class CoachRun(script: ScriptedModel, val runs: FakeAgentRunRepository = FakeAge
     }
     private val agent = WeeklyCoachAgent(
         llm, events, FakeAccountRepository(emptyList()), deals, FakeFactRepository(emptyList()), runs,
-        RunTracker(runs, clock = fixedClock), fixedClock,
+        testTracker(runs), fixedClock,
     )
 
     suspend fun start(): String = agent.weeklyMemo()

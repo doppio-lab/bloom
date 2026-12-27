@@ -17,12 +17,12 @@ import lab.doppio.bloom.agents.LlmProvider
 import lab.doppio.bloom.agents.ReplyClassifierAgent
 import lab.doppio.bloom.agents.ResearchLimits
 import lab.doppio.bloom.agents.ResearchRun
-import lab.doppio.bloom.agents.RunTracker
 import lab.doppio.bloom.agents.ScriptedModel
 import lab.doppio.bloom.agents.StopReason
 import lab.doppio.bloom.agents.TokenCounter
 import lab.doppio.bloom.agents.WriterAgent
 import lab.doppio.bloom.agents.fixedClock
+import lab.doppio.bloom.agents.testTracker
 import lab.doppio.bloom.core.model.Account
 import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.Contact
@@ -44,7 +44,7 @@ import java.util.Locale
  */
 class PaidAnthropicRun(url: String?, key: String, private val report: File) {
     private val runs = FakeAgentRunRepository()
-    private val tracker = RunTracker(runs, clock = fixedClock)
+    private val tracker = testTracker(runs)
     private val anthropic = Llm.from(LlmConfig(LlmProvider.ANTHROPIC, apiKey = key, baseUrl = url, engine = LlmEngine.SPRING))
 
     // Both count tokens: the inner one is given a counter that nobody reads

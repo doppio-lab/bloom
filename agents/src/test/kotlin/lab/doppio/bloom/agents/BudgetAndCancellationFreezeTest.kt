@@ -73,7 +73,7 @@ class BudgetAndCancellationFreezeTest {
         val runs = SuspendingRuns()
         val waiting = CompletableDeferred<Unit>()
         val job = launch(Dispatchers.Default) {
-            RunTracker(runs, clock = fixedClock).track<Unit>("writer", 1, testModel) { TokenCounter.current()?.add(80, 40); waiting.complete(Unit); awaitCancellation() }
+            testTracker(runs).track<Unit>("writer", 1, testModel) { TokenCounter.current()?.add(80, 40); waiting.complete(Unit); awaitCancellation() }
         }
         waiting.await()
         job.cancelAndJoin()

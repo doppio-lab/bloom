@@ -8,6 +8,7 @@ import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.Signal
 import lab.doppio.bloom.core.usecase.FailedSendOutcome
+import lab.doppio.bloom.core.usecase.ResearchPaused
 
 /** Request and response bodies of the JSON API that no use case owns. The field names are the dashboard's contract. */
 @Serializable data class AccountDetail(val account: Account, val facts: List<Fact>, val signals: List<Signal>, val dossier: Dossier?, val contacts: List<Contact>)
@@ -39,4 +40,6 @@ data class LastDiscovery(
     val running: Boolean = false,
     val bySource: Map<String, Int> = emptyMap(),
     val notes: List<String> = emptyList(),
+    /** Null while the token budget of the day lasts, and when there is no limit. */
+    val researchPaused: ResearchPaused? = null,
 )

@@ -22,6 +22,7 @@ import lab.doppio.bloom.core.usecase.FakeResearcher
 import lab.doppio.bloom.core.usecase.FakeSequenceRepository
 import lab.doppio.bloom.core.usecase.ResearchBatch
 import lab.doppio.bloom.core.usecase.ResearchOnce
+import lab.doppio.bloom.core.usecase.ResearchQueue
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -69,7 +70,7 @@ class GoldenSetTest {
     fun `the research queue and the contact book hold exactly the accounts that surface`() = runTest {
         val repo = FakeAccountRepository(rows)
         val researcher = FakeResearcher()
-        ResearchBatch(repo, factRepo, ResearchOnce(researcher), clock)()
+        ResearchBatch(ResearchQueue(repo, factRepo, clock), ResearchOnce(researcher))()
         val expected = accountCases.filter { it.surface }.map { it.account.id }
         assertEquals(expected.toSet(), researcher.researched.toSet(), "researched")
         // Without dossier first, each group by descending score

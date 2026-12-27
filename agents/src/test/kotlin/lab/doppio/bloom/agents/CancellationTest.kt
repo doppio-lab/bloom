@@ -96,7 +96,7 @@ class CancellationTest {
     @Test
     fun `une base déjà fermée ne cache pas l'annulation`() {
         val started = CompletableDeferred<Unit>()
-        val tracker = RunTracker(Runs { error("pool fermé") }, clock = fixedClock)
+        val tracker = testTracker(Runs { error("pool fermé") })
 
         LoggedLines().use { log ->
             val thrown = cancelled(started) { tracker.track<Unit>("writer", 1, testModel) { TokenCounter.current()?.add(80, 40); started.complete(Unit); awaitCancellation() } }
@@ -111,7 +111,7 @@ class CancellationTest {
         val inserted = CompletableDeferred<Unit>()
         val release = CountDownLatch(1)
         val runs = Runs { insert -> withContext(Dispatchers.IO) { insert(); inserted.complete(Unit); release.await() } }
-        val tracker = RunTracker(runs, clock = fixedClock)
+        val tracker = testTracker(runs)
 
         runBlocking {
             val job = launch(Dispatchers.Default) { tracker.track("writer", 1, testModel) {} }
@@ -128,7 +128,7 @@ class CancellationTest {
     fun `un délai dépassé dans une exécution est un échec, pas une annulation`() = runTest {
         val runs = databaseRuns()
         assertFailsWith<CancellationException> {
-            RunTracker(runs, clock = fixedClock).track<Unit>("writer", 1, testModel) { withTimeout(1) { awaitCancellation() } }
+            testTracker(runs).track<Unit>("writer", 1, testModel) { withTimeout(1) { awaitCancellation() } }
         }
         val row = runs.log.runs.single()
         assertFalse(row.success)

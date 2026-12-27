@@ -25,6 +25,7 @@ import lab.doppio.bloom.core.port.WebLink
 import lab.doppio.bloom.core.port.WebPage
 import lab.doppio.bloom.core.port.WebPages
 import lab.doppio.bloom.core.scoring.ScoreBreakdown
+import lab.doppio.bloom.core.usecase.DailyTokenBudget
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -54,6 +55,9 @@ class CannedExecutor(vararg answers: String) : ModelClient {
         return ModelReply(Turn.Assistant(text), StopReason.END, inputTokens = 10, outputTokens = 5)
     }
 }
+
+/** [dailyTokenBudget] 0: no limit. */
+fun testTracker(runs: AgentRunRepository, dailyTokenBudget: Long = 0) = RunTracker(runs, DailyTokenBudget(runs, dailyTokenBudget, fixedClock))
 
 fun fakeLlm(client: ModelClient) = Llm("test", client, research = testModel, fast = testModel)
 

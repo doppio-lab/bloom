@@ -103,6 +103,7 @@ class TestPorts {
     val replies = FakeReplyRepository()
     val deals = FakeDealRepository()
     val events = FakeEventRepository()
+    val agentRuns = FakeAgentRunRepository()
     val demands = FakeDemandReplyRepository()
     val replyWriter = FakeDemandReplyWriter()
     val tokens = UnsubscribeTokens(UNSUBSCRIBE_SECRET)
@@ -126,7 +127,7 @@ class TestPorts {
         single<DealRepository> { deals }
         single<EventRepository> { events }
         single<PageReadRepository> { FakePageReadRepository() }
-        single<AgentRunRepository> { FakeAgentRunRepository() }
+        single<AgentRunRepository> { agentRuns }
         single<JobRunRepository> { FakeJobRunRepository() }
         single<DiscoveryStateRepository> { FakeDiscoveryStateRepository() }
         single<InstanceLock> { instanceLock }
@@ -148,13 +149,13 @@ class TestPorts {
 
 /**
  * Runs [block] against the real routes and use cases, wired by the real configModule, useCasesModule,
- * schedulerModule and webModule, with the ports replaced by [TestPorts].
+ * schedulerModule and webModule, with the ports replaced by [TestPorts] and the settings of [config].
  */
-fun routeTest(block: suspend ApplicationTestBuilder.(TestPorts) -> Unit) = testApplication {
+fun routeTest(vararg config: Pair<String, String>, block: suspend ApplicationTestBuilder.(TestPorts) -> Unit) = testApplication {
     val ports = TestPorts()
     application {
         install(Koin) {
-            modules(configModule(testConfig(), clockAt(WEDNESDAY_MORNING)), ports.module(), useCasesModule, schedulerModule, webModule)
+            modules(configModule(testConfig(*config), clockAt(WEDNESDAY_MORNING)), ports.module(), useCasesModule, schedulerModule, webModule)
         }
         module()
         // Scheduler.start is not called in tests: this instance holds the loops' lock, as in a single-instance deployment

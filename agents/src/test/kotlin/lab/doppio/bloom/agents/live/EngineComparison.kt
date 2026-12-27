@@ -11,11 +11,11 @@ import lab.doppio.bloom.agents.Prompts
 import lab.doppio.bloom.agents.ReplyClassifierAgent
 import lab.doppio.bloom.agents.ResearchLimits
 import lab.doppio.bloom.agents.ResearchRun
-import lab.doppio.bloom.agents.RunTracker
 import lab.doppio.bloom.agents.ScriptedModel
 import lab.doppio.bloom.agents.SiteResearchTools
 import lab.doppio.bloom.agents.ToolLoop
 import lab.doppio.bloom.agents.fixedClock
+import lab.doppio.bloom.agents.testTracker
 import java.io.File
 
 /** What one engine did with the inputs of the comparison. */
@@ -73,7 +73,7 @@ class EngineComparison(private val ollama: String, private val model: String, pr
         }
         bothEngines(InventedInputs.replies.size, "reply") { engine, llm, _, i ->
             val (expected, body) = InventedInputs.replies[i]
-            val intent = ReplyClassifierAgent(llm, RunTracker(FakeAgentRunRepository(), clock = fixedClock), fixedClock).classify("Re: votre application", body, 1).intent
+            val intent = ReplyClassifierAgent(llm, testTracker(FakeAgentRunRepository()), fixedClock).classify("Re: votre application", body, 1).intent
             if (intent == expected) engine.correctIntents++
             "expected $expected, got $intent"
         }
@@ -81,7 +81,7 @@ class EngineComparison(private val ollama: String, private val model: String, pr
             val tools = tools()
             // Quotes recorded before a failure are kept by the agent too
             try {
-                RunTracker(FakeAgentRunRepository(), clock = fixedClock).track(AgentName.RESEARCH_EXPLORE, 1, llm.research) {
+                testTracker(FakeAgentRunRepository()).track(AgentName.RESEARCH_EXPLORE, 1, llm.research) {
                     ToolLoop(llm, llm.research, tools.specs, ResearchLimits.MAX_MODEL_CALLS).run(Prompts.researcher, TASK)
                 }
             } finally {
