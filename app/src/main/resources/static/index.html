@@ -2063,7 +2063,8 @@ function renderResults() {
   ];
   $("#gauges").innerHTML = gauges.map(([l, v, lim, note, higherIsBetter]) => {
     const scale = Math.max(lim * 2.5, (v || 0) * 1.2, 0.0001);
-    const bad = v != null && (higherIsBetter ? v < lim : v > lim);
+    // A low rate says nothing while no real email was sent (k.sent leaves the simulated ones out)
+    const bad = v != null && (higherIsBetter ? k.sent > 0 && v < lim : v > lim);
     return `<div class="gauge"><div class="row"><span>${l}</span><b${bad ? ' class="bad"' : ""}>${v == null ? "Non mesuré" : pct(v)}</b></div>
       <div class="g-track"><i${bad ? ' class="bad"' : ""} style="width:${Math.min(100, (v || 0) / scale * 100)}%"></i><span class="limit" style="left:${lim / scale * 100}%"></span></div>
       <small>${note}</small></div>`;
