@@ -18,6 +18,7 @@ import lab.doppio.bloom.core.model.SequenceStep
 import lab.doppio.bloom.core.port.DraftRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -43,14 +44,14 @@ class WriterAgentTest {
         cited = """["a2"]""",
     )
 
-    private fun writer(executor: CannedExecutor, maxRepairs: Int = 2, draftRepo: DraftRepository = this.draftRepo) = WriterAgent(
+    private fun writer(executor: CannedExecutor, maxRepairs: Int = 2, draftRepo: DraftRepository = this.draftRepo, budget: Long = 0) = WriterAgent(
         llm = fakeLlm(executor),
         accountRepo = FakeAccountRepository(listOf(Account(id = 1, name = "Acme", sector = Sector.OTHER))),
         contactRepo = FakeContactRepository(listOf(Contact(id = 3, accountId = 1, fullName = "Claire Martin", role = "CTO", persona = Persona.CTO, email = "claire@acme.test", dataSource = "annuaire"))),
         draftRepo = draftRepo,
         eventRepo = eventRepo,
         factRepo = FakeFactRepository(facts),
-        tracker = testTracker(runRepo),
+        tracker = testTracker(runRepo, dailyTokenBudget = budget),
         senderName = "Renaud",
         maxRepairs = maxRepairs,
     )
@@ -68,6 +69,15 @@ class WriterAgentTest {
         assertEquals(listOf("a2"), draft.citedFactIds)
         assertTrue(draft.guardReport.none { it.startsWith("[BLOCK]") }, draft.guardReport.toString())
         assertEquals("""{"attempts":1,"publishable":true}""", eventRepo.events.single().payload)
+    }
+
+    @Test
+    fun `le budget de tokens épuisé remonte sans appel au modèle`() = runTest {
+        runRepo.tokensToday = 100
+        val executor = CannedExecutor(good)
+        assertFailsWith<TokenBudgetExceeded> { writer(executor, budget = 100).draft(enrollment, sequence, step) }
+        assertEquals(0, executor.calls)
+        assertTrue(draftRepo.created.isEmpty() && runRepo.runs.isEmpty())
     }
 
     @Test

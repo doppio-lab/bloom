@@ -50,5 +50,5 @@ interface DemandResearchPlanner {
     suspend fun plan(demand: Demand, requestText: String): DemandResearchPlan
 }
 
-/** The token budget of the day is spent: not a failure of the agent, the same call works tomorrow. */
+/** The token budget of the day is spent: not a failure of the agent, the same call works tomorrow. Never thrown by [ReplyClassifier]. */
 open class AgentBudgetExceeded(message: String) : IllegalStateException(message)

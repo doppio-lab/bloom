@@ -2,9 +2,12 @@ package lab.doppio.bloom.agents
 
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.ReplyIntent
+import lab.doppio.bloom.core.port.AgentRunRepository
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -65,6 +68,34 @@ class ReplyClassifierAgentTest {
         val sent = executor.userText(0)
         assertTrue("Pas maintenant." in sent)
         assertFalse("auditer" in sent)
+    }
+
+    /** The day already used [before] tokens, and every run logged since adds its own, as the real table does. */
+    private fun dayWith(before: Long) = object : AgentRunRepository by runRepo {
+        override suspend fun tokensSince(since: Instant): Long = before + runRepo.runs.sumOf { it.inTok + it.outTok }
+    }
+
+    @Test
+    fun `une réponse est classée même quand le budget du jour est épuisé, et les autres agents restent refusés`() = runTest {
+        val executor = CannedExecutor(answer("INTERESTED"))
+        val tracker = testTracker(dayWith(before = 1_000), dailyTokenBudget = 1_000)
+
+        val result = ReplyClassifierAgent(fakeLlm(executor), tracker, fixedClock).classify("Re: x", "Oui, parlons-en.", accountId = 5)
+
+        assertEquals(ReplyIntent.INTERESTED, result.intent)
+        assertEquals(listOf(FakeAgentRunRepository.Run("reply-classifier", 5, testModel.value, 10, 5, success = true, error = null)), runRepo.runs)
+        val refusal = assertFailsWith<TokenBudgetExceeded> { tracker.track("writer", 5, testModel) { "jamais écrit" } }
+        assertTrue("(1015)" in refusal.message.orEmpty(), "the 15 tokens of the classifier count in the day: ${refusal.message}")
+    }
+
+    @Test
+    fun `les tokens d'une réponse classée peuvent épuiser le budget des autres agents`() = runTest {
+        val tracker = testTracker(dayWith(before = 990), dailyTokenBudget = 1_000)
+        tracker.track("writer", 5, testModel) { "encore permis" }
+
+        ReplyClassifierAgent(fakeLlm(CannedExecutor(answer("NOT_NOW"))), tracker, fixedClock).classify("Re: x", "Pas maintenant.", accountId = 5)
+
+        assertFailsWith<TokenBudgetExceeded> { tracker.track("writer", 5, testModel) { "jamais écrit" } }
     }
 }
 

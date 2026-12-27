@@ -504,7 +504,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
           </details>
           <div class="alert warn" id="ai-budget" role="status" hidden>
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 8v4M12 16h.01"/></svg>
-            <div><b>Budget IA du jour atteint</b><span id="ai-budget-accounts"></span><span id="ai-budget-work"></span><span id="ai-budget-replies">Les nouvelles réponses de vos prospects n'apparaissent pas ici : regardez votre boîte mail.</span></div>
+            <div><b>Budget IA du jour atteint</b><span id="ai-budget-accounts"></span><span id="ai-budget-work"></span></div>
           </div>
           <div class="tabs board-tabs" id="board-tabs" role="group" aria-label="Colonne affichée"></div>
         </div>
@@ -1477,9 +1477,8 @@ function renderBudget() {
   $("#ai-budget-accounts").textContent = !n ? "L'IA reprend demain."
     : n === 1 ? "1 compte attend que l'IA l'étudie. Elle reprend à partir de demain."
     : `${num(n)} comptes attendent que l'IA les étudie. Elle reprend à partir de demain, en plusieurs nuits s'il le faut.`;
-  // In test mode nothing leaves and the mailbox is not read: neither sentence would be true
+  // In test mode nothing leaves: the second sentence would not be true
   $("#ai-budget-work").textContent = "D'ici là, elle n'écrit ni email ni réponse aux demandes." + (test ? "" : " Vos emails approuvés partent comme prévu.");
-  $("#ai-budget-replies").hidden = test;
   $("#ai-budget-detail").textContent = `Budget IA : ${num(paused.tokensUsed)} tokens utilisés sur ${num(paused.tokenBudget)}. Pour reprendre aujourd'hui, augmentez LLM_DAILY_TOKEN_BUDGET, puis redémarrez Bloom.`;
 }
 

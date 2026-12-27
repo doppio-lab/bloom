@@ -75,7 +75,7 @@ class ResearchRun(
 val knownFact = Fact("a2", 1, FactKind.APP_REVIEW, "11 avis sur 30 mentionnent un crash au paiement", "https://itunes.apple.com/x", "2026-10-10T08:00:00Z")
 
 /** The weekly coach on an empty pipeline. Keeps the start of the period of every event count it is asked for. */
-class CoachRun(script: ScriptedModel, val runs: FakeAgentRunRepository = FakeAgentRunRepository(), llm: Llm = scriptedLlm(script)) {
+class CoachRun(script: ScriptedModel, val runs: FakeAgentRunRepository = FakeAgentRunRepository(), llm: Llm = scriptedLlm(script), dailyTokenBudget: Long = 0) {
     val countedSince = mutableListOf<Instant>()
 
     private val events = object : EventRepository by FakeEventRepository() {
@@ -87,7 +87,7 @@ class CoachRun(script: ScriptedModel, val runs: FakeAgentRunRepository = FakeAge
     }
     private val agent = WeeklyCoachAgent(
         llm, events, FakeAccountRepository(emptyList()), deals, FakeFactRepository(emptyList()), runs,
-        testTracker(runs), fixedClock,
+        testTracker(runs, dailyTokenBudget), fixedClock,
     )
 
     suspend fun start(): String = agent.weeklyMemo()
