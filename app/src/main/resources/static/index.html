@@ -15,7 +15,7 @@
    for (board, tables, chart, frieze). Every colour, radius, shadow and duration is a Prisme token.
    Glass rules kept here: text never sits on the canvas, coloured ink only in a groove (--fill) or on thick glass,
    rows and cards never blur, at most ten blurred surfaces on screen. */
-:root { --rail: 60px; --rail-open: 216px; --bar: 60px; --panel-width: min(46vw, 640px); }
+:root { --page-width: 1720px; --bar: 60px; --panel-width: min(46vw, 640px); }
 html { background: var(--bg); scroll-padding-top: calc(var(--bar) + var(--space-6)); }
 body { background: none; color: var(--text); font: 400 15px/22px var(--font-sans); font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
@@ -41,30 +41,34 @@ svg.i { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor;
   repeating-radial-gradient(circle at 100% 0%, transparent 0 87px, color-mix(in srgb, var(--primary) 14%, transparent) 87px 88px);
   -webkit-mask-image: linear-gradient(118deg, black 0 30%, transparent 50%, black 70%); mask-image: linear-gradient(118deg, black 0 30%, transparent 50%, black 70%); }
 
-/* Shell: floating rail, floating bar, content */
-.app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: var(--space-4); max-width: 1720px; margin: 0 auto;
+/* Shell: one floating bar that holds the menu, then the content */
+.app { max-width: var(--page-width); margin: 0 auto;
   padding: var(--space-5) max(var(--space-5), env(safe-area-inset-right, 0px)) var(--space-6) max(var(--space-5), env(safe-area-inset-left, 0px)); }
-.app.rail-open { grid-template-columns: var(--rail-open) minmax(0, 1fr); }
-.side { position: sticky; top: var(--space-5); align-self: start; z-index: 12; display: flex; min-height: calc(100vh - 2 * var(--space-5)); align-items: center; }
-#nav { width: 100%; }
-#nav hr { width: var(--space-5); height: 1px; margin: var(--space-1) 0; border: 0; background: var(--separator); }
+.bar .pz-topbar__title { padding-left: var(--space-4); font: 700 20px/26px var(--font-display); }
 #nav .lb { display: none; }
-.rail-open #nav { align-items: stretch; }
-.rail-open #nav hr { width: auto; margin: var(--space-1) var(--space-3); }
-.rail-open #nav .pz-nav__item, .rail-open #nav .pz-nav__item[aria-current="page"] { width: auto; padding: 0 var(--space-3); justify-content: flex-start; }
-.rail-open #nav .lb { display: block; flex: 1; text-align: left; }
-.rail-open #nav .pz-badge { position: static; }
 #nav .pz-badge:empty { display: none; }
+/* In the bar the bar is the glass: the menu drops its own. The entry of the open view always shows its name, so the h1 is
+   only read out. The other names show once the widest bar fits: every entry, two counts, the badge of the test mode. */
+@media (min-width: 901px) {
+  #nav { flex: none; margin-right: auto; padding: 0; }
+  #nav::before, #nav::after { content: none; }
+  #nav hr { width: 1px; height: var(--space-5); margin: 0 var(--space-1); border: 0; background: var(--separator); }
+  #nav [aria-current="page"] .lb { display: block; }
+  #nav [aria-current="page"] .pz-badge { position: static; }
+  .bar .pz-topbar__title { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); }
+}
+@media (min-width: 901px) and (max-width: 1000px) { .bar .more-words { display: none; } }
+@media (min-width: 1400px) { #nav .lb { display: block; } #nav .pz-badge { position: static; } }
 /* Until the first load, Pilotage only shows its first pane: the others would be empty glass */
 .cold .pz-bento > :not(.todo) { display: none; }
 #tip { position: fixed; z-index: 40; pointer-events: none; }
 .main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .bar.pz-topbar { position: sticky; top: calc(var(--space-4) + env(safe-area-inset-top, 0px)); z-index: 11; height: auto; min-height: var(--bar); padding: var(--space-2); gap: var(--space-2); }
-.bar .pz-topbar__title { padding-left: var(--space-4); font: 700 20px/26px var(--font-display); }
-.top-search { display: flex; align-items: center; gap: var(--space-2); width: 260px; height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--fill); box-shadow: inset 0 0 0 1px var(--control-border), var(--shadow-well); }
+.top-search { display: flex; align-items: center; gap: var(--space-2); width: 260px; min-width: 150px; height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--fill); box-shadow: inset 0 0 0 1px var(--control-border), var(--shadow-well); }
 .top-search:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .top-search input[type=text] { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none; color: var(--text); font: 400 15px/22px var(--font-sans); }
 .top-search input::placeholder { color: var(--text-3); opacity: 1; }
+.top-search input:placeholder-shown { text-overflow: ellipsis; }
 .content { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .view { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 
@@ -312,11 +316,12 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .bcard.wait .a { color: var(--text-2); }
 .col .pz-empty { padding: var(--space-4) var(--space-1); }
 .board-tabs { display: none; }
-/* The open card: thick glass on the right. Its body scrolls, never the glass, and the board makes room for it. */
-.board-panel { position: fixed; top: var(--space-4); right: var(--space-4); bottom: var(--space-4); z-index: 30; width: var(--panel-width); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) 0; }
+/* The open card: thick glass on the right, under the bar so the menu stays in reach. Its body scrolls, never the glass, and
+   the board makes room for it. */
+.board-panel { position: fixed; top: calc(var(--space-5) + var(--bar) + var(--space-4)); right: calc(max(0px, (100vw - var(--page-width)) / 2) + var(--space-5)); bottom: var(--space-4); z-index: 30; width: var(--panel-width); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) 0; }
 .board-panel > * { margin-inline: var(--space-5); }
 @media (min-width: 901px) {
-  #view-parcours.panel-open { padding-right: calc(var(--panel-width) - var(--space-2)); }
+  #view-parcours.panel-open { padding-right: var(--panel-width); }
   #view-parcours.panel-open .board { grid-template-columns: repeat(5, 220px); overflow-x: auto; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4) var(--space-5); }
 }
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
@@ -389,12 +394,12 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .toast { position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 40; max-width: calc(100vw - 2 * var(--space-5)); display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-5); border-radius: var(--radius-lg); }
 .toast span { flex: 1; padding: var(--space-2) 0; font-weight: 500; }
 
-/* Tablet and phone: the rail becomes a dock, one board column at a time, the open card over the page */
+/* Tablet and phone: the menu leaves the bar for a dock at the bottom, one board column at a time, the open card over the page */
 @media (max-width: 900px) {
-  .app, .app.rail-open { grid-template-columns: minmax(0, 1fr); padding: var(--space-4) var(--space-4) calc(var(--space-7) * 2 + env(safe-area-inset-bottom, 0px)); }
-  .side { position: fixed; top: auto; left: var(--space-4); right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); min-height: 0; justify-content: center; }
-  #nav, .rail-open #nav { width: auto; max-width: 100%; flex-direction: row; align-items: center; border-radius: var(--radius-pill); }
-  #nav hr, #nav #toggle-side { display: none; }
+  .app { padding: var(--space-4) var(--space-4) calc(var(--space-7) * 2 + env(safe-area-inset-bottom, 0px)); }
+  #nav { position: fixed; left: var(--space-4); right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); width: fit-content; margin-inline: auto; border-radius: var(--radius-pill); }
+  #nav .pz-nav__item { width: 44px; padding: 0; }
+  #nav hr { display: none; }
   .board-tabs { display: flex; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .board .col[data-off] { display: none; }
@@ -408,8 +413,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
   .hero, .pane, .kpis { padding: var(--space-4); }
   .table-box { margin-inline: calc(var(--space-4) * -1); }
   .headline { font-size: 24px; line-height: 30px; }
-  .side { left: var(--space-2); right: var(--space-2); }
-  #nav { gap: 0; padding: var(--space-1); }
+  #nav { left: var(--space-2); right: var(--space-2); gap: 0; padding: var(--space-1); }
   #nav .pz-nav__item { min-width: 40px; width: 40px; }
   .flow { grid-template-columns: minmax(0, 1fr); }
   .flow button { grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 52px; }
@@ -436,14 +440,14 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .toast.is-leaving { animation: pz-rise-out var(--duration-exit) var(--ease-exit) both; }
 :is(.board-panel, .toast).is-leaving::before, :is(.board-panel, .toast).is-leaving::after, :is(.board-panel, .toast).is-leaving > * { animation: pz-fade-out var(--duration-exit) var(--ease-exit) both; }
 /* What appears in place of something else, or unfolds under it, fades in */
-.confirm, .guard, .tooltip, [data-edit], [data-paste], details[open] > :not(summary), .rail-open #nav .lb { animation: pz-fade-in var(--duration-state) var(--ease-standard); }
+.confirm, .guard, .tooltip, [data-edit], [data-paste], details[open] > :not(summary), #nav .lb { animation: pz-fade-in var(--duration-state) var(--ease-standard); }
 .sources > summary svg { transition: rotate var(--duration-state) var(--ease-standard); }
 .fact, .more, .flow button, tbody tr { transition: background-color var(--duration-state) var(--ease-standard); }
 .check { transition: background-color var(--duration-state) var(--ease-standard), box-shadow var(--duration-state) var(--ease-standard); }
 .check::after { transition: opacity var(--duration-state) var(--ease-standard); }
 .bcard, .flow button { transition: background-color var(--duration-state) var(--ease-standard), box-shadow var(--duration-state) var(--ease-standard), scale var(--duration-state) var(--ease-spring); }
 :is(.bcard, .flow button):active { scale: .99; transition-duration: var(--duration-press); }
-#tip { --pz-origin: 0 50%; }
+#tip { --pz-origin: 50% 0; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--duration-state); animation-timing-function: var(--ease-standard); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .btn:active, .bcard:active, .flow button:active { scale: none !important; } }
 @media (forced-colors: active) { .btn, .badge, .bcard, .panel, .people, .top-search, input[type=text], textarea, select.field, .check, .flow button { border: 1px solid CanvasText; } }
@@ -451,23 +455,18 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 
 <div class="pz-stage canvas" aria-hidden="true"></div>
 <div class="app cold" id="app">
-  <div class="side" id="side">
-    <nav class="pz-glass-thin pz-refract pz-nav pz-nav--rail" id="nav" aria-label="Rubriques">
-      <a class="pz-nav__item" href="#pilotage" data-view="pilotage" data-tip="Pilotage" aria-label="Pilotage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg><span class="lb">Pilotage</span></a>
-      <a class="pz-nav__item" href="#parcours" data-view="parcours" data-tip="Parcours" aria-label="Parcours"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h5v18H3zM10 3h5v12h-5zM17 3h4v8h-4z"/></svg><span class="lb">Parcours</span><span class="pz-badge" id="c-parcours" aria-hidden="true"></span></a>
-      <a class="pz-nav__item" href="#demands" data-view="demands" data-tip="Demandes" aria-label="Demandes" id="nav-demands" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="lb">Demandes</span><span class="pz-badge" id="c-demands" aria-hidden="true"></span></a>
-      <a class="pz-nav__item" href="#book" data-view="book" data-tip="Carnet" aria-label="Carnet"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span class="lb">Carnet</span></a>
-      <a class="pz-nav__item" href="#results" data-view="results" data-tip="Résultats" aria-label="Résultats"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M7 16h8M7 11h12M7 6h3"/></svg><span class="lb">Résultats</span></a>
-      <hr>
-      <a class="pz-nav__item" href="#method" data-view="method" data-tip="Méthode" aria-label="Méthode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span class="lb">Méthode</span></a>
-      <a class="pz-nav__item" href="#blacklist" data-view="blacklist" data-tip="Liste noire" aria-label="Liste noire"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM4.9 4.9l14.2 14.2"/></svg><span class="lb">Liste noire</span></a>
-      <hr>
-      <button class="pz-nav__item" type="button" id="toggle-side" aria-expanded="false" aria-controls="nav" aria-label="Afficher les noms des rubriques" data-tip="Déplier le menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18"/></svg><span class="lb">Replier</span></button>
-    </nav>
-  </div>
-
   <div class="main">
     <header class="pz-glass-thin pz-refract pz-topbar bar" id="bar">
+      <nav class="pz-glass-thin pz-refract pz-nav" id="nav" aria-label="Rubriques">
+        <a class="pz-nav__item" href="#pilotage" data-view="pilotage" data-tip="Pilotage" aria-label="Pilotage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg><span class="lb">Pilotage</span></a>
+        <a class="pz-nav__item" href="#parcours" data-view="parcours" data-tip="Parcours" aria-label="Parcours"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h5v18H3zM10 3h5v12h-5zM17 3h4v8h-4z"/></svg><span class="lb">Parcours</span><span class="pz-badge" id="c-parcours" aria-hidden="true"></span></a>
+        <a class="pz-nav__item" href="#demands" data-view="demands" data-tip="Demandes" aria-label="Demandes" id="nav-demands" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="lb">Demandes</span><span class="pz-badge" id="c-demands" aria-hidden="true"></span></a>
+        <a class="pz-nav__item" href="#book" data-view="book" data-tip="Carnet" aria-label="Carnet"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span class="lb">Carnet</span></a>
+        <a class="pz-nav__item" href="#results" data-view="results" data-tip="Résultats" aria-label="Résultats"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M7 16h8M7 11h12M7 6h3"/></svg><span class="lb">Résultats</span></a>
+        <hr>
+        <a class="pz-nav__item" href="#method" data-view="method" data-tip="Méthode" aria-label="Méthode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span class="lb">Méthode</span></a>
+        <a class="pz-nav__item" href="#blacklist" data-view="blacklist" data-tip="Liste noire" aria-label="Liste noire"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM4.9 4.9l14.2 14.2"/></svg><span class="lb">Liste noire</span></a>
+      </nav>
       <h1 class="pz-topbar__title" id="view-title">Pilotage</h1>
       <span class="badge" id="mode" hidden></span>
       <label class="top-search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM21 21l-4.3-4.3"/></svg><input type="text" id="top-search" placeholder="Rechercher un compte" aria-label="Rechercher un compte ou un contact" autocomplete="off"></label>
@@ -1811,7 +1810,7 @@ function drawBoard() {
   else if (hadCol) $(`#board-tabs [data-col="${CSS.escape(hadCol)}"]`)?.focus({ preventScroll: true });
   // On a narrow screen the panel covers the page: what lies behind it is out of reach of the keyboard and screen readers
   const cover = !!state.open && narrow.matches;
-  [$("#side"), $("#bar"), $("#hero"), $("#board")].forEach((el) => { el.inert = cover; });
+  [$("#bar"), $("#hero"), $("#board")].forEach((el) => { el.inert = cover; });
   // On a phone the tab of the column shown (after a panel closed, say) is scrolled into the strip, without moving the page
   const tabs = $("#board-tabs"), on = tabs.querySelector('[aria-pressed="true"]');
   if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 3;
@@ -2524,25 +2523,15 @@ async function run(btn) {
 /* ---- Navigation: the open view lives in the address (#parcours), so the back button and links work. */
 
 const narrow = matchMedia("(max-width: 900px)");
-/** The rail shows icons; unfolded, it also shows the names. The choice is kept on the device. */
-function setRail(open) {
-  // On a phone the menu is a bar of icons at the bottom: the choice waits for a wider screen
-  $("#app").classList.toggle("rail-open", open && !narrow.matches);
-  const btn = $("#toggle-side");
-  btn.setAttribute("aria-expanded", open);
-  btn.setAttribute("aria-label", open ? "Masquer les noms des rubriques" : "Afficher les noms des rubriques");
-  hideTip();
-}
-const railChoice = () => { try { return localStorage.getItem("bloom-rail") === "open"; } catch (_) { return false; } };
-narrow.addEventListener("change", () => setRail(railChoice()));
-/** Name of a menu entry beside its icon, on hover and on keyboard focus, while the rail shows icons only. */
+/** Name of a menu entry under its icon, on hover and on keyboard focus, when the bar does not show it. The dock has none. */
 function showTip(item) {
-  if (narrow.matches || $("#app").classList.contains("rail-open")) return;
+  if (narrow.matches || item.querySelector(".lb").offsetWidth) return;
   const tip = $("#tip"), r = item.getBoundingClientRect();
   tip.textContent = item.dataset.tip;
   tip.hidden = false;
-  tip.style.left = r.right + 16 + "px";
-  tip.style.top = r.top + (r.height - tip.offsetHeight) / 2 + "px";
+  const left = r.left + (r.width - tip.offsetWidth) / 2;
+  tip.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = r.bottom + 16 + "px";
 }
 function hideTip() { $("#tip").hidden = true; }
 
@@ -2590,15 +2579,12 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
   try { if (localStorage.getItem("bloom-theme")) return; } catch (_) {}
   document.documentElement.dataset.theme = e.matches ? "dark" : "light"; syncThemeIcon();
 });
-$("#toggle-side").addEventListener("click", () => {
-  const open = !$("#app").classList.contains("rail-open");
-  try { localStorage.setItem("bloom-rail", open ? "open" : "icons"); } catch (_) {}
-  setRail(open);
-});
 $("#nav").addEventListener("pointerover", (e) => { const item = e.target.closest("[data-tip]"); if (item && e.pointerType === "mouse") showTip(item); });
 $("#nav").addEventListener("pointerout", hideTip);
 $("#nav").addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) showTip(e.target); });
 $("#nav").addEventListener("focusout", hideTip);
+// The width decides which names show
+window.addEventListener("resize", hideTip);
 
 document.addEventListener("click", (e) => {
   const todo = e.target.closest("[data-open]");
@@ -2760,7 +2746,6 @@ $("#csv").addEventListener("change", async (e) => {
 });
 
 syncThemeIcon();
-setRail(railChoice());
 window.Prisme?.refract();
 renderMethod();
 {
