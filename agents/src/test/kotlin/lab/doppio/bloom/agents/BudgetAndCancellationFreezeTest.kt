@@ -61,6 +61,16 @@ class BudgetAndCancellationFreezeTest {
         }
     }
 
+    @Test
+    fun `budget déjà épuisé, la note du coach est refusée sans appel au modèle`() = runTest {
+        val script = ScriptedModel(Reply("jamais demandé"))
+        val runs = FakeAgentRunRepository(tokensToday = 1_000)
+
+        assertFailsWith<TokenBudgetExceeded> { CoachRun(script, runs, dailyTokenBudget = 1_000).start() }
+
+        assertTrue(script.calls.isEmpty() && runs.runs.isEmpty())
+    }
+
     /** Suspends before it writes, as the PostgreSQL repository does: without protection, a cancelled coroutine never gets to the insert. */
     private class SuspendingRuns(val log: FakeAgentRunRepository = FakeAgentRunRepository()) : AgentRunRepository by log {
         override suspend fun logAgentRun(agent: String, accountId: AccountId?, model: String, inTok: Int, outTok: Int, durationMs: Long, success: Boolean, error: String?) =

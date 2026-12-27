@@ -37,7 +37,8 @@ class ReplyClassifierAgent(private val llm: Llm, private val tracker: RunTracker
         if (isHardStop(trimmed)) {
             return ReplyClassification(ReplyIntent.UNSUBSCRIBE, 1.0, null, null, OutputTexts.KEYWORD_STOP_SUMMARY, null)
         }
-        val c = tracker.track(AgentName.REPLY_CLASSIFIER, accountId, llm.fast) {
+        // The interest of a prospect does not wait until tomorrow
+        val c = tracker.track(AgentName.REPLY_CLASSIFIER, accountId, llm.fast, evenOverBudget = true) {
             llm.structured<Classification>(Prompts.replyClassifierSystem(today), Prompts.replyInput(subject, trimmed), llm.fast)
         }
         val intent = ReplyIntent.entries.firstOrNull { it.name == c.intent.uppercase() } ?: ReplyIntent.OTHER

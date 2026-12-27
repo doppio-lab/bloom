@@ -53,9 +53,11 @@ class RunTracker(
      * One run of an agent, whatever its number of model calls: one row, with the tokens of all of them. Cancelled or
      * failed, its calls were paid for and count against the budget. The name of the agent goes with the run, for what
      * is logged during it.
+     *
+     * @param evenOverBudget the run starts even when the day's budget is spent. Its tokens still count, for the others.
      */
-    suspend fun <T> track(agent: String, accountId: Long?, model: ModelId, block: suspend () -> T): T {
-        checkBudget(agent)
+    suspend fun <T> track(agent: String, accountId: Long?, model: ModelId, evenOverBudget: Boolean = false, block: suspend () -> T): T {
+        if (!evenOverBudget) checkBudget(agent)
         val counter = TokenCounter()
         val start = System.currentTimeMillis()
 
