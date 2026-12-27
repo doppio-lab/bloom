@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import lab.doppio.bloom.core.model.EnrollmentStatus
 import lab.doppio.bloom.core.model.EventType
 import lab.doppio.bloom.core.model.SendingPolicy
+import lab.doppio.bloom.core.port.AgentBudgetExceeded
 import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.DraftRepository
 import lab.doppio.bloom.core.port.Drafter
@@ -23,6 +24,8 @@ import org.slf4j.LoggerFactory
 /**
  * Prepares the drafts that are due: asks the writer for the next step of every running enrollment, unless the
  * contact opted out, the step was rejected three times, or the writer failed recently.
+ * Once the budget of the day is spent, the pass asks for no other draft but still closes the sequences to close. That
+ * is not a failure of the writer: the next pass asks again, so the drafts are written as soon as the budget is back.
  */
 class PlanDrafts(
     private val sequenceRepo: SequenceRepository,
@@ -47,6 +50,8 @@ class PlanDrafts(
 
     private suspend fun plan(now: Instant) {
         val sequences = sequenceRepo.all().associateBy { it.id }
+        var refusal: AgentBudgetExceeded? = null
+        var waiting = 0
         for (e in sequenceRepo.activeEnrollments()) {
             val seq = sequences[e.sequenceId] ?: continue
             when (val action = SequenceEngine.next(e, seq, policy, now)) {
@@ -64,6 +69,10 @@ class PlanDrafts(
                     }
                     val key = e.id to action.step.index
                     if (writerBackoff[key]?.second?.isAfter(now) == true) continue
+                    if (refusal != null) {
+                        waiting++
+                        continue
+                    }
                     try {
                         val draftId = writer.draft(e, seq, action.step)
                         // Drafted a day early so it can be reviewed, but it leaves no sooner than its due day
@@ -71,6 +80,9 @@ class PlanDrafts(
                         writerBackoff.remove(key)
                     } catch (ex: CancellationException) {
                         throw ex
+                    } catch (ex: AgentBudgetExceeded) {
+                        refusal = ex
+                        waiting++
                     } catch (ex: Exception) {
                         val failures = (writerBackoff[key]?.first ?: 0) + 1
                         val wait = minOf(WRITER_BACKOFF_BASE_MINUTES shl (failures - 1).coerceAtMost(WRITER_BACKOFF_MAX_DOUBLINGS), WRITER_BACKOFF_MAX_MINUTES)
@@ -82,6 +94,7 @@ class PlanDrafts(
                 is NextAction.WaitUntil -> {}
             }
         }
+        refusal?.let { log.warn("Rédaction arrêtée, {} brouillon(s) en attente : {}", waiting, it.message) }
     }
 
     private companion object {
