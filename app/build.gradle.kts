@@ -35,3 +35,14 @@ dependencies {
     testImplementation(libs.koin.test.junit5)
     testImplementation(testFixtures(project(":core")))
 }
+
+tasks.test {
+    // As in agents: a setting left out must fail here, not reach a provider
+    environment(
+        "ANTHROPIC_BASE_URL" to "http://127.0.0.1:9",
+        "OPENAI_BASE_URL" to "http://127.0.0.1:9",
+        "ANTHROPIC_API_KEY" to "from-environment",
+        "ANTHROPIC_AUTH_TOKEN" to "from-environment",
+        "OPENAI_API_KEY" to "from-environment",
+    )
+}

@@ -275,5 +275,5 @@ internal fun springLlm(config: LlmConfig, timeout: Duration = CALL_TIMEOUT): Llm
             }
         }
     }
-    return Llm(label, client, ModelId(research), ModelId(fast), strictSchema = config.provider != LlmProvider.OLLAMA)
+    return Llm(label, client, ModelId(research), ModelId(fast), strictSchema = config.provider != LlmProvider.OLLAMA, engine = LlmEngine.SPRING)
 }

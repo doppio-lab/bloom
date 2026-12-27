@@ -168,5 +168,5 @@ internal fun koogLlm(config: LlmConfig, timeouts: ConnectionTimeoutConfig = Conn
         }
     }
     val label = config.provider.name.lowercase()
-    return Llm(label, KoogModelClient(label, client, listOf(research, fast)), ModelId(research.id), ModelId(fast.id), strictSchema = config.provider != LlmProvider.OLLAMA)
+    return Llm(label, KoogModelClient(label, client, listOf(research, fast)), ModelId(research.id), ModelId(fast.id), strictSchema = config.provider != LlmProvider.OLLAMA, engine = LlmEngine.KOOG)
 }

@@ -39,15 +39,13 @@ private fun received(turn: Turn) = when (turn) {
     is Turn.ToolAnswers -> ReceivedTurn("tool", "", turn.answers.map { ToolResult(it.call.name, it.text) })
 }
 
-/** The library that sends the calls. */
-enum class Engine { KOOG, SPRING }
-
 /** The real client of [provider], sent to a local server. */
-fun httpLlm(provider: LlmProvider, url: String, timeoutMs: Long? = null, engine: Engine = Engine.KOOG): Llm {
-    val config = httpConfig(provider, url)
-    return when (engine) {
-        Engine.KOOG -> if (timeoutMs == null) koogLlm(config) else koogLlm(config, ConnectionTimeoutConfig(requestTimeoutMillis = timeoutMs))
-        Engine.SPRING -> if (timeoutMs == null) springLlm(config) else springLlm(config, Duration.ofMillis(timeoutMs))
+fun httpLlm(provider: LlmProvider, url: String, timeoutMs: Long? = null, engine: LlmEngine = LlmEngine.KOOG): Llm {
+    val config = httpConfig(provider, url).copy(engine = engine)
+    return when {
+        timeoutMs == null -> Llm.from(config)
+        engine == LlmEngine.KOOG -> koogLlm(config, ConnectionTimeoutConfig(requestTimeoutMillis = timeoutMs))
+        else -> springLlm(config, Duration.ofMillis(timeoutMs))
     }
 }
 

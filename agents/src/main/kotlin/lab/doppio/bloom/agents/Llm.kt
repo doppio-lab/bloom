@@ -26,6 +26,18 @@ enum class LlmProvider {
     }
 }
 
+/** The library that calls the models. Temporary: it goes away with Koog. */
+enum class LlmEngine {
+    KOOG,
+    SPRING,
+    ;
+
+    companion object {
+        fun parse(value: String): LlmEngine = entries.firstOrNull { it.name.equals(value.trim(), ignoreCase = true) }
+            ?: throw IllegalArgumentException("LLM_ENGINE inconnu : $value. Valeurs possibles : ${entries.joinToString { it.name.lowercase() }}")
+    }
+}
+
 /**
  * @param baseUrl address of the server. Null: the provider's own, or this machine for Ollama.
  * @param model main model (research, writing, coach). Null: the provider's default.
@@ -39,6 +51,7 @@ data class LlmConfig(
     val model: String? = null,
     val fastModel: String? = null,
     val contextLength: Long = DEFAULT_CONTEXT_LENGTH,
+    val engine: LlmEngine = LlmEngine.KOOG,
 ) {
     companion object {
         const val DEFAULT_CONTEXT_LENGTH = 16_384L
@@ -51,6 +64,7 @@ data class LlmConfig(
  *
  * @param label provider name shown in the startup summary and in the errors.
  * @param strictSchema the server wants [OutputSchema.strict] schemas.
+ * @param engine the library behind [client], for the startup summary. Null: none, the client is scripted.
  */
 class Llm(
     val label: String,
@@ -59,9 +73,11 @@ class Llm(
     val fast: ModelId,
     val writer: ModelId = research,
     private val strictSchema: Boolean = false,
+    private val engine: LlmEngine? = null,
 ) {
     /** Summary logged at startup, without secrets. */
-    fun describe(): String = "$label (principal : ${research.value}, rapide : ${fast.value})"
+    fun describe(): String =
+        "$label (principal : ${research.value}, rapide : ${fast.value}${engine?.let { ", moteur : ${it.name.lowercase()}" }.orEmpty()})"
 
     /** The models whose server refused a schema: they get the format in the prompt from then on. */
     internal val promptedJson: MutableSet<ModelId> = ConcurrentHashMap.newKeySet()
@@ -131,7 +147,10 @@ class Llm(
         const val DEFAULT_OLLAMA_MODEL = "mistral-small3.2"
 
         /** Builds the real client and models for the configured provider. */
-        fun from(config: LlmConfig): Llm = koogLlm(config)
+        fun from(config: LlmConfig): Llm = when (config.engine) {
+            LlmEngine.KOOG -> koogLlm(config)
+            LlmEngine.SPRING -> springLlm(config)
+        }
     }
 }
 

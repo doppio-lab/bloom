@@ -166,6 +166,20 @@ class ModulesTest {
         }
     }
 
+    /** Logged at the start as it is: the client that was built says its name, not the setting. */
+    @Test
+    fun `le réglage choisit le moteur, et le LLM dit lequel tourne`() {
+        for ((engine, provider) in listOf("koog", "spring").flatMap { engine -> listOf("anthropic", "ollama", "openai").map { engine to it } }) {
+            val app = koinApplication { modules(allModules(testConfig("LLM_ENGINE" to engine, "LLM_PROVIDER" to provider, "LLM_MODEL" to "main", "LLM_MODEL_FAST" to "small"))) }
+            try {
+                assertEquals("$provider (principal : main, rapide : small, moteur : $engine)", app.koin.get<Llm>().describe())
+            } finally {
+                app.close()
+                stopKoin()
+            }
+        }
+    }
+
     @Test
     fun `the operating knobs reach the components`() {
         val config = testConfig(

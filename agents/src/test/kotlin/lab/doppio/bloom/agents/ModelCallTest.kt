@@ -25,12 +25,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-class KoogModelCallTest : ModelCallTest(Engine.KOOG)
-class SpringModelCallTest : ModelCallTest(Engine.SPRING)
+class KoogModelCallTest : ModelCallTest(LlmEngine.KOOG)
+class SpringModelCallTest : ModelCallTest(LlmEngine.SPRING)
 
 /** What comes out of a model call that does not go well: a cancellation stays one, an error is an ordinary exception that quotes nothing. */
 @Timeout(60)
-abstract class ModelCallTest(private val engine: Engine) {
+abstract class ModelCallTest(private val engine: LlmEngine) {
     private fun httpLlm(provider: LlmProvider, url: String, timeoutMs: Long? = null): Llm = httpLlm(provider, url, timeoutMs, engine)
 
     private val runs = FakeAgentRunRepository()
