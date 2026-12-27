@@ -47,9 +47,6 @@ class RunTracker(
     companion object {
         /** A daily budget of 0 means no limit. */
         const val NO_TOKEN_LIMIT = 0L
-
-        /** The error of a run stopped from outside (server stopped, request given up): nothing went wrong in it. */
-        const val CANCELLED = "Exécution annulée"
     }
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -86,7 +83,7 @@ class RunTracker(
             }
             // The server may be stopping, with its database already closed: the cancellation still has to come out
             try {
-                record(false, CANCELLED)
+                record(false, AgentRunRepository.CANCELLED)
             } catch (failure: Exception) {
                 log.warn("{} : exécution annulée non enregistrée, {} tokens échappent au budget ({})", agent, counter.inputTokens + counter.outputTokens, failure.toString())
             }

@@ -33,7 +33,7 @@ class ExposedAgentRunRepository : AgentRunRepository {
             .groupBy { it[AgentRunsTable.agent] }
             .map { (agent, rows) ->
                 AgentStats(
-                    agent, rows.size, rows.count { !it[AgentRunsTable.success] },
+                    agent, rows.size, rows.count { !it[AgentRunsTable.success] && it[AgentRunsTable.error] != AgentRunRepository.CANCELLED },
                     rows.sumOf { it[AgentRunsTable.inputTokens].toLong() }, rows.sumOf { it[AgentRunsTable.outputTokens].toLong() },
                     rows.map { it[AgentRunsTable.durationMs] }.average().toLong(),
                 )
