@@ -6,7 +6,8 @@
 
 **Architecture:** One internal file turns a `ModelRequest` into one Spring `ChatModel` call. The loop, the repair, the limits
 and the counting of step 2 do not change. Koog was to stay the default until
-the report of step 4: the owner chose Spring by default on 2026-12-27, before that report.
+the report of step 4: the owner chose Spring by default on 2026-12-27, and no comparison on Ollama
+(task 5 is written, not run).
 
 **Tech Stack:** Spring AI 2.1.1 (Anthropic, OpenAI and Ollama modules, no Spring container), Kotlin, `kotlin.test`.
 
