@@ -1,0 +1,127 @@
+[
+    {
+        "function": {
+            "name": "readPage",
+            "description": "Lit une page du site de l'entreprise et renvoie son texte visible (tronqué) et ses liens internes",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "description": "URL complète, sur le domaine de l'entreprise uniquement",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "url"
+                ]
+            }
+        },
+        "type": "function"
+    },
+    {
+        "function": {
+            "name": "recordQuote",
+            "description": "Enregistre une citation exacte d'une page déjà lue, comme fait sourcé. Refusée si la citation n'est pas trouvée mot pour mot.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "description": "URL de la page déjà lue avec readPage",
+                        "type": "string"
+                    },
+                    "quote": {
+                        "description": "Citation exacte, copiée de la page, 300 caractères maximum",
+                        "type": "string"
+                    },
+                    "meaning": {
+                        "description": "Ce que la citation établit, en une phrase neutre",
+                        "type": "string"
+                    },
+                    "category": {
+                        "description": "Catégorie : STACK, MOBILE_PROJECT, HIRING, AI_USAGE, APP_ISSUE. Une citation hors de ces catégories n'a pas d'intérêt, ne l'enregistre pas.",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "url",
+                    "quote",
+                    "meaning",
+                    "category"
+                ]
+            }
+        },
+        "type": "function"
+    },
+    {
+        "function": {
+            "name": "agentCosts",
+            "description": "Coût et fiabilité des agents sur 7 jours",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        },
+        "type": "function"
+    },
+    {
+        "function": {
+            "name": "countEvents",
+            "description": "Compte les événements d'un type sur les N derniers jours. Types : EMAIL_SENT, REPLY_RECEIVED, REPLY_POSITIVE, MEETING_BOOKED, UNSUBSCRIBED, BOUNCED, DRAFT_APPROVED, DRAFT_REJECTED, LINKEDIN_TASK_DONE",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "description": "Type d'événement",
+                        "type": "string"
+                    },
+                    "days": {
+                        "description": "Nombre de jours",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "type",
+                    "days"
+                ]
+            }
+        },
+        "type": "function"
+    },
+    {
+        "function": {
+            "name": "pipeline",
+            "description": "Pipeline commercial : affaires par étape et par offre, avec montants",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        },
+        "type": "function"
+    },
+    {
+        "function": {
+            "name": "replyRateBySignal",
+            "description": "Taux de réponse positive par type de signal à l'origine du contact, sur 90 jours",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        },
+        "type": "function"
+    },
+    {
+        "function": {
+            "name": "topAccounts",
+            "description": "Liste les 15 comptes les mieux classés avec score, offre recommandée et raisons",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        },
+        "type": "function"
+    }
+]

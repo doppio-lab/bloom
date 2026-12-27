@@ -1,0 +1,51 @@
+## NEXT MESSAGE OUTPUT FORMAT
+The output in the next message MUST ADHERE TO DemandReply format.
+
+### DEFINITION OF DemandReply
+The DemandReply format is defined only and solely with JSON, without any additional characters, comments, backticks or anything similar.
+
+You must adhere to the following JSON schema:
+{
+    "$id": "DemandReply",
+    "$defs": {
+        "DemandReply": {
+            "type": "object",
+            "properties": {
+                "understanding": {
+                    "type": "string",
+                    "description": "Qui est le client et ce qu'il veut, en une ou deux phrases"
+                },
+                "angle": {
+                    "type": "string",
+                    "description": "L'idée différenciante proposée pour ce projet, en une phrase"
+                },
+                "body": {
+                    "type": "string",
+                    "description": "Texte de la réponse à coller, 220 mots maximum, sans lien ni coordonnées"
+                },
+                "caution": {
+                    "type": "string",
+                    "description": "Consignes ou contraintes explicites trouvées dans la demande, en une ligne, ou chaîne vide"
+                },
+                "referenceKey": {
+                    "type": "string",
+                    "description": "Clé de la référence client citée, ou chaîne vide si aucune"
+                }
+            },
+            "required": [
+                "understanding",
+                "angle",
+                "body",
+                "caution",
+                "referenceKey"
+            ],
+            "additionalProperties": false,
+            "description": "Réponse préparée pour une demande publiée sur une place de marché"
+        }
+    },
+    "$ref": "#/$defs/DemandReply"
+}
+
+## RESULT
+Provide ONLY the resulting JSON, WITHOUT ANY free text comments, backticks, or other symbols.
+Output should start with { and end with }

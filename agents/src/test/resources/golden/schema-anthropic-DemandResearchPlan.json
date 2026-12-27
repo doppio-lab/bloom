@@ -1,0 +1,58 @@
+{
+    "format": {
+        "type": "json_schema",
+        "schema": {
+            "$id": "DemandResearchPlan",
+            "$defs": {
+                "DemandResearchPlan": {
+                    "type": "object",
+                    "properties": {
+                        "appStoreQueries": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "2 recherches App Store au plus, 2 à 4 mots chacune, pour trouver les applications qui répondent déjà au même besoin"
+                        },
+                        "webQueries": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "2 recherches web au plus, 3 à 8 mots chacune, sur un logiciel, un service ou une contrainte du métier que la demande cite. Liste vide si rien ne s'y prête"
+                        }
+                    },
+                    "required": [
+                        "appStoreQueries",
+                        "webQueries"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Recherches à lancer avant de répondre à une demande"
+                }
+            },
+            "type": "object",
+            "properties": {
+                "appStoreQueries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "2 recherches App Store au plus, 2 à 4 mots chacune, pour trouver les applications qui répondent déjà au même besoin"
+                },
+                "webQueries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "2 recherches web au plus, 3 à 8 mots chacune, sur un logiciel, un service ou une contrainte du métier que la demande cite. Liste vide si rien ne s'y prête"
+                }
+            },
+            "required": [
+                "appStoreQueries",
+                "webQueries"
+            ],
+            "additionalProperties": false,
+            "description": "Recherches à lancer avant de répondre à une demande"
+        }
+    }
+}
