@@ -14,13 +14,14 @@ import java.util.concurrent.Executors
 /** What the server does with one request. [dropped]: it reads the request in full, then closes the connection without an answer. */
 data class Answer(val body: String = "", val status: Int = 200, val delayMs: Long = 0, val dropped: Boolean = false, val headers: Map<String, String> = emptyMap())
 
-/**
- * A model server on this machine only: answers in this order (the last one repeats) and keeps every request.
- * [status]: the HTTP status of the answer to a given request, instead of the one of the [Answer].
- */
-class FakeModelServer(private val answers: List<Answer>, private val status: ((JsonObject) -> Int)? = null) : AutoCloseable {
-    constructor(vararg answers: Answer) : this(answers.toList())
-    constructor(vararg answers: String, status: ((JsonObject) -> Int)? = null) : this(answers.map { Answer(it) }, status)
+/** A model server on this machine only: [answer] is given each request and its number, from 1. It keeps every request. */
+class FakeModelServer(private val answer: (request: JsonObject, number: Int) -> Answer) : AutoCloseable {
+    /** Answers in this order; the last one repeats. */
+    constructor(vararg answers: Answer) : this({ _, number -> answers[minOf(number, answers.size) - 1] })
+
+    /** [status]: the HTTP status of the answer to a given request. */
+    constructor(vararg answers: String, status: (JsonObject) -> Int = { 200 }) :
+        this({ request, number -> Answer(answers[minOf(number, answers.size) - 1], status(request)) })
 
     /** Header names are lowercase. Two requests with the same [connection] used the same one. */
     class Request(val path: String, val headers: Map<String, String>, val body: JsonObject, val connection: Int)
@@ -32,26 +33,26 @@ class FakeModelServer(private val answers: List<Answer>, private val status: ((J
 
     init {
         server.executor = threads
-        server.createContext("/") { exchange -> exchange.use(::answer) }
+        server.createContext("/") { exchange -> exchange.use(::respond) }
         server.start()
     }
 
-    private fun answer(exchange: HttpExchange) {
+    private fun respond(exchange: HttpExchange) {
         val body = Json.parseToJsonElement(exchange.requestBody.readBytes().decodeToString()).jsonObject
         val headers = exchange.requestHeaders.entries.associate { (k, v) -> k.lowercase() to v.joinToString() }
         val number = synchronized(requests) {
             requests += Request(exchange.requestURI.path, headers, body, exchange.remoteAddress.port)
             requests.size
         }
-        val answer = answers[minOf(number, answers.size) - 1]
         // The client may have left by then, cancelled or timed out: some tests want exactly that
         try {
+            val answer = answer(body, number)
             Thread.sleep(answer.delayMs)
             if (answer.dropped) return
             val bytes = answer.body.encodeToByteArray()
             exchange.responseHeaders.add("Content-Type", "application/json")
             answer.headers.forEach(exchange.responseHeaders::add)
-            exchange.sendResponseHeaders(status?.invoke(body) ?: answer.status, bytes.size.toLong())
+            exchange.sendResponseHeaders(answer.status, bytes.size.toLong())
             exchange.responseBody.write(bytes)
         } catch (_: Exception) {
         }
@@ -72,13 +73,15 @@ object ProviderAnswers {
         LlmProvider.OPENAI -> openAi(""""content":${quoted(text)}""", if (cut) "length" else "stop")
     }
 
+    fun readPage(provider: LlmProvider, url: String): String = toolCall(provider, "readPage", """{"url":"$url"}""")
+
     /** One tool call; the models that show their reasoning show some. */
-    fun readPage(provider: LlmProvider, url: String): String = when (provider) {
+    fun toolCall(provider: LlmProvider, tool: String, arguments: String, thinking: String = "Je réfléchis"): String = when (provider) {
         LlmProvider.ANTHROPIC -> anthropic(
-            """{"type":"thinking","thinking":"Je réfléchis","signature":"signature-1"},{"type":"tool_use","id":"toolu_1","name":"readPage","input":{"url":"$url"}}""", "tool_use",
+            """{"type":"thinking","thinking":${quoted(thinking)},"signature":"signature-1"},{"type":"tool_use","id":"toolu_1","name":"$tool","input":$arguments}""", "tool_use",
         )
-        LlmProvider.OLLAMA -> ollama(""""content":"","thinking":"Je réfléchis","tool_calls":[{"function":{"name":"readPage","arguments":{"url":"$url"}}}]""")
-        LlmProvider.OPENAI -> openAi(""""content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"readPage","arguments":"{\"url\":\"$url\"}"}}]""", "tool_calls")
+        LlmProvider.OLLAMA -> ollama(""""content":"","thinking":${quoted(thinking)},"tool_calls":[{"function":{"name":"$tool","arguments":$arguments}}]""")
+        LlmProvider.OPENAI -> openAi(""""content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"$tool","arguments":${quoted(arguments)}}}]""", "tool_calls")
     }
 
     /** The provider says no. Ollama gives no error type. */
