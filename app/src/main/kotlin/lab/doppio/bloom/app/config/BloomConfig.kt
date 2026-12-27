@@ -1,6 +1,7 @@
 package lab.doppio.bloom.app.config
 
 import lab.doppio.bloom.agents.LlmConfig
+import lab.doppio.bloom.agents.LlmEngine
 import lab.doppio.bloom.agents.LlmProvider
 import lab.doppio.bloom.agents.RunTracker
 import lab.doppio.bloom.app.outreach.LoopIntervals
@@ -119,6 +120,7 @@ data class BloomConfig(
                     model = e.optional("LLM_MODEL"),
                     fastModel = e.optional("LLM_MODEL_FAST"),
                     contextLength = e.value("LLM_CONTEXT_LENGTH", LlmConfig.DEFAULT_CONTEXT_LENGTH.toString()).toLong(),
+                    engine = e.optional("LLM_ENGINE")?.let(LlmEngine::parse) ?: LlmEngine.KOOG,
                 ),
                 dailyTokenBudget = e.optional("LLM_DAILY_TOKEN_BUDGET")?.toLong() ?: RunTracker.NO_TOKEN_LIMIT,
             )

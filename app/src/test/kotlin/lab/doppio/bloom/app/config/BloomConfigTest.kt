@@ -1,5 +1,6 @@
 package lab.doppio.bloom.app.config
 
+import lab.doppio.bloom.agents.LlmEngine
 import lab.doppio.bloom.agents.LlmProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -231,6 +232,14 @@ class BloomConfigTest {
 
         val anthropic = BloomConfig.from(env("OPENAI_BASE_URL" to "http://ignored"))
         assertNull(anthropic.llm.client.baseUrl)
+    }
+
+    @Test
+    fun `le moteur est koog par défaut, spring sur demande, et une autre valeur arrête le démarrage`() {
+        for (absent in listOf(env(), env("LLM_ENGINE" to ""), env("LLM_ENGINE" to " "))) assertEquals(LlmEngine.KOOG, BloomConfig.from(absent).llm.client.engine)
+        for (spring in listOf("spring", "SPRING", " Spring ")) assertEquals(LlmEngine.SPRING, BloomConfig.from(env("LLM_ENGINE" to spring)).llm.client.engine)
+        val error = assertFailsWith<IllegalArgumentException> { BloomConfig.from(env("LLM_ENGINE" to "autre")) }
+        assertEquals("LLM_ENGINE inconnu : autre. Valeurs possibles : koog, spring", error.message)
     }
 
     @Test

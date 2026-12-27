@@ -32,7 +32,7 @@ import kotlin.time.measureTime
 abstract class SpringWireTest(protected val provider: LlmProvider) {
     private val name = provider.name.lowercase()
     private val sent = SentRequests(provider, ::llm)
-    private fun llm(url: String) = httpLlm(provider, url, engine = Engine.SPRING)
+    private fun llm(url: String) = httpLlm(provider, url, engine = LlmEngine.SPRING)
     private fun recordedByKoog(file: String): JsonElement = Json.parseToJsonElement(javaClass.getResource("/golden/$file")!!.readText())
 
     protected suspend fun Llm.plainCall() = call(ModelRequest(research, listOf(Turn.User("Question"))))
@@ -56,9 +56,9 @@ abstract class SpringWireTest(protected val provider: LlmProvider) {
     @Test
     fun `les modèles sont ceux de Koog`() {
         val config = httpConfig(provider, "http://127.0.0.1:9")
-        assertEquals(koogLlm(config).describe(), springLlm(config).describe())
-        val chosen = config.copy(model = "main", fastModel = "small")
-        assertEquals("$name (principal : main, rapide : small)", springLlm(chosen).describe())
+        fun models(llm: Llm) = listOf(llm.research, llm.writer, llm.fast).map { it.value }
+        assertEquals(models(koogLlm(config)), models(springLlm(config)))
+        assertEquals(listOf("main", "main", "small"), models(springLlm(config.copy(model = "main", fastModel = "small"))))
     }
 
     /** The schema alone, without the envelope of the provider. */
@@ -139,7 +139,7 @@ abstract class SpringWireTest(protected val provider: LlmProvider) {
     @Test
     fun `un délai dépassé ne provoque aucun nouvel envoi`() = runBlocking {
         FakeModelServer(Answer(ProviderAnswers.text(provider, "Fini"), delayMs = 5_000)).use { server ->
-            assertFailsWith<ModelTimeoutException> { httpLlm(provider, server.url, timeoutMs = 400, engine = Engine.SPRING).plainCall() }
+            assertFailsWith<ModelTimeoutException> { httpLlm(provider, server.url, timeoutMs = 400, engine = LlmEngine.SPRING).plainCall() }
             assertEquals(1, server.requests.size)
         }
     }
@@ -188,7 +188,7 @@ class AnthropicSpringWireTest : SpringWireTest(LlmProvider.ANTHROPIC) {
         LoggedLines().use { logged ->
             val empty = ProviderAnswers.text(provider, "").replace(Regex("\"content\":\\[[^]]*]"), "\"content\":[]")
             assertTrue("\"content\":[]" in empty)
-            FakeModelServer(empty).use { server -> assertFailsWith<ModelAnswerException> { httpLlm(provider, server.url, engine = Engine.SPRING).plainCall() } }
+            FakeModelServer(empty).use { server -> assertFailsWith<ModelAnswerException> { httpLlm(provider, server.url, engine = LlmEngine.SPRING).plainCall() } }
             assertContains(logged.text, "il échappe au budget du jour")
         }
     }
@@ -201,7 +201,7 @@ class OllamaSpringWireTest : SpringWireTest(LlmProvider.OLLAMA) {
             val answer = ProviderAnswers.text(provider, "Fini").replace(Regex(",\"prompt_eval_count\".*}"), "}")
             assertFalse("eval_count" in answer)
             FakeModelServer(answer).use { server ->
-                assertEquals(0 to 0, httpLlm(provider, server.url, engine = Engine.SPRING).plainCall().let { it.inputTokens to it.outputTokens })
+                assertEquals(0 to 0, httpLlm(provider, server.url, engine = LlmEngine.SPRING).plainCall().let { it.inputTokens to it.outputTokens })
             }
             assertContains(logged.text, "il échappe au budget du jour")
         }
