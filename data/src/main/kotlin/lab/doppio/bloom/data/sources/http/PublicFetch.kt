@@ -47,18 +47,16 @@ internal val systemResolver: (String) -> List<InetAddress> = { InetAddress.getAl
 internal class PublicFetch(client: HttpClient, private val resolve: (String) -> List<InetAddress> = systemResolver) {
     private val http = client.config { followRedirects = false }
 
-    /** The body at [start], when where it came from does not matter. Same rules as [fetch]. */
-    suspend fun text(start: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES): String? = fetch(start, accepted).body
-
     /**
      * The body at [start], read up to [MAX_BODY_BYTES], and its final address. No body when an address is not public, the status is not 2xx, or
-     * the Content-Type is none of [accepted]: a PDF or a binary would be parsed as text otherwise.
+     * the Content-Type is none of [accepted]: a PDF or a binary would be parsed as text otherwise. An address [allowed] turns down, at the
+     * start or after a redirect, is not called either.
      */
-    suspend fun fetch(start: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES): Fetched {
+    suspend fun fetch(start: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES, allowed: (String) -> Boolean = { true }): Fetched {
         var url = start
         var status: Int? = null
         repeat(MAX_REDIRECTS + 1) {
-            if (!isPublic(url)) return Fetched(url, status, body = null)
+            if (!allowed(url) || !isPublic(url)) return Fetched(url, status, body = null)
             val (body, next) = http.prepareGet(url) { asksFor(accepted) }.execute { response ->
                 status = response.status.value
                 val location = response.headers[HttpHeaders.Location]

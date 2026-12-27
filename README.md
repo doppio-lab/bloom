@@ -287,7 +287,7 @@ Garanties :
 | `DISCOVERY_APPS_PER_RUN` | `400` | apps du classement analysées par découverte (environ 5 secondes chacune) |
 | `DISCOVERY_RECHECK_DAYS` | `30` | jours avant de réexaminer une app déjà analysée |
 | `DISCOVERY_LEADS_PER_SOURCE` | `60` | pistes traitées par source ajoutée et par découverte (chacune coûte des appels au registre) |
-| `DISCOVERY_JOB_BOARD_LOOKUPS` | `30` | sites d'entreprises explorés par découverte pour trouver une page carrières |
+| `DISCOVERY_JOB_BOARD_LOOKUPS` | `30` | sites d'entreprises explorés par découverte pour trouver une page carrières : l'accueil, la page de son lien « Carrières » (même domaine seulement), puis `/careers`, `/jobs` et `/recrutement` |
 | `DISCOVERY_OFFICER_LOOKUPS` | `150` | comptes dont les dirigeants sont lus au registre par découverte |
 | `DISCOVERY_JOBS_WITHIN_DAYS` | `7` | fenêtre de publication des offres France Travail ; seules les valeurs `1`, `3`, `7`, `14` et `31` sont acceptées |
 | `RESEARCH_BATCH_SIZE` | `25` | comptes traités par lot de recherche approfondie |

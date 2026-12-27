@@ -36,9 +36,15 @@ object JobBoards {
         BoardProvider.SMARTRECRUITERS to Regex("(?:jobs|careers)\\.smartrecruiters\\.com/([A-Za-z0-9_-]+)"),
     )
 
-    /** Finds a link to a hosted job board in the HTML of a company page. */
-    fun detect(html: String): BoardRef? = links.firstNotNullOfOrNull { (provider, regex) ->
-        regex.find(html)?.groupValues?.get(1)?.takeIf { it.length > 1 }?.let { BoardRef(provider, it) }
+    /** A slash as a script writes it: escaped once or more, as itself or by its code. */
+    private val escapedSlash = Regex("""\\+(?:/|u002[fF])""")
+
+    /** Finds a link to a hosted job board in the HTML of a company page, the data of its scripts included. */
+    fun detect(html: String): BoardRef? {
+        val text = html.replace(escapedSlash, "/")
+        return links.firstNotNullOfOrNull { (provider, regex) ->
+            regex.find(text)?.groupValues?.get(1)?.takeIf { it.length > 1 }?.let { BoardRef(provider, it) }
+        }
     }
 
     fun apiUrl(ref: BoardRef): String = when (ref.provider) {
