@@ -14,6 +14,7 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The daily budget between two runs of one research, and what a cancelled run leaves. Frozen before the LLM library changes. */
@@ -40,16 +41,24 @@ class BudgetAndCancellationFreezeTest {
         assertTrue(run.dossiers.isEmpty() && run.scores.isEmpty())
     }
 
-    /** Part of DEFECT 3, may CHANGE ON PURPOSE in its commit: the refusal is swallowed with every other error of the exploration. */
+    /** Before, it ended as a success: the account passed for researched and was not taken again. */
     @Test
-    fun `budget déjà épuisé et aucun fait connu, la recherche se termine comme une réussite`() = runTest {
-        val script = ScriptedModel(Reply("jamais demandé"))
-        val run = ResearchRun(script, runs = FakeAgentRunRepository(tokensToday = 1_000), dailyTokenBudget = 1_000)
+    fun `budget déjà épuisé, la recherche échoue et le compte reste à rechercher`() = runTest {
+        for (known in listOf(emptyList(), listOf(knownFact))) {
+            val script = ScriptedModel(Reply("jamais demandé"))
+            val runs = FakeAgentRunRepository(tokensToday = 1_000)
+            val run = ResearchRun(script, known = known, runs = runs, dailyTokenBudget = 1_000)
 
-        run.start()
+            LoggedLines().use { log ->
+                assertFailsWith<TokenBudgetExceeded> { run.start() }
+                assertFalse("Exploration du site échouée" in log.text, log.text)
+            }
 
-        assertTrue(script.calls.isEmpty())
-        assertEquals(1, run.scores.size)
+            assertTrue(script.calls.isEmpty())
+            assertTrue(run.scores.isEmpty() && run.dossiers.isEmpty() && run.events.events.isEmpty())
+            assertTrue(runs.runs.isEmpty(), "a refused run writes no row")
+            assertEquals(known, run.facts, "what was known stays")
+        }
     }
 
     /** Suspends before it writes, as the PostgreSQL repository does: without protection, a cancelled coroutine never gets to the insert. */

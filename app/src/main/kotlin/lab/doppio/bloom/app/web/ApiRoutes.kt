@@ -11,6 +11,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import lab.doppio.bloom.core.model.Contact
 import lab.doppio.bloom.core.model.EmailAddress
@@ -20,6 +21,7 @@ import lab.doppio.bloom.core.model.DraftStatus
 import lab.doppio.bloom.core.model.EventType
 import lab.doppio.bloom.core.model.Limits
 import lab.doppio.bloom.core.port.AccountRepository
+import lab.doppio.bloom.core.port.AgentBudgetExceeded
 import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.DealRepository
 import lab.doppio.bloom.core.port.EventRepository
@@ -70,7 +72,14 @@ class ApiRoutes(
     /** The research agent takes minutes: it never runs inside an HTTP request. */
     private fun launchResearch(accountId: Long) {
         background.launch {
-            runCatching { research(accountId) }.onFailure { researchLog.warn("Recherche échouée pour le compte $accountId", it) }
+            runCatching { research(accountId) }.onFailure {
+                when {
+                    // The server is stopping: the research did not fail
+                    !isActive -> {}
+                    it is AgentBudgetExceeded -> researchLog.warn("Recherche du compte $accountId reportée : ${it.message}")
+                    else -> researchLog.warn("Recherche échouée pour le compte $accountId", it)
+                }
+            }
         }
     }
 

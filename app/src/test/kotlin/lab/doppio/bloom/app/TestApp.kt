@@ -42,6 +42,7 @@ import lab.doppio.bloom.core.port.Researcher
 import lab.doppio.bloom.core.port.SendingModeRepository
 import lab.doppio.bloom.core.port.SequenceRepository
 import lab.doppio.bloom.core.port.SimulatedSendRepository
+import lab.doppio.bloom.core.scoring.ScoreBreakdown
 import lab.doppio.bloom.core.usecase.FakeAccountRepository
 import lab.doppio.bloom.core.usecase.FakeAgentRunRepository
 import lab.doppio.bloom.core.usecase.FakeDealRepository
@@ -106,6 +107,9 @@ class TestPorts {
     val replyWriter = FakeDemandReplyWriter()
     val tokens = UnsubscribeTokens(UNSUBSCRIBE_SECRET)
 
+    /** How the research of an account goes. */
+    var research: suspend (Long) -> ScoreBreakdown = FakeResearcher()::research
+
     var databaseUp = true
 
     /** Binds every port the use cases and the routes need to its fake. Declared after the real modules, it wins. */
@@ -129,7 +133,7 @@ class TestPorts {
         single<Transactions> { FakeTransactions() }
         single<DatabaseCheck> { object : DatabaseCheck { override suspend fun reachable() = databaseUp } }
         single<Drafter> { FakeDrafter() }
-        single<Researcher> { FakeResearcher() }
+        single<Researcher> { object : Researcher { override suspend fun research(accountId: Long) = this@TestPorts.research(accountId) } }
         single<ReplyClassifier> { FakeClassifier() }
         single<Coach> { FakeCoach() }
         single<MailSender> { mailSender }

@@ -11,6 +11,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import lab.doppio.bloom.app.outreach.LeaderGate
 import lab.doppio.bloom.core.discovery.CompanyNames
@@ -77,7 +78,8 @@ class DiscoveryRoutes(
             if (runDiscovery.running) return@post call.respond(HttpStatusCode.Conflict, mapOf("status" to ApiMessages.ALREADY_RUNNING))
             background.launch {
                 runCatching { runDiscovery(); researchBatch() }
-                    .onFailure { log.error("Découverte manuelle en échec", it) }
+                    // Not active any more: the server is stopping, nothing failed
+                    .onFailure { if (isActive) log.error("Découverte manuelle en échec", it) }
             }
             call.respond(HttpStatusCode.Accepted, mapOf("status" to ApiMessages.STARTED))
         }
