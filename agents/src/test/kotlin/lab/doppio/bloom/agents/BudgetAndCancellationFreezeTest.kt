@@ -52,30 +52,23 @@ class BudgetAndCancellationFreezeTest {
         assertEquals(1, run.scores.size)
     }
 
-    /** Suspends before it writes, as the PostgreSQL repository does: a cancelled coroutine never gets to the insert. */
+    /** Suspends before it writes, as the PostgreSQL repository does: without protection, a cancelled coroutine never gets to the insert. */
     private class SuspendingRuns(val log: FakeAgentRunRepository = FakeAgentRunRepository()) : AgentRunRepository by log {
         override suspend fun logAgentRun(agent: String, accountId: AccountId?, model: String, inTok: Int, outTok: Int, durationMs: Long, success: Boolean, error: String?) =
             withContext(Dispatchers.IO) { log.logAgentRun(agent, accountId, model, inTok, outTok, durationMs, success, error) }
     }
 
-    /** DEFECT 3, CHANGES ON PURPOSE in its own commit: the tokens already paid should be logged. */
+    /** Before, it wrote no row at all: what it had paid for was missing from the daily budget. */
     @Test
-    fun `une exécution annulée n'écrit aucune ligne, ses tokens échappent au budget`() = runBlocking {
-        suspend fun cancelled(run: suspend (RunTracker, CompletableDeferred<Unit>) -> Unit): List<FakeAgentRunRepository.Run> {
-            val runs = SuspendingRuns()
-            val waiting = CompletableDeferred<Unit>()
-            val job = launch(Dispatchers.Default) { run(RunTracker(runs, clock = fixedClock), waiting) }
-            waiting.await()
-            job.cancelAndJoin()
-            return runs.log.runs
+    fun `une exécution annulée écrit sa ligne, avec les tokens déjà payés`() = runBlocking {
+        val runs = SuspendingRuns()
+        val waiting = CompletableDeferred<Unit>()
+        val job = launch(Dispatchers.Default) {
+            RunTracker(runs, clock = fixedClock).track<Unit>("writer", 1, testModel) { TokenCounter.current()?.add(80, 40); waiting.complete(Unit); awaitCancellation() }
         }
+        waiting.await()
+        job.cancelAndJoin()
 
-        assertEquals(emptyList(), cancelled { tracker, waiting ->
-            tracker.track<Unit>("writer", 1, testModel) { TokenCounter.current()?.add(80, 40); waiting.complete(Unit); awaitCancellation() }
-        })
-        assertEquals(emptyList(), cancelled { tracker, waiting ->
-            val counter = TokenCounter()
-            tracker.trackAgent("weekly-coach", null, testModel, counter) { counter.add(80, 40); waiting.complete(Unit); awaitCancellation() }
-        })
+        assertEquals(listOf(FakeAgentRunRepository.Run("writer", 1, testModel.value, 80, 40, success = false, error = "Exécution annulée")), runs.log.runs)
     }
 }

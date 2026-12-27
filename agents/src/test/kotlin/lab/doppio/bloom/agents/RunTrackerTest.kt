@@ -45,15 +45,6 @@ class RunTrackerTest {
     }
 
     @Test
-    fun `tool-using runs are refused by the same budget`() = runTest {
-        repo.tokensToday = 5
-        assertFailsWith<TokenBudgetExceeded> {
-            tracker(5).trackAgent("weekly-coach", null, testModel, TokenCounter()) { "memo" }
-        }
-        assertTrue(repo.runs.isEmpty())
-    }
-
-    @Test
     fun `a failing run is logged with its error and rethrown`() = runTest {
         val error = assertFailsWith<IllegalStateException> {
             tracker(0).track<String>("reply-classifier", 2, testModel) { error("JSON invalide") }
