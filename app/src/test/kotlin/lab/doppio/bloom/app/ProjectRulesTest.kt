@@ -53,6 +53,13 @@ class ProjectRulesTest {
         assertTrue(literal.isEmpty(), "font-family must be var(--font-sans) or var(--font-mono), found: $literal")
     }
 
+    @Test
+    fun `index html gives no bar a minimum width at zero`() {
+        // A minimum written straight in a width also applies to 0: barWidth is the one place that tells the two apart
+        val floored = Regex("width:\\$\\{Math\\.max\\([^}]*}").findAll(indexHtml).map { it.value }.toList()
+        assertTrue(floored.isEmpty(), "Bars partly filled at 0 in index.html: $floored. Use barWidth(value, max).")
+    }
+
     private val falseClaims = listOf(
         "chaque affirmation est reliée à un fait sourcé", // C3: the guard checks markers, not every sentence
         "pour votre équipe", // C21: Bloom is not configurable by another team
