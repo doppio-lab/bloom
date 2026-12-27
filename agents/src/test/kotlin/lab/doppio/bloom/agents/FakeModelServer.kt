@@ -8,8 +8,11 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** A model server on this machine only: answers in this order (the last one repeats) and keeps every request. */
-class FakeModelServer(private vararg val answers: String) : AutoCloseable {
+/**
+ * A model server on this machine only: answers in this order (the last one repeats) and keeps every request.
+ * [status]: the HTTP status of the answer to a given request.
+ */
+class FakeModelServer(private vararg val answers: String, private val status: (JsonObject) -> Int = { 200 }) : AutoCloseable {
     class Request(val path: String, val headers: Map<String, String>, val body: JsonObject)
 
     val requests = CopyOnWriteArrayList<Request>()
@@ -23,7 +26,7 @@ class FakeModelServer(private vararg val answers: String) : AutoCloseable {
                 requests += Request(it.requestURI.path, it.requestHeaders.entries.associate { (k, v) -> k.lowercase() to v.joinToString() }, body)
                 val answer = answers[minOf(requests.size, answers.size) - 1].encodeToByteArray()
                 it.responseHeaders.add("Content-Type", "application/json")
-                it.sendResponseHeaders(200, answer.size.toLong())
+                it.sendResponseHeaders(status(body), answer.size.toLong())
                 it.responseBody.write(answer)
             }
         }

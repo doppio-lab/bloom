@@ -1,16 +1,5 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.tools.ToolDescriptor
-import ai.koog.prompt.Prompt
-import ai.koog.prompt.dsl.ModerationResult
-import ai.koog.prompt.executor.model.PromptExecutor
-import ai.koog.prompt.llm.LLMProvider
-import ai.koog.prompt.llm.LLModel
-import ai.koog.prompt.message.Message
-import ai.koog.prompt.message.ResponseMetaInfo
-import ai.koog.prompt.streaming.StreamFrame
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import lab.doppio.bloom.core.model.Account
 import lab.doppio.bloom.core.model.AccountId
 import lab.doppio.bloom.core.model.Channel
@@ -39,37 +28,34 @@ import lab.doppio.bloom.core.scoring.ScoreBreakdown
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlin.time.Instant as KInstant
 
 val FIXED_NOW: Instant = Instant.parse("2026-11-06T10:00:00Z")
 val fixedClock: Clock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC)
 
-val testModel = LLModel(provider = LLMProvider.Ollama, id = "test-model", capabilities = emptyList(), contextLength = 8_192)
+val testModel = ModelId("test-model")
 
 /**
- * A [PromptExecutor] that answers from a queue of canned texts (the last one repeats once the queue is empty)
- * and keeps every prompt it was given. No network, no provider client.
+ * A [ModelClient] that answers from a queue of canned texts (the last one repeats once the queue is empty)
+ * and keeps every request it was given. No network, no provider client.
  */
-class CannedExecutor(vararg answers: String) : PromptExecutor() {
+class CannedExecutor(vararg answers: String) : ModelClient {
     private val queue = ArrayDeque(answers.toList())
-    val prompts = mutableListOf<Prompt>()
-    val calls: Int get() = prompts.size
+    val requests = mutableListOf<ModelRequest>()
+    val calls: Int get() = requests.size
 
-    /** Text of the agent's own user message in the n-th call (Koog appends a format instruction as a later user message). */
-    fun userText(call: Int): String = prompts[call].messages.first { it is Message.User }.textContent()
+    /** Text of the agent's own user message in the n-th call (a format instruction may follow it as a later user message). */
+    fun userText(call: Int): String = requests[call].turns.filterIsInstance<Turn.User>().first().text
 
-    override suspend fun execute(prompt: Prompt, model: LLModel, tools: List<ToolDescriptor>): Message.Assistant {
-        prompts += prompt
+    fun systemText(call: Int): String = requests[call].turns.filterIsInstance<Turn.System>().single().text
+
+    override suspend fun call(request: ModelRequest): ModelReply {
+        requests += request
         val text = if (queue.size > 1) queue.removeFirst() else queue.first()
-        return Message.Assistant(text, ResponseMetaInfo(KInstant.fromEpochSeconds(0), inputTokensCount = 10, outputTokensCount = 5))
+        return ModelReply(Turn.Assistant(text), StopReason.END, inputTokens = 10, outputTokens = 5)
     }
-
-    override fun executeStreaming(prompt: Prompt, model: LLModel, tools: List<ToolDescriptor>): Flow<StreamFrame> = emptyFlow()
-    override suspend fun moderate(prompt: Prompt, model: LLModel): ModerationResult = error("not used")
-    override fun close() {}
 }
 
-fun fakeLlm(executor: PromptExecutor) = Llm("test", executor, research = testModel, fast = testModel)
+fun fakeLlm(client: ModelClient) = Llm("test", client, research = testModel, fast = testModel)
 
 class FakeAgentRunRepository(var tokensToday: Long = 0) : AgentRunRepository {
     data class Run(val agent: String, val accountId: AccountId?, val model: String, val inTok: Int, val outTok: Int, val success: Boolean, val error: String?)

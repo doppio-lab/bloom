@@ -1,7 +1,5 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.tools.annotations.LLMDescription
-import ai.koog.prompt.dsl.prompt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.guard.DemandReplyGuard
@@ -28,13 +26,13 @@ class DemandReplyAgent(
 ) : DemandReplyWriter {
     @Serializable
     @SerialName("DemandReply")
-    @LLMDescription(OutputTexts.DEMAND_REPLY)
+    @Described(OutputTexts.DEMAND_REPLY)
     data class ReplyOutput(
-        @property:LLMDescription(OutputTexts.DEMAND_UNDERSTANDING) val understanding: String,
-        @property:LLMDescription(OutputTexts.DEMAND_ANGLE) val angle: String,
-        @property:LLMDescription(OutputTexts.DEMAND_BODY) val body: String,
-        @property:LLMDescription(OutputTexts.DEMAND_CAUTION) val caution: String,
-        @property:LLMDescription(OutputTexts.DEMAND_REFERENCE) val referenceKey: String,
+        @Described(OutputTexts.DEMAND_UNDERSTANDING) val understanding: String,
+        @Described(OutputTexts.DEMAND_ANGLE) val angle: String,
+        @Described(OutputTexts.DEMAND_BODY) val body: String,
+        @Described(OutputTexts.DEMAND_CAUTION) val caution: String,
+        @Described(OutputTexts.DEMAND_REFERENCE) val referenceKey: String,
     )
 
     override suspend fun write(demand: Demand, requestText: String, findings: List<DemandFinding>): DemandReplyDraft {
@@ -52,14 +50,7 @@ class DemandReplyAgent(
         var feedback = ""
         do {
             output = tracker.track(AgentName.DEMAND_REPLY, null, llm.writer) {
-                val r = llm.structured<ReplyOutput>(
-                    prompt = prompt("demand-reply-${demand.key}-$attempt") {
-                        system(Prompts.demandReply(senderName))
-                        user(context + feedback)
-                    },
-                    model = llm.writer,
-                )
-                r.data to r
+                llm.structured<ReplyOutput>(Prompts.demandReply(senderName), context + feedback, llm.writer)
             }
             violations = DemandReplyGuard.check(DemandReplyGuardInput(output.body, written, output.referenceKey.trim().ifEmpty { null }, researched, appsFound))
             feedback = Prompts.writerRepair(output.body, violations)

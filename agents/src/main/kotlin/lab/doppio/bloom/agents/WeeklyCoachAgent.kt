@@ -1,7 +1,5 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.agent.AIAgent
-import ai.koog.agents.core.tools.ToolRegistry
 import lab.doppio.bloom.core.port.AccountRepository
 import lab.doppio.bloom.core.port.AgentRunRepository
 import lab.doppio.bloom.core.port.Coach
@@ -22,17 +20,9 @@ class WeeklyCoachAgent(
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : Coach {
     override suspend fun weeklyMemo(): String {
-        val tokens = TokenCounter()
-        val agent = AIAgent(
-            promptExecutor = llm.executor,
-            llmModel = llm.writer,
-            systemPrompt = Prompts.coach,
-            toolRegistry = ToolRegistry { tools(MetricsTools(eventRepo, accountRepo, dealRepo, factRepo, agentRunRepo, clock)) },
-            maxIterations = CoachLimits.MAX_ITERATIONS,
-            installFeatures = tokens.feature,
-        )
-        return tracker.trackAgent(AgentName.WEEKLY_COACH, null, llm.writer, tokens) {
-            agent.run(Prompts.coachTask(LocalDate.now(clock)))
+        val metrics = MetricsTools(eventRepo, accountRepo, dealRepo, factRepo, agentRunRepo, clock)
+        return tracker.track(AgentName.WEEKLY_COACH, null, llm.writer) {
+            ToolLoop(llm, llm.writer, metrics.specs, CoachLimits.MAX_MODEL_CALLS).run(Prompts.coach, Prompts.coachTask(LocalDate.now(clock)))
         }
     }
 }

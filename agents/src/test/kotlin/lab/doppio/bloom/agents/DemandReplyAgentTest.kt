@@ -1,6 +1,5 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.prompt.message.Message
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.Demand
 import lab.doppio.bloom.core.model.DemandFinding
@@ -41,7 +40,7 @@ class DemandReplyAgentTest {
         assertEquals(emptyList(), draft.guardReport)
         assertNull(draft.caution)
         assertNull(draft.referenceKey)
-        assertEquals(Prompts.demandReply("Renaud"), executor.prompts.single().messages.first { it is Message.System }.textContent())
+        assertEquals(Prompts.demandReply("Renaud"), executor.systemText(0))
     }
 
     @Test

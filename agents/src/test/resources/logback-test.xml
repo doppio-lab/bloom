@@ -1,0 +1,7 @@
+<configuration>
+    <!-- The levels of app/src/main/resources/logback.xml, without its output: tests that care read the log with LoggedLines -->
+    <logger name="ai.koog" level="WARN"/>
+    <logger name="ai.koog.prompt.executor.ollama.client.dto.OllamaConverters" level="ERROR"/>
+    <logger name="ai.koog.prompt.executor.ollama.client.OllamaClient" level="OFF"/>
+    <root level="INFO"/>
+</configuration>

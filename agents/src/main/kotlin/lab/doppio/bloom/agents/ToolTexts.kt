@@ -5,7 +5,7 @@ import lab.doppio.bloom.core.model.DemandReplyLimits
 import lab.doppio.bloom.core.model.Limits
 import lab.doppio.bloom.core.port.WebLink
 
-// Annotation arguments need compile-time constants: every text read from an @LLMDescription is a const val here,
+// Annotation arguments need compile-time constants: every text read from a @Described is a const val here,
 // built from the same limits as the code, and DescriptionTextsTest pins the rendered text against a golden file.
 
 /** What the model reads about the site exploration tools, and what those tools answer back. */

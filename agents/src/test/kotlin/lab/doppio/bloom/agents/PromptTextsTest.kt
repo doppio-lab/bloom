@@ -1,9 +1,6 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.tools.annotations.LLMDescription
-import kotlin.reflect.full.findAnnotation
-import kotlin.reflect.full.memberFunctions
-import kotlin.reflect.full.memberProperties
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,26 +38,26 @@ class PromptTextsTest {
 
     @Test
     fun `tool descriptions keep their numbers`() {
-        fun fn(c: kotlin.reflect.KClass<*>, name: String) = c.memberFunctions.first { it.name == name }.findAnnotation<LLMDescription>()!!.value
-        assertEquals("Liste les 15 comptes les mieux classés avec score, offre recommandée et raisons", fn(MetricsTools::class, "topAccounts"))
-        assertEquals("Taux de réponse positive par type de signal à l'origine du contact, sur 90 jours", fn(MetricsTools::class, "replyRateBySignal"))
-        assertEquals("Coût et fiabilité des agents sur 7 jours", fn(MetricsTools::class, "agentCosts"))
+        fun fn(name: String) = metricsTools().specs.first { it.name == name }.description
+        assertEquals("Liste les 15 comptes les mieux classés avec score, offre recommandée et raisons", fn("topAccounts"))
+        assertEquals("Taux de réponse positive par type de signal à l'origine du contact, sur 90 jours", fn("replyRateBySignal"))
+        assertEquals("Coût et fiabilité des agents sur 7 jours", fn("agentCosts"))
     }
 
     @Test
     fun `structured output descriptions keep their numbers`() {
-        fun prop(c: kotlin.reflect.KClass<*>, name: String) = c.memberProperties.first { it.name == name }.findAnnotation<LLMDescription>()!!.value
-        assertEquals("Résumé factuel, 3 phrases maximum", prop(ResearchAgent.DossierOutput::class, "summary"))
+        fun prop(type: SerialDescriptor, name: String) = type.getElementAnnotations(type.getElementIndex(name)).filterIsInstance<Described>().single().text
+        assertEquals("Résumé factuel, 3 phrases maximum", prop(ResearchAgent.DossierOutput.serializer().descriptor, "summary"))
         assertEquals(
             "1 à 3 hypothèses de besoin, chacune avec les identifiants des faits qui l'appuient",
-            prop(ResearchAgent.DossierOutput::class, "hypotheses"),
+            prop(ResearchAgent.DossierOutput.serializer().descriptor, "hypotheses"),
         )
-        assertEquals("Objet de l'email, 2 à 6 mots. Vide pour LinkedIn et téléphone.", prop(WriterAgent.DraftOutput::class, "subject"))
+        assertEquals("Objet de l'email, 2 à 6 mots. Vide pour LinkedIn et téléphone.", prop(WriterAgent.DraftOutput.serializer().descriptor, "subject"))
     }
 
     @Test
     fun `agent limits keep their values`() {
-        assertEquals(20, ResearchLimits.MAX_ITERATIONS)
+        assertEquals(9, ResearchLimits.MAX_MODEL_CALLS)
         assertEquals(6, ResearchLimits.MAX_PAGES)
         assertEquals(5_000, ResearchLimits.PAGE_CHARS)
         assertEquals(12..300, ResearchLimits.QUOTE_MIN_CHARS..ResearchLimits.QUOTE_MAX_CHARS)
@@ -68,7 +65,7 @@ class PromptTextsTest {
         assertEquals(3, WriterLimits.HUMAN_EXAMPLES)
         assertEquals(4_000, ReplyLimits.REPLY_CHARS)
         assertEquals(400, ReplyLimits.HARD_STOP_SCAN_CHARS)
-        assertEquals(15, CoachLimits.MAX_ITERATIONS)
+        assertEquals(7, CoachLimits.MAX_MODEL_CALLS)
         assertEquals(2, DemandReplyAgentLimits.MAX_REPAIRS)
         assertEquals("=====", DemandReplyAgentLimits.DELIMITER)
         assertEquals(200, DemandReplyAgentLimits.FIELD_CHARS)
