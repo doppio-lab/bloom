@@ -50,7 +50,7 @@ class WriterAgentTest {
         draftRepo = draftRepo,
         eventRepo = eventRepo,
         factRepo = FakeFactRepository(facts),
-        tracker = RunTracker(runRepo, clock = fixedClock),
+        tracker = testTracker(runRepo),
         senderName = "Renaud",
         maxRepairs = maxRepairs,
     )

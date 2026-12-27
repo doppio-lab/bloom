@@ -25,7 +25,7 @@ import org.koin.dsl.module
 /** The LLM, the run tracker and the Koog agents, bound to their role ports. */
 val agentsModule: Module = module {
     single { Llm.from(get<BloomConfig>().llm.client) }
-    single { RunTracker(get(), dailyTokenBudget = get<BloomConfig>().llm.dailyTokenBudget, clock = get()) }
+    singleOf(::RunTracker)
     single {
         ResearchAgent(
             get(), get(), get(), get(), get(),

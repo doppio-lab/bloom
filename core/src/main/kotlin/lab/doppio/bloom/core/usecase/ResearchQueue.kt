@@ -1,0 +1,36 @@
+package lab.doppio.bloom.core.usecase
+
+import java.time.Clock
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import lab.doppio.bloom.core.model.Limits
+import lab.doppio.bloom.core.port.AccountRepository
+import lab.doppio.bloom.core.port.AccountRow
+import lab.doppio.bloom.core.port.FactRepository
+import lab.doppio.bloom.core.scoring.ScoreTiers
+
+/**
+ * Every account that waits for its research, first to be done first. Les comptes au-dessus de 45 sans dossier (ni dossier "aucune offre ne convient") passent en premier, puis les dossiers plus vieux que le délai de péremption (14 jours par défaut).
+ * L'agent coûte des tokens : on ne l'utilise que là où le score déterministe dit que ça vaut le coup.
+ */
+class ResearchQueue(
+    private val accountRepo: AccountRepository,
+    private val factRepo: FactRepository,
+    private val clock: Clock,
+    private val staleAfterDays: Long = DEFAULT_STALE_DAYS,
+) {
+    companion object {
+        const val DEFAULT_STALE_DAYS = 14L
+    }
+
+    suspend operator fun invoke(): List<AccountRow> {
+        val stale = clock.instant().minus(staleAfterDays, ChronoUnit.DAYS)
+        val dossiers = accountRepo.accountsByScore(Limits.ALL_ACCOUNTS).filter { it.score >= ScoreTiers.NURTURE }.associateWith { factRepo.dossier(it.account.id) }
+        // A dossier that found no offer to sell is not researched again until a human asks. The verdict is a filter here,
+        // never a score term: the score stays computed by code alone
+        val rows = dossiers.filterValues { it?.noFit != true }.keys.toList()
+        val withoutDossier = rows.filter { dossiers[it] == null }
+        val staleOnes = rows.filter { it !in withoutDossier && (it.refreshedAt == null || Instant.parse(it.refreshedAt) < stale) }
+        return withoutDossier + staleOnes
+    }
+}

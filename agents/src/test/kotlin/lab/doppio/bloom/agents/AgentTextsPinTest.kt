@@ -66,7 +66,7 @@ class AgentTextsPinTest {
         draftRepo = draftRepo,
         eventRepo = FakeEventRepository(),
         factRepo = FakeFactRepository(facts, dossier),
-        tracker = RunTracker(FakeAgentRunRepository(), clock = fixedClock),
+        tracker = testTracker(FakeAgentRunRepository()),
         senderName = "Renaud",
     )
 
@@ -131,7 +131,7 @@ class AgentTextsPinTest {
         }
         return ResearchAgent(
             llm = fakeLlm(executor), accountRepo = accounts, eventRepo = FakeEventRepository(), factRepo = factRepo,
-            tracker = RunTracker(FakeAgentRunRepository(), clock = fixedClock),
+            tracker = testTracker(FakeAgentRunRepository()),
             appStore = object : lab.doppio.bloom.core.port.AppStoreFacts { override suspend fun analyze(accountId: Long, appId: Long, now: Instant) = TODO() },
             registry = object : lab.doppio.bloom.core.port.CompanyRegistryFacts { override suspend fun facts(accountId: Long, siren: String) = TODO() },
             jobs = null, web = FakeWebPages(emptyMap()), clock = fixedClock,
@@ -185,7 +185,7 @@ class AgentTextsPinTest {
     @Test
     fun `the reply classifier input and its keyword stop summary`() = runTest {
         val executor = CannedExecutor("""{"intent":"OTHER","confidence":0.5,"followUpOn":"","referral":"","summary":"s","suggestedReply":""}""")
-        val agent = ReplyClassifierAgent(fakeLlm(executor), RunTracker(FakeAgentRunRepository(), clock = fixedClock), fixedClock)
+        val agent = ReplyClassifierAgent(fakeLlm(executor), testTracker(FakeAgentRunRepository()), fixedClock)
         agent.classify("Re: Sujet", "Pas maintenant.\n> citation", null)
         assertEquals("Objet : Re: Sujet\n\nPas maintenant.", executor.userText(0))
         assertEquals("Demande d'arrêt détectée par mot-clé", agent.classify(null, "unsubscribe", null).summary)
@@ -197,7 +197,7 @@ class AgentTextsPinTest {
         val noRuns = object : AgentRunRepository by FakeAgentRunRepository() {}
         val agent = WeeklyCoachAgent(
             fakeLlm(executor), FakeEventRepository(), FakeAccountRepository(emptyList()), deals(emptyList()), FakeFactRepository(emptyList()), noRuns,
-            RunTracker(FakeAgentRunRepository(), clock = fixedClock), fixedClock,
+            testTracker(FakeAgentRunRepository()), fixedClock,
         )
         agent.weeklyMemo()
         assertEquals("Prépare la note du lundi 2026-11-06.", executor.userText(0))

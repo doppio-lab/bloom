@@ -2,7 +2,6 @@ package lab.doppio.bloom.agents
 
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
-import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -11,7 +10,7 @@ import kotlin.test.assertTrue
 class RunTrackerTest {
     private val repo = FakeAgentRunRepository()
 
-    private fun tracker(budget: Long) = RunTracker(repo, dailyTokenBudget = budget, zone = ZoneId.of("Europe/Paris"), clock = fixedClock)
+    private fun tracker(budget: Long) = testTracker(repo, budget)
 
     @Test
     fun `a run is refused once the daily budget is spent and nothing is logged`() = runTest {

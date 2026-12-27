@@ -6,9 +6,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import lab.doppio.bloom.core.model.BloomTime
 import lab.doppio.bloom.core.port.AgentBudgetExceeded
 import lab.doppio.bloom.core.port.AgentRunRepository
+import lab.doppio.bloom.core.usecase.DailyTokenBudget
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -39,24 +39,14 @@ class TokenCounter : AbstractCoroutineContextElement(TokenCounter) {
 /** Mesure chaque exécution d'agent (durée, tokens, échec) dans agent_runs pour le dashboard. */
 class RunTracker(
     private val agentRunRepo: AgentRunRepository,
-    /** Tokens allowed per day, all agents together. 0: no limit. */
-    private val dailyTokenBudget: Long = NO_TOKEN_LIMIT,
-    private val zone: java.time.ZoneId = BloomTime.PARIS,
-    private val clock: java.time.Clock = java.time.Clock.systemDefaultZone(),
+    private val budget: DailyTokenBudget,
 ) {
-    companion object {
-        /** A daily budget of 0 means no limit. */
-        const val NO_TOKEN_LIMIT = 0L
-    }
-
     private val log = LoggerFactory.getLogger(javaClass)
 
     /** Refuses a new run once the day's budget is spent: the caller retries later, nothing is lost. */
     private suspend fun checkBudget(agent: String) {
-        if (dailyTokenBudget <= 0) return
-        val startOfDay = java.time.LocalDate.now(clock.withZone(zone)).atStartOfDay(zone).toInstant()
-        val used = agentRunRepo.tokensSince(startOfDay)
-        if (used >= dailyTokenBudget) throw TokenBudgetExceeded("Budget de $dailyTokenBudget tokens du jour atteint ($used) : $agent attend demain")
+        val spent = budget.spent() ?: return
+        throw TokenBudgetExceeded("Budget de ${spent.tokenBudget} tokens du jour atteint (${spent.tokensUsed}) : $agent attend demain")
     }
 
     /**

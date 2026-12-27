@@ -34,7 +34,7 @@ abstract class ModelCallTest(private val engine: LlmEngine) {
     private fun httpLlm(provider: LlmProvider, url: String, timeoutMs: Long? = null): Llm = httpLlm(provider, url, timeoutMs, engine)
 
     private val runs = FakeAgentRunRepository()
-    private val tracker = RunTracker(runs, clock = fixedClock)
+    private val tracker = testTracker(runs)
     private val secret = "SECRET-DU-PROSPECT"
 
     /** Seconds after which a silent server answers all the same: a client that ignores the stop then fails the test instead of hanging it. */

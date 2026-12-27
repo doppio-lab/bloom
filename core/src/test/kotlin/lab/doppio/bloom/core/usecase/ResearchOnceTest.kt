@@ -56,7 +56,7 @@ class ResearchOnceTest {
     fun `un second lot lancé pendant le premier ne refait pas les mêmes comptes`() = runTest {
         val slow = Slow()
         val rows = listOf(1L, 2L).map { AccountRow(Account(it, "Compte $it"), 60, 0, 0, 0, null, emptyList(), null) }
-        val batch = ResearchBatch(FakeAccountRepository(rows), FakeFactRepository(), ResearchOnce(slow), clockAt(WEDNESDAY_MORNING))
+        val batch = ResearchBatch(ResearchQueue(FakeAccountRepository(rows), FakeFactRepository(), clockAt(WEDNESDAY_MORNING)), ResearchOnce(slow))
         val night = launch { batch() }
         runCurrent()
         batch()

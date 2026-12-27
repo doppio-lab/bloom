@@ -24,6 +24,7 @@ import lab.doppio.bloom.core.usecase.AddContact
 import lab.doppio.bloom.core.usecase.BookEntry
 import lab.doppio.bloom.core.usecase.ContactBook
 import lab.doppio.bloom.core.usecase.FindContactEmail
+import lab.doppio.bloom.core.usecase.GetResearchPause
 import lab.doppio.bloom.core.usecase.ImportAccounts
 import lab.doppio.bloom.core.usecase.ListDemands
 import lab.doppio.bloom.core.usecase.ListToComplete
@@ -55,6 +56,7 @@ class DiscoveryRoutes(
     private val runDiscovery: RunDiscovery,
     private val leader: LeaderGate,
     private val researchBatch: ResearchBatch,
+    private val researchPause: GetResearchPause,
     private val eventRepo: EventRepository,
     private val toComplete: ListToComplete,
     private val addContact: AddContact,
@@ -84,12 +86,12 @@ class DiscoveryRoutes(
             call.respond(HttpStatusCode.Accepted, mapOf("status" to ApiMessages.STARTED))
         }
 
-        /** What the last discovery run found, per source, and what failed or is switched off. */
+        /** What the last discovery run found, per source, what failed or is switched off, and whether the research waits for the budget. */
         get("/discovery/last") {
-            // Before any finished run, the line still says whether one is in progress
-            val (payload, at) = eventRepo.lastEvent(EventType.DISCOVERY_RUN) ?: return@get call.respond(LastDiscovery(running = runDiscovery.running))
+            // Before any finished run, the line still says whether one is in progress and whether the budget is spent
+            val (payload, at) = eventRepo.lastEvent(EventType.DISCOVERY_RUN) ?: return@get call.respond(LastDiscovery(running = runDiscovery.running, researchPaused = researchPause()))
             val report = runCatching { lenientJson.decodeFromString(DiscoveryReport.serializer(), payload) }.getOrDefault(DiscoveryReport())
-            call.respond(LastDiscovery(at.toString(), runDiscovery.running, report.bySource, report.notes))
+            call.respond(LastDiscovery(at.toString(), runDiscovery.running, report.bySource, report.notes, researchPause()))
         }
 
         /** Comptes qui valent le coup mais à qui il manque la personne à contacter. */

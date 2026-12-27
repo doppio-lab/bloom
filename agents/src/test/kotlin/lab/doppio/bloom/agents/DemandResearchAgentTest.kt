@@ -13,7 +13,7 @@ class DemandResearchAgentTest {
     private val demand = Demand("codeur:900001", "Codeur", "Appli de réservation", "https://www.codeur.com/projects/900001-appli", "1 000 € à 10 000 €", listOf("Application mobile"))
     private val runRepo = FakeAgentRunRepository()
 
-    private fun agent(executor: CannedExecutor, budget: Long = 0) = DemandResearchAgent(fakeLlm(executor), RunTracker(runRepo, dailyTokenBudget = budget, clock = fixedClock))
+    private fun agent(executor: CannedExecutor, budget: Long = 0) = DemandResearchAgent(fakeLlm(executor), testTracker(runRepo, dailyTokenBudget = budget))
 
     @Test
     fun `le modèle choisit les mots à chercher, en un appel suivi sous le nom demand-research`() = runTest {

@@ -13,10 +13,12 @@ import lab.doppio.bloom.core.usecase.CompleteContactEmail
 import lab.doppio.bloom.core.usecase.CompleteTask
 import lab.doppio.bloom.core.usecase.ContactBook
 import lab.doppio.bloom.core.usecase.CreateAccount
+import lab.doppio.bloom.core.usecase.DailyTokenBudget
 import lab.doppio.bloom.core.usecase.DecideDraft
 import lab.doppio.bloom.core.usecase.EnrollContact
 import lab.doppio.bloom.core.usecase.GetBoard
 import lab.doppio.bloom.core.usecase.GetOverview
+import lab.doppio.bloom.core.usecase.GetResearchPause
 import lab.doppio.bloom.core.usecase.ImportAccounts
 import lab.doppio.bloom.core.usecase.ListDemands
 import lab.doppio.bloom.core.usecase.ListToComplete
@@ -27,6 +29,7 @@ import lab.doppio.bloom.core.usecase.ProcessReplies
 import lab.doppio.bloom.core.usecase.ResearchBatch
 import lab.doppio.bloom.core.usecase.ResearchDemand
 import lab.doppio.bloom.core.usecase.ResearchOnce
+import lab.doppio.bloom.core.usecase.ResearchQueue
 import lab.doppio.bloom.core.usecase.ResolveFailedSend
 import lab.doppio.bloom.core.usecase.ResumePausedSequences
 import lab.doppio.bloom.core.usecase.OpposeContact
@@ -54,10 +57,11 @@ val useCasesModule: Module = module {
     singleOf(::ResearchOnce)
     singleOf(::ResolveFailedSend)
     singleOf(::OpposeContact)
-    single {
-        val research = get<BloomConfig>().research
-        ResearchBatch(get(), get(), get(), get(), budget = research.batchSize, staleAfterDays = research.staleDays)
-    }
+    // One instance for what refuses a run (RunTracker) and for what the page shows
+    single { DailyTokenBudget(get(), limit = get<BloomConfig>().llm.dailyTokenBudget, clock = get()) }
+    single { ResearchQueue(get(), get(), get(), staleAfterDays = get<BloomConfig>().research.staleDays) }
+    single { ResearchBatch(get(), get(), batchSize = get<BloomConfig>().research.batchSize) }
+    singleOf(::GetResearchPause)
     singleOf(::RunDiscovery)
     // What is looked up before a reply is written. Each source is optional: the web search needs a key
     single { ResearchDemand(get(), apps = getOrNull<AppSearch>(), web = getOrNull<WebSearch>(), pages = getOrNull<CitedPages>()) }

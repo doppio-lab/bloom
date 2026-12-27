@@ -30,7 +30,7 @@ class StructuredOutputFallbackTest {
     private val runs = FakeAgentRunRepository()
 
     private fun classifier(client: ModelClient) =
-        ReplyClassifierAgent(Llm("ollama", client, research = mlxModel, fast = mlxModel), RunTracker(runs, clock = fixedClock), fixedClock)
+        ReplyClassifierAgent(Llm("ollama", client, research = mlxModel, fast = mlxModel), testTracker(runs), fixedClock)
 
     @Test
     fun `un serveur qui refuse le schéma reçoit le format dans le prompt et la réponse est lue`() = runTest {

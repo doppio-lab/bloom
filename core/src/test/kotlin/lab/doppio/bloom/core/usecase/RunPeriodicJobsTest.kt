@@ -27,7 +27,7 @@ class RunPeriodicJobsTest {
     private val prepareReplies = PrepareDemandReplies(demands, PrepareDemandReply(demands, replyWriter, clock, demandPages), clock)
     private val run = RunPeriodicJobs(
         jobs, discovery, RunDiscovery(discovery),
-        ResearchBatch(FakeAccountRepository(), FakeFactRepository(), ResearchOnce(research), clock),
+        ResearchBatch(ResearchQueue(FakeAccountRepository(), FakeFactRepository(), clock), ResearchOnce(research)),
         FakeCoach(), events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(),
         prepareReplies, FakeReplyRepository(), FakeFactRepository(), FakePageReadRepository(), SendingPolicy(), clock,
     )
@@ -98,7 +98,7 @@ class RunPeriodicJobsTest {
     fun `a failing job is finished with its error and does not stop the others`() = runTest {
         val failing = object : lab.doppio.bloom.core.port.Coach { override suspend fun weeklyMemo(): String = error("coach down") }
         val r = RunPeriodicJobs(
-            jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), ResearchOnce(research), clock),
+            jobs, discovery, RunDiscovery(discovery), ResearchBatch(ResearchQueue(FakeAccountRepository(), FakeFactRepository(), clock), ResearchOnce(research)),
             failing, events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(), prepareReplies, FakeReplyRepository(), FakeFactRepository(), FakePageReadRepository(), SendingPolicy(), clock,
         )
         r(at("2026-11-02", 8))
@@ -121,7 +121,7 @@ class RunPeriodicJobsTest {
             override suspend fun demandRows(limit: Int): List<lab.doppio.bloom.core.port.DemandRow> = error("base indisponible")
         }
         val r = RunPeriodicJobs(
-            jobs, discovery, RunDiscovery(discovery), ResearchBatch(FakeAccountRepository(), FakeFactRepository(), ResearchOnce(research), clock),
+            jobs, discovery, RunDiscovery(discovery), ResearchBatch(ResearchQueue(FakeAccountRepository(), FakeFactRepository(), clock), ResearchOnce(research)),
             FakeCoach(), events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(),
             PrepareDemandReplies(broken, PrepareDemandReply(broken, replyWriter, clock, demandPages), clock), FakeReplyRepository(), FakeFactRepository(), FakePageReadRepository(), SendingPolicy(), clock,
         )
@@ -139,7 +139,7 @@ class RunPeriodicJobsTest {
         }
         val manual = RunDiscovery(slow)
         val periodic = RunPeriodicJobs(
-            jobs, slow, manual, ResearchBatch(FakeAccountRepository(), FakeFactRepository(), ResearchOnce(research), clock),
+            jobs, slow, manual, ResearchBatch(ResearchQueue(FakeAccountRepository(), FakeFactRepository(), clock), ResearchOnce(research)),
             FakeCoach(), events, FakeContactRepository(), FakeOfficerRepository(), FakeDiscoveryStateRepository(),
             prepareReplies, FakeReplyRepository(), FakeFactRepository(), FakePageReadRepository(), SendingPolicy(), clock,
         )
