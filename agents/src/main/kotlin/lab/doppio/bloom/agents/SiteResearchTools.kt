@@ -1,8 +1,6 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.tools.annotations.LLMDescription
-import ai.koog.agents.core.tools.annotations.Tool
-import ai.koog.agents.core.tools.reflect.ToolSet
+import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.discovery.SiteLinks
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.FactKind
@@ -18,8 +16,8 @@ import java.time.Clock
  * Outils exposés à l'agent d'exploration. L'agent lit des pages et propose des citations ;
  * le code vérifie qu'elles existent mot pour mot avant d'en faire des faits.
  */
-@LLMDescription(SiteToolTexts.TOOLS)
-class SiteResearchTools(private val accountId: Long, private val domain: String, private val web: WebPages, private val clock: Clock = Clock.systemDefaultZone()) : ToolSet {
+@Described(SiteToolTexts.TOOLS)
+class SiteResearchTools(private val accountId: Long, private val domain: String, private val web: WebPages, private val clock: Clock = Clock.systemDefaultZone()) {
     /** The pages read, under the address asked for. Their fact holds the address they came from. */
     private val pages = mutableMapOf<String, WebPage>()
     private var sitemapRead = false
@@ -36,12 +34,24 @@ class SiteResearchTools(private val accountId: Long, private val domain: String,
     // https only: the researcher must not be sent to a plain-text page an attacker could tamper with
     internal val sameSite = Regex("^https://([a-z0-9-]+\\.)*${Regex.escape(domain)}(/.*)?$", RegexOption.IGNORE_CASE)
 
-    @Tool
-    @LLMDescription(SiteToolTexts.READ_PAGE)
-    suspend fun readPage(
-        @LLMDescription(SiteToolTexts.READ_PAGE_URL)
-        url: String,
-    ): String {
+    @Serializable
+    private class ReadPage(@Described(SiteToolTexts.READ_PAGE_URL) val url: String)
+
+    @Serializable
+    private class RecordQuote(
+        @Described(SiteToolTexts.RECORD_QUOTE_URL) val url: String,
+        @Described(SiteToolTexts.RECORD_QUOTE_QUOTE) val quote: String,
+        @Described(SiteToolTexts.RECORD_QUOTE_MEANING) val meaning: String,
+        @Described(SiteToolTexts.RECORD_QUOTE_CATEGORY) val category: String,
+    )
+
+    /** The tools as the model sees them. */
+    val specs: List<ToolSpec> = listOf(
+        ToolSpec.of<ReadPage>("readPage", SiteToolTexts.READ_PAGE) { readPage(it.url) },
+        ToolSpec.of<RecordQuote>("recordQuote", SiteToolTexts.RECORD_QUOTE) { recordQuote(it.url, it.quote, it.meaning, it.category) },
+    )
+
+    suspend fun readPage(url: String): String {
         if (!sameSite.matches(url)) return SiteToolTexts.offSite(domain)
         if (pages.values.distinctBy { it.fact.sourceUrl }.size >= ResearchLimits.MAX_PAGES && pageAt(url) == null) return SiteToolTexts.pageLimitReached(ResearchLimits.MAX_PAGES)
         val page = web.read(accountId, url) ?: return SiteToolTexts.unreadablePage(url)
@@ -64,18 +74,7 @@ class SiteResearchTools(private val accountId: Long, private val domain: String,
         return onPage + SiteLinks.sections(listed, ResearchLimits.MAX_SITEMAP_LINKS).map { WebLink("", it) }
     }
 
-    @Tool
-    @LLMDescription(SiteToolTexts.RECORD_QUOTE)
-    fun recordQuote(
-        @LLMDescription(SiteToolTexts.RECORD_QUOTE_URL)
-        url: String,
-        @LLMDescription(SiteToolTexts.RECORD_QUOTE_QUOTE)
-        quote: String,
-        @LLMDescription(SiteToolTexts.RECORD_QUOTE_MEANING)
-        meaning: String,
-        @LLMDescription(SiteToolTexts.RECORD_QUOTE_CATEGORY)
-        category: String,
-    ): String {
+    fun recordQuote(url: String, quote: String, meaning: String, category: String): String {
         val page = pageAt(url) ?: return SiteToolTexts.READ_FIRST
         val normalized = quote.trim().replace(Regex("\\s+"), " ")
         if (normalized.length !in ResearchLimits.QUOTE_MIN_CHARS..ResearchLimits.QUOTE_MAX_CHARS) {

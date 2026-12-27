@@ -2,8 +2,8 @@ package lab.doppio.bloom.agents
 
 /** Limits of the research agent. The prompts and tool texts read the same values, so they cannot disagree with the code. */
 object ResearchLimits {
-    /** Koog stops the exploration after this many LLM or tool steps. */
-    const val MAX_ITERATIONS = 20
+    /** Calls to the model in one exploration, the final answer included. */
+    const val MAX_MODEL_CALLS = 9
 
     /** Pages the agent may read per account: reading more costs tokens without adding facts. */
     const val MAX_PAGES = 6
@@ -74,7 +74,8 @@ object ReplyLimits {
 
 /** Limits of the weekly coach, shared with the descriptions of its tools. */
 object CoachLimits {
-    const val MAX_ITERATIONS = 15
+    /** Calls to the model for one note, the note included. */
+    const val MAX_MODEL_CALLS = 7
 
     /** Accounts listed by the top accounts tool, and reasons kept for each. */
     const val TOP_ACCOUNTS = 15

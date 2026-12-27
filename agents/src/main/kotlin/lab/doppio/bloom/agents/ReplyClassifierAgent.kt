@@ -1,7 +1,5 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.tools.annotations.LLMDescription
-import ai.koog.prompt.dsl.prompt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.model.ReplyClassification
@@ -19,17 +17,17 @@ class ReplyClassifierAgent(private val llm: Llm, private val tracker: RunTracker
     @Serializable
     @SerialName("ReplyClassification")
     data class Classification(
-        @property:LLMDescription(OutputTexts.CLASSIFICATION_INTENT)
+        @Described(OutputTexts.CLASSIFICATION_INTENT)
         val intent: String,
-        @property:LLMDescription(OutputTexts.CLASSIFICATION_CONFIDENCE)
+        @Described(OutputTexts.CLASSIFICATION_CONFIDENCE)
         val confidence: Double,
-        @property:LLMDescription(OutputTexts.CLASSIFICATION_FOLLOW_UP)
+        @Described(OutputTexts.CLASSIFICATION_FOLLOW_UP)
         val followUpOn: String,
-        @property:LLMDescription(OutputTexts.CLASSIFICATION_REFERRAL)
+        @Described(OutputTexts.CLASSIFICATION_REFERRAL)
         val referral: String,
-        @property:LLMDescription(OutputTexts.CLASSIFICATION_SUMMARY)
+        @Described(OutputTexts.CLASSIFICATION_SUMMARY)
         val summary: String,
-        @property:LLMDescription(OutputTexts.CLASSIFICATION_SUGGESTED_REPLY)
+        @Described(OutputTexts.CLASSIFICATION_SUGGESTED_REPLY)
         val suggestedReply: String,
     )
 
@@ -40,14 +38,7 @@ class ReplyClassifierAgent(private val llm: Llm, private val tracker: RunTracker
             return ReplyClassification(ReplyIntent.UNSUBSCRIBE, 1.0, null, null, OutputTexts.KEYWORD_STOP_SUMMARY, null)
         }
         val c = tracker.track(AgentName.REPLY_CLASSIFIER, accountId, llm.fast) {
-            val r = llm.structured<Classification>(
-                prompt = prompt("reply") {
-                    system(Prompts.replyClassifierSystem(today))
-                    user(Prompts.replyInput(subject, trimmed))
-                },
-                model = llm.fast,
-            )
-            r.data to r
+            llm.structured<Classification>(Prompts.replyClassifierSystem(today), Prompts.replyInput(subject, trimmed), llm.fast)
         }
         val intent = ReplyIntent.entries.firstOrNull { it.name == c.intent.uppercase() } ?: ReplyIntent.OTHER
         return ReplyClassification(

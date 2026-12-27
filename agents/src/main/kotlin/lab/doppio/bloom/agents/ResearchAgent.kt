@@ -1,9 +1,5 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.agent.AIAgent
-import ai.koog.agents.core.tools.ToolRegistry
-import ai.koog.agents.core.tools.annotations.LLMDescription
-import ai.koog.prompt.dsl.prompt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.model.Account
@@ -32,7 +28,7 @@ import java.time.Clock
 /**
  * Agent de recherche, en trois temps :
  *  1. Collecte déterministe (App Store, France Travail, annuaire) : faits et signaux sans LLM.
- *  2. Exploration du site par un agent Koog outillé, qui ne peut garder que des citations vérifiées mot pour mot.
+ *  2. Exploration du site par un agent outillé, qui ne peut garder que des citations vérifiées mot pour mot.
  *  3. Synthèse structurée du dossier (résumé, hypothèses reliées aux faits, angle, offre).
  * Puis recalcul du score, déterministe.
  */
@@ -85,17 +81,9 @@ class ResearchAgent(
         if (domain != null) {
             val siteTools = SiteResearchTools(account.id, domain, web, clock)
             runCatching {
-                val tokens = TokenCounter()
-                val agent = AIAgent(
-                    promptExecutor = llm.executor,
-                    llmModel = llm.research,
-                    systemPrompt = Prompts.researcher,
-                    toolRegistry = ToolRegistry { tools(siteTools) },
-                    maxIterations = ResearchLimits.MAX_ITERATIONS,
-                    installFeatures = tokens.feature,
-                )
-                tracker.trackAgent(AgentName.RESEARCH_EXPLORE, account.id, llm.research, tokens) {
-                    agent.run(Prompts.researchTask(account.name, domain))
+                tracker.track(AgentName.RESEARCH_EXPLORE, account.id, llm.research) {
+                    ToolLoop(llm, llm.research, siteTools.specs, ResearchLimits.MAX_MODEL_CALLS)
+                        .run(Prompts.researcher, Prompts.researchTask(account.name, domain))
                 }
             }.onFailure { log.warn("Exploration du site échouée pour ${account.name}", it) }
             factRepo.saveFacts(siteTools.recorded)
@@ -114,40 +102,33 @@ class ResearchAgent(
 
     @Serializable
     @SerialName("AccountDossier")
-    @LLMDescription(OutputTexts.DOSSIER)
+    @Described(OutputTexts.DOSSIER)
     data class DossierOutput(
-        @property:LLMDescription(OutputTexts.DOSSIER_SUMMARY)
+        @Described(OutputTexts.DOSSIER_SUMMARY)
         val summary: String,
-        @property:LLMDescription(OutputTexts.DOSSIER_HYPOTHESES)
+        @Described(OutputTexts.DOSSIER_HYPOTHESES)
         val hypotheses: List<Hypothesis>,
-        @property:LLMDescription(OutputTexts.DOSSIER_ANGLE)
+        @Described(OutputTexts.DOSSIER_ANGLE)
         val angle: String,
-        @property:LLMDescription(OutputTexts.DOSSIER_OFFER)
+        @Described(OutputTexts.DOSSIER_OFFER)
         val offer: String,
-        @property:LLMDescription(OutputTexts.DOSSIER_DISQUALIFIERS)
+        @Described(OutputTexts.DOSSIER_DISQUALIFIERS)
         val disqualifiers: List<String>,
     )
 
     @Serializable
     @SerialName("Hypothesis")
     data class Hypothesis(
-        @property:LLMDescription(OutputTexts.HYPOTHESIS_STATEMENT)
+        @Described(OutputTexts.HYPOTHESIS_STATEMENT)
         val statement: String,
-        @property:LLMDescription(OutputTexts.HYPOTHESIS_FACT_IDS)
+        @Described(OutputTexts.HYPOTHESIS_FACT_IDS)
         val factIds: List<String>,
     )
 
     private suspend fun synthesize(account: Account, facts: List<Fact>) {
         val known = facts.associateBy { it.id }
         val output = tracker.track(AgentName.RESEARCH_SYNTHESIS, account.id, llm.research) {
-            val r = llm.structured<DossierOutput>(
-                prompt = prompt("dossier-${account.id}") {
-                    system(Prompts.synthesis)
-                    user(Prompts.synthesisInput(account, facts))
-                },
-                model = llm.research,
-            )
-            r.data to r
+            llm.structured<DossierOutput>(Prompts.synthesis, Prompts.synthesisInput(account, facts), llm.research)
         }
         val grounding = facts.joinToString(" ") { it.statement + " " + it.excerpt.orEmpty() }
         val hypotheses = provenHypotheses(output.hypotheses.filter { ungroundedNumbers(it.statement, grounding).isEmpty() }, known.keys)

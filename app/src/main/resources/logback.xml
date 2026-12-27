@@ -15,5 +15,7 @@
     <!-- Koog 1.3 warns "Skipping unsupported message part" for every tool result of every Ollama call, with the
          whole result (a web page) in the line, although it sends the result as a tool message right after -->
     <logger name="ai.koog.prompt.executor.ollama.client.dto.OllamaConverters" level="ERROR"/>
+    <!-- Koog logs the whole response of a refused Ollama call. KoogModelClient logs the refusal without it -->
+    <logger name="ai.koog.prompt.executor.ollama.client.OllamaClient" level="OFF"/>
     <root level="INFO"><appender-ref ref="CONSOLE"/></root>
 </configuration>

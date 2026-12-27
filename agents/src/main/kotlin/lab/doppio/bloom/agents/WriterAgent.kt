@@ -1,8 +1,6 @@
 package lab.doppio.bloom.agents
 
 import lab.doppio.bloom.core.model.latestPerTopic
-import ai.koog.agents.core.tools.annotations.LLMDescription
-import ai.koog.prompt.dsl.prompt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.guard.GuardInput
@@ -42,17 +40,17 @@ class WriterAgent(
 ) : Drafter {
     @Serializable
     @SerialName("OutreachDraft")
-    @LLMDescription(OutputTexts.DRAFT)
+    @Described(OutputTexts.DRAFT)
     data class DraftOutput(
-        @property:LLMDescription(OutputTexts.DRAFT_SUBJECT)
+        @Described(OutputTexts.DRAFT_SUBJECT)
         val subject: String,
-        @property:LLMDescription(OutputTexts.DRAFT_BODY)
+        @Described(OutputTexts.DRAFT_BODY)
         val body: String,
-        @property:LLMDescription(OutputTexts.DRAFT_CITED_FACTS)
+        @Described(OutputTexts.DRAFT_CITED_FACTS)
         val citedFactIds: List<String>,
-        @property:LLMDescription(OutputTexts.DRAFT_REFERENCE)
+        @Described(OutputTexts.DRAFT_REFERENCE)
         val referenceKey: String,
-        @property:LLMDescription(OutputTexts.DRAFT_RATIONALE)
+        @Described(OutputTexts.DRAFT_RATIONALE)
         val rationale: String,
     )
 
@@ -74,14 +72,7 @@ class WriterAgent(
         var feedback = ""
         do {
             output = tracker.track(AgentName.WRITER, account.id, llm.writer) {
-                val r = llm.structured<DraftOutput>(
-                    prompt = prompt("draft-${enrollment.id}-${step.index}-$attempt") {
-                        system(Prompts.writer(contact.language, senderName))
-                        user(context + feedback)
-                    },
-                    model = llm.writer,
-                )
-                r.data to r
+                llm.structured<DraftOutput>(Prompts.writer(contact.language, senderName), context + feedback, llm.writer)
             }
             violations = MessageGuard.check(
                 GuardInput(

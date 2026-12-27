@@ -30,7 +30,7 @@ class ReplyClassifierAgentTest {
         assertEquals("Jeudi 10h ?", result.suggestedReply)
         assertEquals(1, executor.calls)
         // The model is told today's date from the injected clock
-        assertTrue("Date du jour : 2026-11-06" in executor.prompts.single().messages.first().textContent())
+        assertTrue("Date du jour : 2026-11-06" in executor.systemText(0))
         assertEquals(listOf("reply-classifier"), runRepo.runs.map { it.agent })
         assertEquals(10, runRepo.runs.single().inTok)
     }

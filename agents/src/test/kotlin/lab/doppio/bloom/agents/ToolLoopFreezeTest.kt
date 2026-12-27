@@ -56,9 +56,9 @@ class ToolLoopFreezeTest {
         assertEquals(listOf("research-explore" to true, "research-synthesis" to true), runs.runs.map { it.agent to it.success })
     }
 
-    /** CHANGES ON PURPOSE at step 2: 9 calls instead of 10. The answer of the 10th was paid for and never used. */
+    /** 9 calls, 10 with Koog, which paid for the 10th and never used its answer. */
     @Test
-    fun `une exploration sans fin s'arrête à 10 appels, garde ses citations et la synthèse a lieu`() = runTest {
+    fun `une exploration sans fin s'arrête à 9 appels, garde ses citations et la synthèse a lieu`() = runTest {
         val script = exploring { _, number ->
             when (number) {
                 9 -> Reply(tools = listOf(recordQuote(HOME, "Notre équipe mobile recrute")))
@@ -70,13 +70,13 @@ class ToolLoopFreezeTest {
 
         run.start()
 
-        assertEquals(10, script.explorations().size)
-        assertEquals(listOf("Notre équipe mobile recrute"), run.facts.map { it.statement }, "the tools of the 9th answer run, those of the 10th do not")
+        assertEquals(9, script.explorations().size)
+        assertEquals(listOf("Notre équipe mobile recrute"), run.facts.map { it.statement }, "the tools of the 9th answer run, there is no 10th")
         assertEquals("Acme recrute.", run.dossiers.single().summary)
         assertEquals(1, run.scores.size)
         val (explore, synthesis) = runs.runs
         assertEquals(false, explore.success)
-        assertEquals(100 to 50, explore.inTok to explore.outTok, "every call of the loop is counted")
+        assertEquals(90 to 45, explore.inTok to explore.outTok, "every call of the loop is counted")
         assertEquals(true, synthesis.success)
     }
 

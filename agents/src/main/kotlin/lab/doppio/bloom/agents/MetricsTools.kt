@@ -1,8 +1,6 @@
 package lab.doppio.bloom.agents
 
-import ai.koog.agents.core.tools.annotations.LLMDescription
-import ai.koog.agents.core.tools.annotations.Tool
-import ai.koog.agents.core.tools.reflect.ToolSet
+import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.model.EventType
 import lab.doppio.bloom.core.model.Limits
 import lab.doppio.bloom.core.port.AccountRepository
@@ -14,7 +12,7 @@ import java.time.Clock
 import java.time.temporal.ChronoUnit
 
 /** Outils de lecture des métriques pour le coach hebdomadaire. Lecture seule. */
-@LLMDescription(MetricsToolTexts.TOOLS)
+@Described(MetricsToolTexts.TOOLS)
 class MetricsTools(
     private val eventRepo: EventRepository,
     private val accountRepo: AccountRepository,
@@ -22,33 +20,36 @@ class MetricsTools(
     private val factRepo: FactRepository,
     private val agentRunRepo: AgentRunRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
-) : ToolSet {
+) {
+    @Serializable
+    private class CountEvents(
+        @Described(MetricsToolTexts.COUNT_EVENTS_TYPE) val type: String,
+        @Described(MetricsToolTexts.COUNT_EVENTS_DAYS) val days: Int,
+    )
 
-    @Tool
-    @LLMDescription(MetricsToolTexts.COUNT_EVENTS)
-    suspend fun countEvents(
-        @LLMDescription(MetricsToolTexts.COUNT_EVENTS_TYPE) type: String,
-        @LLMDescription(MetricsToolTexts.COUNT_EVENTS_DAYS) days: Int,
-    ): String {
+    /** The tools as the model sees them. */
+    val specs: List<ToolSpec> = listOf(
+        ToolSpec.withoutArguments("agentCosts", MetricsToolTexts.AGENT_COSTS) { agentCosts() },
+        ToolSpec.of<CountEvents>("countEvents", MetricsToolTexts.COUNT_EVENTS) { countEvents(it.type, it.days) },
+        ToolSpec.withoutArguments("pipeline", MetricsToolTexts.PIPELINE) { pipeline() },
+        ToolSpec.withoutArguments("replyRateBySignal", MetricsToolTexts.REPLY_RATE_BY_SIGNAL) { replyRateBySignal() },
+        ToolSpec.withoutArguments("topAccounts", MetricsToolTexts.TOP_ACCOUNTS) { topAccounts() },
+    )
+
+    suspend fun countEvents(type: String, days: Int): String {
         // An unknown type counts as zero, as before the journal was typed
         val eventType = EventType.fromName(type.trim().uppercase()) ?: return "0"
         return eventRepo.countEvents(eventType, clock.instant().minus(days.toLong(), ChronoUnit.DAYS)).toString()
     }
 
-    @Tool
-    @LLMDescription(MetricsToolTexts.TOP_ACCOUNTS)
     suspend fun topAccounts(): String = accountRepo.accountsByScore(CoachLimits.TOP_ACCOUNTS).joinToString("\n") {
         MetricsToolTexts.topAccount(it.account.name, it.score, it.recommendedOffer ?: MetricsToolTexts.NO_OFFER_RECOMMENDED, it.reasons.take(CoachLimits.TOP_ACCOUNT_REASONS).joinToString("; "))
     }
 
-    @Tool
-    @LLMDescription(MetricsToolTexts.PIPELINE)
     suspend fun pipeline(): String = dealRepo.deals().groupBy { it.stage }.entries.joinToString("\n") { (stage, deals) ->
         MetricsToolTexts.pipelineStage(stage, deals.size, deals.sumOf { it.amountEur }, deals.groupingBy { it.offer }.eachCount())
     }
 
-    @Tool
-    @LLMDescription(MetricsToolTexts.REPLY_RATE_BY_SIGNAL)
     suspend fun replyRateBySignal(): String {
         val since = clock.instant().minus(Limits.REPLY_RATE_DAYS, ChronoUnit.DAYS)
         val events = eventRepo.eventsSince(since)
@@ -62,8 +63,6 @@ class MetricsTools(
         }.ifBlank { MetricsToolTexts.NO_DATA_YET }
     }
 
-    @Tool
-    @LLMDescription(MetricsToolTexts.AGENT_COSTS)
     suspend fun agentCosts(): String = agentRunRepo.agentStats(clock.instant().minus(Limits.WEEK_DAYS, ChronoUnit.DAYS)).joinToString("\n") {
         MetricsToolTexts.agentCost(it.agent, it.runs, it.failures, it.inputTokens, it.outputTokens, it.avgMs)
     }
