@@ -189,6 +189,16 @@ class SourceParsersTest {
     }
 
     @Test
+    fun `le lien vers un tableau d'offres est reconnu dans un script, barres obliques échappées`() {
+        // As JSON writes it, as JSON inside a JSON string does, and as a serializer that escapes the slash by its code does
+        val written = listOf("""\/""", """\\\/""", """\u002F""", """\u002f""", """\\u002F""")
+        for (slash in written) {
+            assertEquals(BoardRef(BoardProvider.ASHBY, "acme"), JobBoards.detect("""{"url":"https:$slash${slash}jobs.ashbyhq.com${slash}acme${slash}b747"}"""), slash)
+        }
+        assertEquals(BoardRef(BoardProvider.LEVER, "acme"), JobBoards.detect("""{"url":"https:\/\/jobs.lever.co\/acme"}"""))
+    }
+
+    @Test
     fun `le lien vers un tableau d'offres est reconnu dans une page`() {
         assertEquals(BoardRef(BoardProvider.GREENHOUSE, "doctolib"), JobBoards.detect("<a href=\"https://job-boards.greenhouse.io/doctolib/jobs/1\">"))
         assertEquals(BoardRef(BoardProvider.LEVER, "swile"), JobBoards.detect("voir https://jobs.lever.co/swile pour postuler"))

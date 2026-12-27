@@ -6,6 +6,7 @@ import lab.doppio.bloom.core.discovery.BoardRef
 import lab.doppio.bloom.core.discovery.HiringRules
 import lab.doppio.bloom.core.discovery.JobBoards
 import lab.doppio.bloom.core.discovery.Posting
+import lab.doppio.bloom.core.discovery.SiteLinks
 import lab.doppio.bloom.core.model.AccountId
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.FactKind
@@ -14,12 +15,14 @@ import lab.doppio.bloom.core.model.SignalType
 import lab.doppio.bloom.core.model.SourceResult
 import lab.doppio.bloom.core.model.fact
 import lab.doppio.bloom.data.sources.FactTemplates
+import lab.doppio.bloom.data.sources.http.Fetched
 import lab.doppio.bloom.data.sources.http.JSON_CONTENT_TYPES
 import lab.doppio.bloom.data.sources.http.RateLimiter
 import lab.doppio.bloom.data.sources.http.TEXT_CONTENT_TYPES
 import lab.doppio.bloom.data.sources.http.PublicFetch
 import lab.doppio.bloom.data.sources.http.systemResolver
 import lab.doppio.bloom.data.sources.http.sourcesJson
+import org.jsoup.Jsoup
 import java.net.InetAddress
 import java.time.Clock
 import java.time.Duration
@@ -38,25 +41,39 @@ class JobBoardSource(
     private val http = PublicFetch(client, resolve)
     private val limiter = RateLimiter(MIN_INTERVAL, clock)
 
-    private suspend fun fetch(url: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES): String? = runCatching {
-        limiter.run { http.text(url, accepted) }
+    private suspend fun fetch(url: String, accepted: List<ContentType> = TEXT_CONTENT_TYPES, allowed: (String) -> Boolean = { true }): Fetched? = runCatching {
+        limiter.run { http.fetch(url, accepted, allowed) }
     }.getOrNull()
 
     suspend fun postings(ref: BoardRef): List<Posting> {
-        val body = fetch(JobBoards.apiUrl(ref), JSON_CONTENT_TYPES) ?: return emptyList()
+        val body = fetch(JobBoards.apiUrl(ref), JSON_CONTENT_TYPES)?.body ?: return emptyList()
         return runCatching { JobBoards.parse(ref.provider, sourcesJson.parseToJsonElement(body)) }.getOrDefault(emptyList())
     }
 
     /**
      * Looks for the board of a company through a link on its own site. Guessing a board name from the
      * domain would be faster but could attach another company's postings to the account, so it is not done.
+     * Read in this order until a board shows up: the home page, the careers page it links to, the usual addresses.
      */
     suspend fun find(domain: String): BoardRef? {
-        (listOf("https://$domain") + CAREERS_PATHS.map { "https://$domain$it" }).forEach { page ->
-            fetch(page)?.let { JobBoards.detect(it) }?.let { return it }
+        val home = fetch("https://$domain")
+        board(home)?.let { return it }
+        val usual = CAREERS_PATHS.map { "https://$domain$it" }
+        careersPage(home, domain)?.takeIf { link -> usual.none { samePage(it, link) } }?.let { link ->
+            // A redirect can lead anywhere: another site could name the board of another company
+            board(fetch(link) { SiteLinks.onDomain(it, domain) })?.let { return it }
         }
-        return null
+        return usual.firstNotNullOfOrNull { board(fetch(it)) }
     }
+
+    private fun board(page: Fetched?): BoardRef? = page?.body?.let { JobBoards.detect(it) }
+
+    private fun careersPage(home: Fetched?, domain: String): String? =
+        home?.body?.let { SiteLinks.careersPage(Jsoup.parse(it, home.url).webLinks(home.url), domain) }
+
+    /** The same address, give or take the "www", the final slash and the query string: not worth a second request. */
+    private fun samePage(a: String, b: String): Boolean = bare(a) == bare(b)
+    private fun bare(url: String) = url.substringAfter("://").removePrefix("www.").substringBefore('?').trimEnd('/')
 
     /** Facts and signals from the mobile postings of a board. Same rules as the France Travail offers. */
     fun result(accountId: AccountId, postings: List<Posting>, now: Instant = clock.instant(), max: Int = MAX_POSTINGS): SourceResult {

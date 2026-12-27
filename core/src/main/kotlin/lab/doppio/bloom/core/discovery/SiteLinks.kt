@@ -21,6 +21,18 @@ object SiteLinks {
     fun sections(urls: List<String>, max: Int): List<String> =
         urls.filter { rank(it) < OTHER }.sortedWith(compareBy({ rank(it) }, { it.length })).take(max)
 
+    /**
+     * The one page of [links] to read for the open roles of the company at [domain], null when there is none. A careers
+     * address comes before a mere label ("Join our community"), and a section before its offers.
+     */
+    fun careersPage(links: List<WebLink>, domain: String): String? =
+        links.filter { onDomain(it.url, domain) && rank(it.url, it.label) == CAREERS }
+            .minWithOrNull(compareBy({ rank(it.url) != CAREERS }, { it.url.substringBefore('?').length }))?.url
+
+    /** True for an https address on [domain] or one of its subdomains: what another site says is not about the company. */
+    fun onDomain(url: String, domain: String): Boolean =
+        Regex("""^https://([a-z0-9-]+\.)*${Regex.escape(domain)}(:443)?([/?#].*)?$""", RegexOption.IGNORE_CASE).matches(url)
+
     private fun rank(url: String, label: String = ""): Int {
         val address = url.substringAfter("://")
         val subdomain = address.substringBefore('/').split('.').dropLast(2).joinToString(" ")

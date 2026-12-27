@@ -12,7 +12,6 @@ import lab.doppio.bloom.core.model.Limits
 import lab.doppio.bloom.core.model.PageRead
 import lab.doppio.bloom.core.model.fact
 import lab.doppio.bloom.core.port.PageReadRepository
-import lab.doppio.bloom.core.port.WebLink
 import lab.doppio.bloom.core.port.WebPage
 import lab.doppio.bloom.core.port.WebPages
 import lab.doppio.bloom.data.sources.FactTemplates
@@ -46,7 +45,6 @@ class WebPageSource(
 
         /** Files of a sitemap index that are read: a large site splits its articles over dozens of them. */
         const val MAX_SITEMAP_FILES = 3
-        const val LINK_LABEL_CHARS = 80
 
         /** Where a page puts its content, or where its script will. */
         const val MAIN_AREAS = "main, [role=main], #root, #app, #__next"
@@ -62,7 +60,7 @@ class WebPageSource(
         }
         val doc = Jsoup.parse(body, page.url)
         // Read before the menus are removed: that is where the links to the careers page and the blog are
-        val links = links(doc, page.url)
+        val links = doc.webLinks(page.url)
         val charsBefore = doc.body().text().length
         // One area with text is enough: the page is not waiting for a script
         val mainChars = doc.select(MAIN_AREAS).maxOfOrNull { it.text().length }
@@ -101,11 +99,4 @@ class WebPageSource(
     } catch (e: Exception) {
         null
     }
-
-    /** The web addresses the page links to, each once, without the page itself. */
-    private fun links(doc: Document, pageUrl: String): List<WebLink> = doc.select("a[href]").mapNotNull { a ->
-        val url = a.absUrl("href").substringBefore('#')
-        if (!url.startsWith("https://") && !url.startsWith("http://") || url == pageUrl) return@mapNotNull null
-        WebLink(a.text().ifBlank { a.attr("aria-label") }.trim().take(LINK_LABEL_CHARS), url)
-    }.distinctBy { it.url }
 }
