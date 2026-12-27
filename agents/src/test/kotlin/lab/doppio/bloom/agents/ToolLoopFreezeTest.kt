@@ -241,9 +241,9 @@ class ToolLoopFreezeTest {
         assertEquals(2, script.explorations().size)
     }
 
-    /** DEFECT 2, CHANGES ON PURPOSE in its own commit: the tool call should run and the exploration go on. */
+    /** With Koog the text ended the exploration and the tool call was lost. */
     @Test
-    fun `un texte avec un appel d'outil, après un outil, termine l'exploration et perd l'appel`() = runTest {
+    fun `un texte avec un appel d'outil, après un outil, fait tourner l'outil et l'exploration continue`() = runTest {
         val web = FakeWebPages(mapOf(HOME to HOME_TEXT, "https://acme.fr/jobs" to "Offres"))
         val script = exploring { _, number ->
             when (number) {
@@ -253,8 +253,20 @@ class ToolLoopFreezeTest {
             }
         }
         ResearchRun(script, web = web, runs = runs).start()
-        assertEquals(listOf(HOME), web.reads)
-        assertEquals(2, script.explorations().size)
+        assertEquals(listOf(HOME, "https://acme.fr/jobs"), web.reads)
+        assertEquals(3, script.explorations().size)
+        assertTrue("Offres" in script.explorations()[2].lastResults.single().text)
+        assertTrue(script.explorations()[2].turns.any { it.role == "assistant" && it.text == "Je lis la page carrières." }, "the text stays in the conversation")
         assertEquals(true, runs.runs.first().success)
+    }
+
+    @Test
+    fun `le coach qui écrit un texte avec un appel d'outil continue, et sa note est le dernier texte`() = runTest {
+        val script = ScriptedModel(ask("pipeline", "{}"), Reply("Je compte aussi les envois.", listOf(AskedTool("countEvents", """{"type":"EMAIL_SENT","days":7}"""))), Reply("La note"))
+
+        assertEquals("La note", CoachRun(script, runs).start())
+
+        assertEquals(3, script.calls.size)
+        assertEquals(ToolResult("countEvents", "\"7\""), script.calls[2].lastResults.single())
     }
 }

@@ -42,17 +42,16 @@ class ToolSpec private constructor(val name: String, val description: String, va
 }
 
 /**
- * Lets a model use [tools] until it answers with a text. [maxCalls] counts the calls to the model: the tools asked
- * for by the last one still run, because they may record something, then the loop fails.
+ * Lets a model use [tools] until it answers without asking for one. [maxCalls] counts the calls to the model: the
+ * tools asked for by the last one still run, because they may record something, then the loop fails.
  */
 internal class ToolLoop(private val llm: Llm, private val model: ModelId, private val tools: List<ToolSpec>, private val maxCalls: Int) {
     suspend fun run(system: String, user: String): String {
         val turns = mutableListOf(Turn.System(system), Turn.User(user))
         repeat(maxCalls) {
             val answer = llm.call(ModelRequest(model, turns.toList(), tools)).turn
-            val text = answer.text.orEmpty()
-            // After a tool, a text ends the loop even when it comes with another tool call, which is then lost
-            if (answer.toolCalls.isEmpty() || (turns.last() is Turn.ToolAnswers && text.isNotEmpty())) return text
+            if (answer.toolCalls.isEmpty()) return answer.text.orEmpty()
+            // A text that comes with a tool call is not the answer yet: it stays in the conversation, nowhere else
             turns += answer
             // One after the other: a quote can only be recorded from a page read before it
             turns += Turn.ToolAnswers(answer.toolCalls.map { answerTo(it) })

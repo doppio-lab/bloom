@@ -8,6 +8,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -226,6 +228,27 @@ class ModelCallTest {
             }
             assertContains(logged.text, "tokens")
             assertContains(logged.text, "gpt-test")
+        }
+    }
+
+    @Test
+    fun `le texte qui accompagne un appel d'outil est renvoyé au fournisseur avec l'appel`() = runBlocking {
+        val said = "Je lis la page suivante."
+        val withText = mapOf(
+            LlmProvider.ANTHROPIC to ("{\"type\":\"tool_use\"" to "{\"type\":\"text\",\"text\":\"$said\"},{\"type\":\"tool_use\""),
+            LlmProvider.OLLAMA to ("\"content\":\"\"" to "\"content\":\"$said\""),
+            LlmProvider.OPENAI to ("\"content\":null" to "\"content\":\"$said\""),
+        )
+        for ((provider, change) in withText) {
+            val plain = ProviderAnswers.readPage(provider, HOME)
+            val spoken = plain.replace(change.first, change.second)
+            FakeModelServer(plain, spoken, ProviderAnswers.text(provider, "Fini")).use { server ->
+                val llm = httpLlm(provider, server.url)
+                assertEquals("Fini", ToolLoop(llm, llm.research, siteTools().specs, 9).run("Consigne", "Question"), "$provider")
+                val sentBack = server.requests[2].body.getValue("messages").jsonArray.last { "assistant" in it.jsonObject.getValue("role").toString() }.toString()
+                assertContains(sentBack, said)
+                assertContains(sentBack, "readPage")
+            }
         }
     }
 
