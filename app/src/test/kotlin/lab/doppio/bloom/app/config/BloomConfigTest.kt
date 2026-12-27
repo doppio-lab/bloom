@@ -235,9 +235,10 @@ class BloomConfigTest {
     }
 
     @Test
-    fun `le moteur est koog par défaut, spring sur demande, et une autre valeur arrête le démarrage`() {
-        for (absent in listOf(env(), env("LLM_ENGINE" to ""), env("LLM_ENGINE" to " "))) assertEquals(LlmEngine.KOOG, BloomConfig.from(absent).llm.client.engine)
-        for (spring in listOf("spring", "SPRING", " Spring ")) assertEquals(LlmEngine.SPRING, BloomConfig.from(env("LLM_ENGINE" to spring)).llm.client.engine)
+    fun `le moteur est spring par défaut, koog sur demande, et une autre valeur arrête le démarrage`() {
+        for (absent in listOf(env(), env("LLM_ENGINE" to ""), env("LLM_ENGINE" to " "))) assertEquals(LlmEngine.SPRING, BloomConfig.from(absent).llm.client.engine)
+        for (koog in listOf("koog", "KOOG", " Koog ")) assertEquals(LlmEngine.KOOG, BloomConfig.from(env("LLM_ENGINE" to koog)).llm.client.engine)
+        assertEquals(LlmEngine.SPRING, BloomConfig.from(env("LLM_ENGINE" to "spring")).llm.client.engine)
         val error = assertFailsWith<IllegalArgumentException> { BloomConfig.from(env("LLM_ENGINE" to "autre")) }
         assertEquals("LLM_ENGINE inconnu : autre. Valeurs possibles : koog, spring", error.message)
     }

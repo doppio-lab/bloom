@@ -120,7 +120,7 @@ data class BloomConfig(
                     model = e.optional("LLM_MODEL"),
                     fastModel = e.optional("LLM_MODEL_FAST"),
                     contextLength = e.value("LLM_CONTEXT_LENGTH", LlmConfig.DEFAULT_CONTEXT_LENGTH.toString()).toLong(),
-                    engine = e.optional("LLM_ENGINE")?.let(LlmEngine::parse) ?: LlmEngine.KOOG,
+                    engine = e.optional("LLM_ENGINE")?.let(LlmEngine::parse) ?: LlmConfig.DEFAULT_ENGINE,
                 ),
                 dailyTokenBudget = e.optional("LLM_DAILY_TOKEN_BUDGET")?.toLong() ?: RunTracker.NO_TOKEN_LIMIT,
             )

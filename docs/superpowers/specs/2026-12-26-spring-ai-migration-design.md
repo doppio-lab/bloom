@@ -67,7 +67,7 @@ Each step is one commit or more and ends with a green `./gradlew build`.
 3. **Spring adapter.** Three `ChatModel` built by hand, one adapter. Test 13. A temporary setting,
    `LLM_ENGINE=koog|spring`, default `koog`, in `BloomConfig`, `.env.example` and the README until step 6.
 4. **Comparison.** Free, on Ollama, same inputs (section 4). Then the paid calls of section 6, launched by the owner.
-5. **Switch.** Default `spring`. Koog stays one setting away for 7 days of real use, 5 of them with at least one run.
+5. **Switch.** Default `spring`, decided by the owner on 2026-12-27, before the comparison of step 4 was run. Koog stays one setting away for 7 days of real use, 5 of them with at least one run.
 6. **Removal.** Koog, its adapter and `LLM_ENGINE` go. To edit: `libs.versions.toml` (and the Jackson comment: the BOM
    stays, the provider SDKs still use Jackson 2), `logback.xml`, the comments of `AgentRoles.kt`, `AgentsModule.kt`,
    `ResearchAgent.kt` and `AgentLimits.kt`; `AGENTS.md` (lines 3 and 7, and the "`PromptExecutor` is injected" row);

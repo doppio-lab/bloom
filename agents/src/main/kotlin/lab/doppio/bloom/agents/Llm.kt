@@ -51,10 +51,11 @@ data class LlmConfig(
     val model: String? = null,
     val fastModel: String? = null,
     val contextLength: Long = DEFAULT_CONTEXT_LENGTH,
-    val engine: LlmEngine = LlmEngine.KOOG,
+    val engine: LlmEngine = DEFAULT_ENGINE,
 ) {
     companion object {
         const val DEFAULT_CONTEXT_LENGTH = 16_384L
+        val DEFAULT_ENGINE = LlmEngine.SPRING
     }
 }
 
