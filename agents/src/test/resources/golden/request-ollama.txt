@@ -1,0 +1,8 @@
+/api/chat
+{
+    "model": "local-model",
+    "options": {
+        "num_ctx": 16384
+    },
+    "stream": false
+}

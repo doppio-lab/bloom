@@ -1,0 +1,43 @@
+{
+    "$id": "OutreachDraft",
+    "$defs": {
+        "OutreachDraft": {
+            "type": "object",
+            "properties": {
+                "subject": {
+                    "type": "string",
+                    "description": "Objet de l'email, 2 à 6 mots. Vide pour LinkedIn et téléphone."
+                },
+                "body": {
+                    "type": "string",
+                    "description": "Corps du message, avec les marqueurs [F:id] après chaque affirmation sur le prospect"
+                },
+                "citedFactIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Identifiants des faits cités"
+                },
+                "referenceKey": {
+                    "type": "string",
+                    "description": "Clé de la référence client utilisée, ou chaîne vide si aucune"
+                },
+                "rationale": {
+                    "type": "string",
+                    "description": "Pourquoi cet angle, en une phrase, pour la personne qui valide"
+                }
+            },
+            "required": [
+                "subject",
+                "body",
+                "citedFactIds",
+                "referenceKey",
+                "rationale"
+            ],
+            "additionalProperties": false,
+            "description": "Brouillon de message de prospection"
+        }
+    },
+    "$ref": "#/$defs/OutreachDraft"
+}

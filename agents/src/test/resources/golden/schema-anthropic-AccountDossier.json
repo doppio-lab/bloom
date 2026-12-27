@@ -1,0 +1,109 @@
+{
+    "format": {
+        "type": "json_schema",
+        "schema": {
+            "$id": "AccountDossier",
+            "$defs": {
+                "Hypothesis": {
+                    "type": "object",
+                    "properties": {
+                        "statement": {
+                            "type": "string",
+                            "description": "L'hypothèse, formulée prudemment"
+                        },
+                        "factIds": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Identifiants des faits qui l'appuient"
+                        }
+                    },
+                    "required": [
+                        "statement",
+                        "factIds"
+                    ],
+                    "additionalProperties": false
+                },
+                "AccountDossier": {
+                    "type": "object",
+                    "properties": {
+                        "summary": {
+                            "type": "string",
+                            "description": "Résumé factuel, 3 phrases maximum"
+                        },
+                        "hypotheses": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/Hypothesis"
+                            },
+                            "description": "1 à 3 hypothèses de besoin, chacune avec les identifiants des faits qui l'appuient"
+                        },
+                        "angle": {
+                            "type": "string",
+                            "description": "Angle d'approche en une phrase, centré sur le problème du prospect"
+                        },
+                        "offer": {
+                            "type": "string",
+                            "description": "Offre Doppio recommandée : DISCOVERY, FORFAIT, REGIE, TRAINING_KMP, TRAINING_ANTHROPIC ou NONE"
+                        },
+                        "disqualifiers": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Raisons de ne pas contacter ce compte, liste vide s'il n'y en a pas"
+                        }
+                    },
+                    "required": [
+                        "summary",
+                        "hypotheses",
+                        "angle",
+                        "offer",
+                        "disqualifiers"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Dossier de prospection d'un compte"
+                }
+            },
+            "type": "object",
+            "properties": {
+                "summary": {
+                    "type": "string",
+                    "description": "Résumé factuel, 3 phrases maximum"
+                },
+                "hypotheses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/Hypothesis"
+                    },
+                    "description": "1 à 3 hypothèses de besoin, chacune avec les identifiants des faits qui l'appuient"
+                },
+                "angle": {
+                    "type": "string",
+                    "description": "Angle d'approche en une phrase, centré sur le problème du prospect"
+                },
+                "offer": {
+                    "type": "string",
+                    "description": "Offre Doppio recommandée : DISCOVERY, FORFAIT, REGIE, TRAINING_KMP, TRAINING_ANTHROPIC ou NONE"
+                },
+                "disqualifiers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Raisons de ne pas contacter ce compte, liste vide s'il n'y en a pas"
+                }
+            },
+            "required": [
+                "summary",
+                "hypotheses",
+                "angle",
+                "offer",
+                "disqualifiers"
+            ],
+            "additionalProperties": false,
+            "description": "Dossier de prospection d'un compte"
+        }
+    }
+}

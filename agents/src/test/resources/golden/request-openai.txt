@@ -1,0 +1,6 @@
+/v1/chat/completions
+authorization: Bearer test-key
+{
+    "model": "gpt-test",
+    "stream": false
+}

@@ -1,0 +1,39 @@
+## NEXT MESSAGE OUTPUT FORMAT
+The output in the next message MUST ADHERE TO DemandResearchPlan format.
+
+### DEFINITION OF DemandResearchPlan
+The DemandResearchPlan format is defined only and solely with JSON, without any additional characters, comments, backticks or anything similar.
+
+You must adhere to the following JSON schema:
+{
+    "$id": "DemandResearchPlan",
+    "$defs": {
+        "DemandResearchPlan": {
+            "type": "object",
+            "properties": {
+                "appStoreQueries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "2 recherches App Store au plus, 2 à 4 mots chacune, pour trouver les applications qui répondent déjà au même besoin"
+                },
+                "webQueries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "2 recherches web au plus, 3 à 8 mots chacune, sur un logiciel, un service ou une contrainte du métier que la demande cite. Liste vide si rien ne s'y prête"
+                }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Recherches à lancer avant de répondre à une demande"
+        }
+    },
+    "$ref": "#/$defs/DemandResearchPlan"
+}
+
+## RESULT
+Provide ONLY the resulting JSON, WITHOUT ANY free text comments, backticks, or other symbols.
+Output should start with { and end with }

@@ -1,0 +1,141 @@
+[
+    {
+        "type": "function",
+        "function": {
+            "name": "readPage",
+            "description": "Lit une page du site de l'entreprise et renvoie son texte visible (tronqué) et ses liens internes",
+            "parameters": {
+                "title": "readPage",
+                "description": "Lit une page du site de l'entreprise et renvoie son texte visible (tronqué) et ses liens internes",
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "URL complète, sur le domaine de l'entreprise uniquement"
+                    }
+                },
+                "required": [
+                    "url"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "recordQuote",
+            "description": "Enregistre une citation exacte d'une page déjà lue, comme fait sourcé. Refusée si la citation n'est pas trouvée mot pour mot.",
+            "parameters": {
+                "title": "recordQuote",
+                "description": "Enregistre une citation exacte d'une page déjà lue, comme fait sourcé. Refusée si la citation n'est pas trouvée mot pour mot.",
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "URL de la page déjà lue avec readPage"
+                    },
+                    "quote": {
+                        "type": "string",
+                        "description": "Citation exacte, copiée de la page, 300 caractères maximum"
+                    },
+                    "meaning": {
+                        "type": "string",
+                        "description": "Ce que la citation établit, en une phrase neutre"
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Catégorie : STACK, MOBILE_PROJECT, HIRING, AI_USAGE, APP_ISSUE. Une citation hors de ces catégories n'a pas d'intérêt, ne l'enregistre pas."
+                    }
+                },
+                "required": [
+                    "url",
+                    "quote",
+                    "meaning",
+                    "category"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "agentCosts",
+            "description": "Coût et fiabilité des agents sur 7 jours",
+            "parameters": {
+                "title": "agentCosts",
+                "description": "Coût et fiabilité des agents sur 7 jours",
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "countEvents",
+            "description": "Compte les événements d'un type sur les N derniers jours. Types : EMAIL_SENT, REPLY_RECEIVED, REPLY_POSITIVE, MEETING_BOOKED, UNSUBSCRIBED, BOUNCED, DRAFT_APPROVED, DRAFT_REJECTED, LINKEDIN_TASK_DONE",
+            "parameters": {
+                "title": "countEvents",
+                "description": "Compte les événements d'un type sur les N derniers jours. Types : EMAIL_SENT, REPLY_RECEIVED, REPLY_POSITIVE, MEETING_BOOKED, UNSUBSCRIBED, BOUNCED, DRAFT_APPROVED, DRAFT_REJECTED, LINKEDIN_TASK_DONE",
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "description": "Type d'événement"
+                    },
+                    "days": {
+                        "type": "integer",
+                        "description": "Nombre de jours"
+                    }
+                },
+                "required": [
+                    "type",
+                    "days"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "pipeline",
+            "description": "Pipeline commercial : affaires par étape et par offre, avec montants",
+            "parameters": {
+                "title": "pipeline",
+                "description": "Pipeline commercial : affaires par étape et par offre, avec montants",
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "replyRateBySignal",
+            "description": "Taux de réponse positive par type de signal à l'origine du contact, sur 90 jours",
+            "parameters": {
+                "title": "replyRateBySignal",
+                "description": "Taux de réponse positive par type de signal à l'origine du contact, sur 90 jours",
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "topAccounts",
+            "description": "Liste les 15 comptes les mieux classés avec score, offre recommandée et raisons",
+            "parameters": {
+                "title": "topAccounts",
+                "description": "Liste les 15 comptes les mieux classés avec score, offre recommandée et raisons",
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        }
+    }
+]
