@@ -10,10 +10,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import org.junit.jupiter.api.Timeout
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit.SECONDS
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -23,11 +25,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
+class KoogModelCallTest : ModelCallTest(Engine.KOOG)
+class SpringModelCallTest : ModelCallTest(Engine.SPRING)
+
 /** What comes out of a model call that does not go well: a cancellation stays one, an error is an ordinary exception that quotes nothing. */
-class ModelCallTest {
+@Timeout(60)
+abstract class ModelCallTest(private val engine: Engine) {
+    private fun httpLlm(provider: LlmProvider, url: String, timeoutMs: Long? = null): Llm = httpLlm(provider, url, timeoutMs, engine)
+
     private val runs = FakeAgentRunRepository()
     private val tracker = RunTracker(runs, clock = fixedClock)
     private val secret = "SECRET-DU-PROSPECT"
+
+    /** Seconds after which a silent server answers all the same: a client that ignores the stop then fails the test instead of hanging it. */
+    private val late = 10L
 
     /** The two ways Bloom calls a model. */
     private val uses: Map<String, suspend (Llm) -> Any> = mapOf(
@@ -53,7 +64,7 @@ class ModelCallTest {
         for (provider in LlmProvider.entries) for ((name, use) in uses) {
             val arrived = CompletableDeferred<Unit>()
             val release = CountDownLatch(1)
-            FakeModelServer("{}", status = { arrived.complete(Unit); release.await(); 200 }).use { server ->
+            FakeModelServer("{}", status = { arrived.complete(Unit); release.await(late, SECONDS); 200 }).use { server ->
                 var thrown: Throwable? = null
                 try {
                     cancelled(arrived) { runCatching { use(httpLlm(provider, server.url)) }.onFailure { thrown = it } }
@@ -103,7 +114,7 @@ class ModelCallTest {
     fun `un délai dépassé est une erreur ordinaire`() = runBlocking {
         for (provider in LlmProvider.entries) for ((name, use) in uses) {
             val release = CountDownLatch(1)
-            FakeModelServer("{}", status = { release.await(); 200 }).use { server ->
+            FakeModelServer("{}", status = { release.await(late, SECONDS); 200 }).use { server ->
                 try {
                     val error = failure(httpLlm(provider, server.url, timeoutMs = 300), use)
                     assertIs<ModelTimeoutException>(error, "$provider, $name")
@@ -190,6 +201,31 @@ class ModelCallTest {
         }
     }
 
+    /** The code of an error is chosen by the server, and a compatible one can put a sentence there. */
+    @Test
+    fun `un type d'erreur en texte libre n'arrive pas dans le journal`() = runBlocking {
+        for (provider in LlmProvider.entries) LoggedLines().use { logged ->
+            FakeModelServer("""{"type":"error","error":{"type":"refus pour $secret","message":"non"}}""", status = { 429 }).use { server ->
+                assertEquals("HTTP 429 (${provider.name.lowercase()})", failure(httpLlm(provider, server.url), uses.getValue("structured")).message)
+            }
+            assertFalse(secret in logged.text, logged.text)
+            assertContains(logged.text, "non indiqué")
+        }
+    }
+
+    @Test
+    fun `un serveur qui s'arrête pendant l'exploration laisse une exécution en échec, avec ses tokens`() = runBlocking {
+        for (provider in LlmProvider.entries) {
+            val runs = FakeAgentRunRepository()
+            FakeModelServer(Answer(ProviderAnswers.readPage(provider, HOME)), Answer(dropped = true)).use { server ->
+                ResearchRun(ScriptedModel(), runs = runs, llm = httpLlm(provider, server.url)).start()
+                assertEquals(2, server.requests.size, "$provider: a failed call is not sent again")
+            }
+            val run = runs.runs.single()
+            assertEquals(listOf("research-explore", false, "Network failure (${provider.name.lowercase()})", 10, 5), listOf(run.agent, run.success, run.error, run.inTok, run.outTok))
+        }
+    }
+
     // --- What Bloom says about a call ------------------------------------------------------------------
 
     @Test
@@ -205,7 +241,7 @@ class ModelCallTest {
     }
 
     @Test
-    fun `la raison de l'arrêt est lue chez les fournisseurs que Koog la donne`() = runBlocking {
+    fun `la raison de l'arrêt est lue chez les fournisseurs dont Koog la donne`() = runBlocking {
         val cut = mapOf(
             LlmProvider.ANTHROPIC to ProviderAnswers.text(LlmProvider.ANTHROPIC, "cou").replace("end_turn", "max_tokens"),
             LlmProvider.OPENAI to ProviderAnswers.text(LlmProvider.OPENAI, "cou").replace("\"finish_reason\":\"stop\"", "\"finish_reason\":\"length\""),

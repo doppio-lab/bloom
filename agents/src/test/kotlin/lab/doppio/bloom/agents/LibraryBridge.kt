@@ -2,6 +2,7 @@ package lab.doppio.bloom.agents
 
 import ai.koog.prompt.executor.clients.ConnectionTimeoutConfig
 import kotlinx.serialization.serializer
+import java.time.Duration
 
 /*
  * Where the freeze tests meet the code that calls the models. The only test file that knows the LLM library: when the
@@ -38,14 +39,22 @@ private fun received(turn: Turn) = when (turn) {
     is Turn.ToolAnswers -> ReceivedTurn("tool", "", turn.answers.map { ToolResult(it.call.name, it.text) })
 }
 
+/** The library that sends the calls. */
+enum class Engine { KOOG, SPRING }
+
 /** The real client of [provider], sent to a local server. */
-fun httpLlm(provider: LlmProvider, url: String, timeoutMs: Long? = null): Llm {
-    val config = when (provider) {
-        LlmProvider.ANTHROPIC -> LlmConfig(provider, apiKey = "test-key", baseUrl = url)
-        LlmProvider.OLLAMA -> LlmConfig(provider, baseUrl = url, model = "local-model")
-        LlmProvider.OPENAI -> LlmConfig(provider, apiKey = "test-key", baseUrl = url, model = "gpt-test")
+fun httpLlm(provider: LlmProvider, url: String, timeoutMs: Long? = null, engine: Engine = Engine.KOOG): Llm {
+    val config = httpConfig(provider, url)
+    return when (engine) {
+        Engine.KOOG -> if (timeoutMs == null) koogLlm(config) else koogLlm(config, ConnectionTimeoutConfig(requestTimeoutMillis = timeoutMs))
+        Engine.SPRING -> if (timeoutMs == null) springLlm(config) else springLlm(config, Duration.ofMillis(timeoutMs))
     }
-    return if (timeoutMs == null) Llm.from(config) else koogLlm(config, ConnectionTimeoutConfig(requestTimeoutMillis = timeoutMs))
+}
+
+fun httpConfig(provider: LlmProvider, url: String) = when (provider) {
+    LlmProvider.ANTHROPIC -> LlmConfig(provider, apiKey = "test-key", baseUrl = url)
+    LlmProvider.OLLAMA -> LlmConfig(provider, baseUrl = url, model = "local-model")
+    LlmProvider.OPENAI -> LlmConfig(provider, apiKey = "test-key", baseUrl = url, model = "gpt-test")
 }
 
 /** One structured call to the main model. */

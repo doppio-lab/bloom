@@ -1,0 +1,6 @@
+/v1/chat/completions
+authorization: Bearer test-key
+x-stainless-timeout: 900
+{
+    "model": "gpt-test"
+}

@@ -8,6 +8,9 @@ application {
     mainClass.set("lab.doppio.bloom.app.ApplicationKt")
 }
 
+// Built by `build`, used by nothing (the image runs installDist): with Spring AI it holds more than 65,535 files
+tasks.shadowJar { isZip64 = true }
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":data"))

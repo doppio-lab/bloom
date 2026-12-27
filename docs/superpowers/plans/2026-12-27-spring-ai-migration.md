@@ -25,7 +25,8 @@ design's; if step 2 chose others, step 2 wins. The settings of task 2 and the Gr
 
 ## Review focus
 
-- An OpenAI-compatible server puts free text in its error `type`: only `[a-z0-9_]{1,64}` may reach the log (task 3).
+- An OpenAI-compatible server puts free text in its error `type`: only `[A-Za-z0-9_.-]{1,60}` may reach the log, for both
+  engines (`Refusal` in `Model.kt`, task 3).
 - `OPENAI_BASE_URL=http://localhost:1234/`, with a final slash: same path as without it (task 2).
 - A key or an address left in the environment of the machine: never used in place of the configured one (task 2).
 - The server stops in the middle of an exploration: one failed run with its tokens, not a cancellation (task 3).
@@ -35,12 +36,14 @@ design's; if step 2 chose others, step 2 wins. The settings of task 2 and the Gr
 
 | File | Role |
 | --- | --- |
-| `agents/src/main/.../agents/spring/SpringModelClient.kt` | new, all `internal`: the three clients, the conversion, the errors, the cancellation |
+| `agents/src/main/.../agents/SpringModelClient.kt`, next to `KoogModelClient.kt` | new, all `internal`: the three clients, the conversion, the errors, the cancellation |
 | `agents/src/main/.../agents/Llm.kt` | `LlmEngine`, `LlmConfig.engine`, Anthropic address, choice of the client |
 | `gradle/libs.versions.toml`, `agents/build.gradle.kts` | Spring AI BOM and 3 modules in `implementation`; test tasks |
 | `app/.../config/BloomConfig.kt`, `.env.example`, `README.md` | `LLM_ENGINE` |
 | `agents/src/test/.../agents/FakeModelServer.kt`, `FakeModelServerTest.kt` | from the spike: replaces the server of step 1 |
-| `agents/src/test/.../agents/spring/SpringWireTest.kt`, `SpringBoundaryTest.kt` | test 13, and the import rule |
+| `agents/src/test/.../agents/SpringWireTest.kt`, `SpringBoundaryTest.kt` | test 13, and the import rule |
+| `agents/src/test/.../agents/ModelCallTest.kt` | cases 9 to 13, now run on both engines |
+| `agents/src/test/.../agents/SentRequests.kt` | reads what a provider receives, for the records of both engines |
 | `agents/src/test/.../agents/live/` | `OllamaRelay.kt`, `EngineComparisonTest.kt`, `CallCap.kt`, `CallCapTest.kt`, `PaidAnthropicTest.kt` |
 
 ---
@@ -57,8 +60,8 @@ design's; if step 2 chose others, step 2 wins. The settings of task 2 and the Gr
 
 ### Task 2: the three clients
 
-**Produces:** `internal class SpringModelClient(config: LlmConfig, timeout: Duration = 15.minutes) : ModelClient`, and
-`LlmConfig.baseUrl` read for Anthropic too (default `https://api.anthropic.com`, no new variable).
+**Produces:** `internal fun springLlm(config: LlmConfig, timeout: Duration = 15 minutes): Llm`, like step 2's `koogLlm`.
+`LlmConfig.baseUrl` is read for Anthropic since step 2.
 
 Exact settings. In the spike, leaving out the retries, the connection setting, the timeout, `/v1`, `maxTokens`, `numCtx` or
 the removal of the reasoning each made a test fail:
@@ -67,12 +70,13 @@ the removal of the reasoning each made a test fail:
 | --- | --- | --- | --- |
 | Retries | `options.maxRetries(0)` | same | `retryTemplate(RetryTemplate(RetryPolicy.withMaxRetries(0)))` |
 | No hidden second send | `httpClientBuilderCustomizer { it.maxIdleConnections(0).keepAliveDuration(Duration.ofSeconds(1)) }` (the two go together) | same | not needed: the JDK client does not resend |
+| Nor on a 408, a 503 with `Retry-After: 0` or a 307 | the interceptor makes each body one-shot | same | not needed |
 | 15 minutes per call | `options.timeout(...)` on the client; the options of a call inherit it | same | `JdkClientHttpRequestFactory.setReadTimeout(...)` |
 | 60 s to connect | default of the SDK, checked | same | `HttpClient.newBuilder().connectTimeout(...)` |
 | Address, always set | `baseUrl` or the default | (`baseUrl` or `https://api.openai.com`) without final `/`, plus `/v1` | `baseUrl` or `DEFAULT_OLLAMA_URL` |
 | Key, always set | `apiKey`, required | `apiKey` or `not-needed` | none |
 | Other | `maxTokens(2048)` | none | `numCtx(contextLength)` |
-| Cancellation | `it.interceptor(CancellableCalls)` in the same customizer | same | thread interruption |
+| Cancellation | `it.interceptor(SingleCalls)` in the same customizer | same | thread interruption |
 | Sent back with a tool call | the `AssistantMessage` as received, in `ProviderPart` | text and calls | text and calls, **no reasoning** |
 
 - [ ] In `agents/build.gradle.kts`, give `tasks.test` dead addresses and false keys: `ANTHROPIC_BASE_URL` and

@@ -100,7 +100,7 @@ fallback, stop reason, and exactly one request on 429, on 500 and on a connectio
 | Tokens | Counted in one place, after each `ModelClient.call`, failed runs included. Agent names and logged model ids do not move |
 | Daily budget | Checked before a run, never inside one. `RunTracker` rules unchanged |
 | Timeouts | 15 minutes per call, 60 s to connect [M]. Spring AI: 60 s for Anthropic and OpenAI [S]. To set |
-| Retries | **None** today ([M] on Ollama, [S] for the two others). Spring AI: 10 for Ollama, 2 for Anthropic, 3 for OpenAI [S]. Set all to 0. **That is not enough:** OkHttp sends the request again when a kept connection drops, so 2 requests for Anthropic and OpenAI where Koog sends 1. With `maxIdleConnections(0)`: 1 [M] |
+| Retries | **None** today ([M] on Ollama, [S] for the two others). Spring AI: 10 for Ollama, 2 for Anthropic, 3 for OpenAI [S]. Set all to 0. **That is not enough:** OkHttp sends the request again when a kept connection drops, so 2 requests for Anthropic and OpenAI where Koog sends 1. It also does so on a 408, and follows a 307 with the same body, to whatever address the answer gives. The adapter declares each body as sent once (`isOneShot`): 1 request in every case [M]. No connection is kept either, so a stale one cannot fail a call |
 | Anthropic | `claude-sonnet-5` and `claude-haiku-4-5`, `max_tokens` 2048 (Spring AI: 4096), no temperature, signed thinking sent back |
 | OpenAI | Chat Completions, strict schema, key optional. `OPENAI_BASE_URL` stays without `/v1`: the adapter adds it |
 | Ollama | `num_ctx` on every request, 501 fallback, reasoning not sent back |
@@ -150,6 +150,10 @@ names and descriptions, in the same order of fields [M]. The rest differs as fol
 | Anthropic | `"stream": false`, and `"tools": []` on a call without tools | neither |
 | Anthropic | a tool result is a list with one text block and an `is_error` flag | a plain string, no flag. The class `ToolResultPart` has the flag, but `AnthropicChatModel` 2.1.1 never reads it [S]. The error text is still sent |
 | Anthropic | Haiku by its dated id | by its alias |
+| Anthropic | `"required": []` for a tool without arguments | left out |
+| Anthropic, OpenAI | no such header | `x-stainless-*` headers of the SDK, the timeout among them |
+| Anthropic, OpenAI | in a tool argument, `description` then `type` | `type` then `description`. The fields of the message envelopes also come in another order |
+| Anthropic | tokens counted when the answer has no content | Spring AI drops the count [S]: 0, with the warning of a missing usage |
 | OpenAI | `"stream": false`; the schema has the name of its type | no `stream`; every schema is named `json_schema`; `"strict": false` on each tool; `"content": ""` next to a tool call |
 | Ollama | `"thinking": "\n"` where the reasoning was; an empty user message before each tool result | neither; `"tools": []` on a call without tools |
 | Anthropic, OpenAI | connections kept | one new connection per call, which is short next to a model call |

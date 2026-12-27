@@ -125,6 +125,8 @@ class Llm(
     companion object {
         private val log = LoggerFactory.getLogger(Llm::class.java)
         private const val REPAIRS = 2
+        internal const val DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com"
+        internal const val DEFAULT_OPENAI_URL = "https://api.openai.com"
         const val DEFAULT_OLLAMA_URL = "http://localhost:11434"
         const val DEFAULT_OLLAMA_MODEL = "mistral-small3.2"
 
