@@ -99,9 +99,13 @@ class ResearchAgent(
         return score
     }
 
-    /** A step that may fail alone: null, and the research goes on without it. Cancelled, the research stops there. */
+    /**
+     * A step that may fail alone: null, and the research goes on without it. Cancelled, or refused because the budget of
+     * the day is spent, the research stops there: ended as a success, the account would pass for researched.
+     */
     private suspend fun <T : Any> attempt(failure: String, step: suspend () -> T): T? = runCatching { step() }.onFailure {
         currentCoroutineContext().ensureActive()
+        if (it is TokenBudgetExceeded) throw it
         log.warn(failure, it)
     }.getOrNull()
 

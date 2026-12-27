@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import lab.doppio.bloom.core.model.Limits
 import lab.doppio.bloom.core.port.AccountRepository
+import lab.doppio.bloom.core.port.AgentBudgetExceeded
 import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.scoring.ScoreTiers
 import org.slf4j.LoggerFactory
@@ -47,9 +48,12 @@ class ResearchBatch(
         val rows = dossiers.filterValues { it?.noFit != true }.keys.toList()
         val withoutDossier = rows.filter { dossiers[it] == null }
         val staleOnes = rows.filter { it !in withoutDossier && (it.refreshedAt == null || Instant.parse(it.refreshedAt) < stale) }
-        (withoutDossier + staleOnes).take(budget).forEach { row ->
+        val due = (withoutDossier + staleOnes).take(budget)
+        due.forEachIndexed { done, row ->
             runCatching { research(row.account.id) }.onFailure {
                 if (it is CancellationException) throw it
+                // The next accounts would be refused too. Not a failure of the batch: tomorrow's finds them all again
+                if (it is AgentBudgetExceeded) return log.warn("Recherche arrêtée, {} compte(s) en attente : {}", due.size - done, it.message)
                 log.warn("Recherche échouée : ${row.account.name}", it)
             }
         }
