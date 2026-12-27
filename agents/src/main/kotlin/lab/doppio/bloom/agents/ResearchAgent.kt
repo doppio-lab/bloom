@@ -1,5 +1,7 @@
 package lab.doppio.bloom.agents
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import lab.doppio.bloom.core.model.Account
@@ -54,24 +56,21 @@ class ResearchAgent(
         val facts = mutableListOf<Fact>()
         val signals = mutableListOf<Signal>()
         account.iosAppId?.let { id ->
-            runCatching { appStore.analyze(account.id, id, clock.instant()) }
-                .onSuccess { facts += it.facts; signals += it.signals }
-                .onFailure { log.warn("App Store indisponible pour ${account.name}", it) }
+            attempt("App Store indisponible pour ${account.name}") { appStore.analyze(account.id, id, clock.instant()) }
+                ?.let { facts += it.facts; signals += it.signals }
         }
         account.androidPackage?.let { pkg ->
             playStore?.let { p ->
-                runCatching { p.analyze(account.id, pkg, clock.instant()) }
-                    .onSuccess { facts += it.facts; signals += it.signals }
-                    .onFailure { log.warn("Google Play indisponible pour ${account.name}", it) }
+                attempt("Google Play indisponible pour ${account.name}") { p.analyze(account.id, pkg, clock.instant()) }
+                    ?.let { facts += it.facts; signals += it.signals }
             }
         }
         account.siren?.let { siren ->
-            runCatching { registry.facts(account.id, siren) }.onSuccess { facts += it }.onFailure { log.warn("Annuaire indisponible", it) }
+            attempt("Annuaire indisponible") { registry.facts(account.id, siren) }?.let { facts += it }
         }
         jobs?.let { j ->
-            runCatching { j.mobileJobs(account.id, account.name, clock.instant()) }
-                .onSuccess { facts += it.facts; signals += it.signals }
-                .onFailure { log.warn("France Travail indisponible", it) }
+            attempt("France Travail indisponible") { j.mobileJobs(account.id, account.name, clock.instant()) }
+                ?.let { facts += it.facts; signals += it.signals }
         }
         factRepo.saveFacts(facts)
         factRepo.saveSignals(signals)
@@ -80,12 +79,12 @@ class ResearchAgent(
         val domain = account.domain
         if (domain != null) {
             val siteTools = SiteResearchTools(account.id, domain, web, clock)
-            runCatching {
+            attempt("Exploration du site échouée pour ${account.name}") {
                 tracker.track(AgentName.RESEARCH_EXPLORE, account.id, llm.research) {
                     ToolLoop(llm, llm.research, siteTools.specs, ResearchLimits.MAX_MODEL_CALLS)
                         .run(Prompts.researcher, Prompts.researchTask(account.name, domain))
                 }
-            }.onFailure { log.warn("Exploration du site échouée pour ${account.name}", it) }
+            }
             factRepo.saveFacts(siteTools.recorded)
             factRepo.saveSignals(siteTools.signals)
         }
@@ -99,6 +98,12 @@ class ResearchAgent(
         eventRepo.logEvent(EventType.ACCOUNT_RESEARCHED, accountId = account.id, payload = AccountResearchedPayload(score.total).toJson())
         return score
     }
+
+    /** A step that may fail alone: null, and the research goes on without it. Cancelled, the research stops there. */
+    private suspend fun <T : Any> attempt(failure: String, step: suspend () -> T): T? = runCatching { step() }.onFailure {
+        currentCoroutineContext().ensureActive()
+        log.warn(failure, it)
+    }.getOrNull()
 
     @Serializable
     @SerialName("AccountDossier")

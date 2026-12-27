@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     api(project(":core"))
-    api(libs.koog.agents)
+    implementation(libs.koog.agents)
     api(platform(libs.jackson.bom))
     implementation(libs.kotlinx.schema.generator.json)
     testImplementation(kotlin("test"))

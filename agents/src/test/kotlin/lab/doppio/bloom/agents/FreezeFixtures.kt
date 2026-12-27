@@ -8,6 +8,7 @@ import lab.doppio.bloom.core.model.EventType
 import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.FactKind
 import lab.doppio.bloom.core.model.Signal
+import lab.doppio.bloom.core.model.SourceResult
 import lab.doppio.bloom.core.port.AccountRepository
 import lab.doppio.bloom.core.port.AgentRunRepository
 import lab.doppio.bloom.core.port.AppStoreFacts
@@ -15,6 +16,8 @@ import lab.doppio.bloom.core.port.CompanyRegistryFacts
 import lab.doppio.bloom.core.port.DealRepository
 import lab.doppio.bloom.core.port.EventRepository
 import lab.doppio.bloom.core.port.FactRepository
+import lab.doppio.bloom.core.port.JobOfferFacts
+import lab.doppio.bloom.core.port.PlayStoreFacts
 import lab.doppio.bloom.core.port.WebPages
 import lab.doppio.bloom.core.scoring.ScoreBreakdown
 import java.time.Instant
@@ -32,6 +35,8 @@ class ResearchRun(
     val runs: AgentRunRepository = FakeAgentRunRepository(),
     dailyTokenBudget: Long = 0,
     llm: Llm = scriptedLlm(script),
+    /** Called with the name of each of the four sources that need no model. Null: the account gives no way to ask them. */
+    private val source: (suspend (String) -> Unit)? = null,
 ) {
     val facts = known.toMutableList()
     val signals = mutableListOf<Signal>()
@@ -46,16 +51,23 @@ class ResearchRun(
         override suspend fun signalsOf(accountId: AccountId, maxAgeDays: Long): List<Signal> = signals.toList()
         override suspend fun saveDossier(d: Dossier) { dossiers += d }
     }
-    private val accounts = object : AccountRepository by FakeAccountRepository(listOf(Account(id = 1, name = "Acme", domain = domain))) {
+    private val account = Account(id = 1, name = "Acme", domain = domain).let {
+        if (source == null) it else it.copy(iosAppId = 7, androidPackage = "fr.acme", siren = "123456789")
+    }
+    private val accounts = object : AccountRepository by FakeAccountRepository(listOf(account)) {
         override suspend fun saveScore(s: ScoreBreakdown) { scores += s }
     }
     private val agent = ResearchAgent(
         llm = llm, accountRepo = accounts, eventRepo = events, factRepo = factRepo,
         tracker = RunTracker(runs, dailyTokenBudget = dailyTokenBudget, clock = fixedClock),
-        appStore = object : AppStoreFacts { override suspend fun analyze(accountId: Long, appId: Long, now: Instant) = error("not used") },
-        registry = object : CompanyRegistryFacts { override suspend fun facts(accountId: Long, siren: String) = error("not used") },
-        jobs = null, web = web, clock = fixedClock,
+        appStore = object : AppStoreFacts { override suspend fun analyze(accountId: Long, appId: Long, now: Instant) = asked("App Store") },
+        playStore = object : PlayStoreFacts { override suspend fun analyze(accountId: Long, packageName: String, now: Instant) = asked("Google Play") },
+        registry = object : CompanyRegistryFacts { override suspend fun facts(accountId: Long, siren: String) = asked("Annuaire").facts },
+        jobs = source?.let { object : JobOfferFacts { override suspend fun mobileJobs(accountId: Long, companyName: String, now: Instant) = asked("France Travail") } },
+        web = web, clock = fixedClock,
     )
+
+    private suspend fun asked(name: String): SourceResult { (source ?: error("not used"))(name); return SourceResult(emptyList(), emptyList()) }
 
     suspend fun start(): ScoreBreakdown = agent.research(1)
 }
