@@ -2031,6 +2031,9 @@ function renderBook() {
 
 /* ---- Résultats */
 
+/** Width of a bar, in %: an empty track at 0, and at least 6 % above it so that a small value stays visible. */
+const barWidth = (value, max) => value > 0 ? Math.max(6, value / max * 100) : 0;
+
 function renderResults() {
   const o = state.overview, k = o.kpis;
   const tiles = [
@@ -2043,12 +2046,12 @@ function renderResults() {
 
   const p = o.pipeline.filter((s) => s.stage !== "LOST");
   const max = Math.max(1, ...p.map((s) => s.count));
-  $("#funnel").innerHTML = p.map((s) => `<div class="stage"><span>${STAGES[s.stage]}</span><div class="track"><i style="width:${Math.max(6, s.count / max * 100)}%"></i></div><span class="mono num">${s.count}</span><span class="amt">${s.amountEur ? eur(s.amountEur) : ""}</span></div>`).join("");
+  $("#funnel").innerHTML = p.map((s) => `<div class="stage"><span>${STAGES[s.stage]}</span><div class="track"><i style="width:${barWidth(s.count, max)}%"></i></div><span class="mono num">${s.count}</span><span class="amt">${s.amountEur ? eur(s.amountEur) : ""}</span></div>`).join("");
   const open = o.pipeline.filter((s) => ["DISCOVERY_SOLD", "PROPOSAL"].includes(s.stage)).reduce((a, s) => a + s.amountEur, 0);
   $("#pipe-total").textContent = `${eur(open)} en cours`;
   const bs = [...(o.bySignal || [])].sort((a, b) => b.sent - a.sent);
   const m2 = Math.max(1, ...bs.map((s) => s.sent));
-  $("#bysignal").innerHTML = bs.length ? bs.map((s) => `<div class="stage"><span>${esc(s.label)}</span><div class="track"><i style="width:${Math.max(6, s.sent / m2 * 100)}%"></i></div><span class="mono num">${s.sent}</span><span class="badge ${s.positive ? "secondary" : ""}">${s.positive} pos.</span></div>`).join("")
+  $("#bysignal").innerHTML = bs.length ? bs.map((s) => `<div class="stage"><span>${esc(s.label)}</span><div class="track"><i style="width:${barWidth(s.sent, m2)}%"></i></div><span class="mono num">${s.sent}</span><span class="badge ${s.positive ? "secondary" : ""}">${s.positive} pos.</span></div>`).join("")
     : `<div class="empty">Pas encore assez d'envois pour comparer les signaux.</div>`;
 
   // Spam complaints are not measured: Bloom receives no complaint feedback, so it shows no figure
