@@ -112,7 +112,7 @@ machine, sans clé ni facture. C'est le mode pour essayer le produit.
 | `openai` | selon le serveur | `LLM_MODEL`, plus `OPENAI_API_KEY` ou `OPENAI_BASE_URL` | OpenAI, ou un serveur compatible (LM Studio, llama.cpp, OpenRouter, Mistral) |
 
 Sans `LLM_PROVIDER`, le serveur utilise `anthropic`. Le fournisseur, les modèles et le moteur retenus sont écrits
-dans les logs au démarrage (`LLM : ollama (principal : ..., rapide : ..., moteur : koog)`).
+dans les logs au démarrage (`LLM : ollama (principal : ..., rapide : ..., moteur : spring)`).
 
 **Mode local avec Ollama (macOS) :**
 
@@ -260,7 +260,7 @@ Garanties :
 | `LLM_MODEL_FAST` | selon le fournisseur | modèle du classifieur de réponses ; par défaut Haiku avec `anthropic`, sinon le modèle principal |
 | `LLM_DAILY_TOKEN_BUDGET` | vide | tokens autorisés par jour, tous agents confondus ; au-delà, les agents attendent le lendemain |
 | `LLM_CONTEXT_LENGTH` | `16384` | fenêtre de contexte demandée à Ollama |
-| `LLM_ENGINE` | `koog` | bibliothèque qui appelle les modèles : `koog` ou `spring` (Spring AI, à l'essai). Réglage temporaire, retiré en même temps que Koog |
+| `LLM_ENGINE` | `spring` | bibliothèque qui appelle les modèles : `spring` (Spring AI), ou `koog` pour revenir en arrière. Réglage temporaire, retiré en même temps que Koog |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | adresse d'Ollama, fixée par Compose en option A |
 | `ANTHROPIC_API_KEY` | vide | obligatoire avec `anthropic` |
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | vides | clé et racine de l'API avec `openai` |
