@@ -122,6 +122,7 @@ class GoldenSetTest {
     ) : FactRepository {
         override suspend fun saveFacts(facts: List<Fact>) {}
         override suspend fun factsOf(accountId: AccountId, maxAgeDays: Long) = facts[accountId].orEmpty()
+        override suspend fun factCounts(maxAgeDays: Long) = facts.mapValues { it.value.size }
         override suspend fun saveSignals(signals: List<Signal>) {}
         override suspend fun signalsOf(accountId: AccountId, maxAgeDays: Long) = signals[accountId].orEmpty()
         override suspend fun purgeOldSignals(now: Instant?): Int = 0

@@ -2,6 +2,7 @@ package lab.doppio.bloom.core.discovery
 
 import java.net.URLEncoder
 import kotlinx.serialization.Serializable
+import lab.doppio.bloom.core.model.Contact
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.Persona
 
@@ -34,4 +35,8 @@ object Targeting {
 
     fun linkedinSearchUrl(role: String, company: String): String =
         LINKEDIN_PEOPLE_SEARCH_URL + URLEncoder.encode("$role $company", Charsets.UTF_8)
+
+    /** The search that finds [contact] by name, null once the profile is known. */
+    fun linkedinSearchUrl(contact: Contact, company: String): String? =
+        if (contact.linkedinUrl == null) linkedinSearchUrl(contact.fullName, company) else null
 }

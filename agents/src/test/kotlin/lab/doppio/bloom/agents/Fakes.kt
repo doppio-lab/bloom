@@ -97,6 +97,7 @@ class FakeContactRepository(private val contacts: List<Contact>) : ContactReposi
     override suspend fun contactsByAccount(): Map<AccountId, List<Contact>> = TODO()
     override suspend fun contactByEmail(email: String): Contact? = TODO()
     override suspend fun updateContactEmail(contactId: ContactId, email: String, source: String) = TODO()
+    override suspend fun updateContactLinkedin(contactId: ContactId, url: String?) = TODO()
     override suspend fun markInbound(contactId: ContactId) = TODO()
     override suspend fun purgeStaleContacts(now: Instant?): Int = TODO()
 }
@@ -144,6 +145,7 @@ class FakeFactRepository(private val facts: List<Fact>, private val dossier: Dos
     override suspend fun factsOf(accountId: AccountId, maxAgeDays: Long): List<Fact> = facts.filter { it.accountId == accountId }
     override suspend fun dossier(accountId: AccountId): Dossier? = dossier
     override suspend fun saveFacts(facts: List<Fact>) = TODO()
+    override suspend fun factCounts(maxAgeDays: Long): Map<AccountId, Int> = TODO()
     override suspend fun saveSignals(signals: List<Signal>) = TODO()
     override suspend fun signalsOf(accountId: AccountId, maxAgeDays: Long): List<Signal> = TODO()
     override suspend fun purgeOldSignals(now: Instant?): Int = TODO()

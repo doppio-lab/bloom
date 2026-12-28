@@ -4,6 +4,7 @@ import lab.doppio.bloom.core.discovery.Targeting
 import lab.doppio.bloom.core.model.Account
 import lab.doppio.bloom.core.model.Contact
 import lab.doppio.bloom.core.model.EmailAddress
+import lab.doppio.bloom.core.model.LinkedinProfile
 import lab.doppio.bloom.core.port.ContactRepository
 import lab.doppio.bloom.core.port.ReplyRepository
 
@@ -32,7 +33,7 @@ class AddContact(
             role = req.role.trim(),
             persona = Targeting.personaFromRole(req.role),
             email = email,
-            linkedinUrl = req.linkedinUrl?.trim()?.takeIf { it.startsWith("https://") },
+            linkedinUrl = LinkedinProfile.orNull(req.linkedinUrl),
             dataSource = if (req.fromRegistry) UseCaseMessages.SOURCE_REGISTRY_OFFICER else UseCaseMessages.SOURCE_MANUAL_ENTRY,
         )
         val saved = contact.copy(id = contactRepo.addContact(contact))

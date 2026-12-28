@@ -40,6 +40,7 @@ import lab.doppio.bloom.core.usecase.OpposeContact
 import lab.doppio.bloom.core.usecase.ResearchOnce
 import lab.doppio.bloom.core.usecase.ResolveFailedSend
 import lab.doppio.bloom.core.usecase.ReviewQueue
+import lab.doppio.bloom.core.usecase.SetContactLinkedin
 
 /** Window of the overview counters when the request gives none. */
 private const val DEFAULT_OVERVIEW_DAYS = 30
@@ -60,6 +61,7 @@ class ApiRoutes(
     private val getBoard: GetBoard,
     private val bookMeeting: BookMeeting,
     private val completeContactEmail: CompleteContactEmail,
+    private val setContactLinkedin: SetContactLinkedin,
     private val replyRepo: ReplyRepository,
     private val dealRepo: DealRepository,
     private val eventRepo: EventRepository,
@@ -140,6 +142,15 @@ class ApiRoutes(
                     EnrollContact.Result.OptedOut -> throw IllegalArgumentException(ApiMessages.PERSON_OPTED_OUT)
                     EnrollContact.Result.NoSequence -> error("aucune séquence pour cette offre")
                 }))
+            }
+        }
+
+        /** The profile the user found by hand. A blank address removes it. */
+        post("/contacts/{id}/linkedin") {
+            when (setContactLinkedin(call.parameters["id"]!!.toLong(), call.receive<LinkedinRequest>().url)) {
+                SetContactLinkedin.Result.SAVED -> call.respond(HttpStatusCode.OK, mapOf("message" to ApiMessages.LINKEDIN_SAVED))
+                SetContactLinkedin.Result.REMOVED -> call.respond(HttpStatusCode.OK, mapOf("message" to ApiMessages.LINKEDIN_REMOVED))
+                SetContactLinkedin.Result.NOT_FOUND -> call.respond(HttpStatusCode.NotFound)
             }
         }
 

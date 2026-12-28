@@ -50,12 +50,21 @@ class AddContactTest {
     }
 
     @Test
-    fun `name and role are required, a LinkedIn url that is not https is dropped, a blank email is no email`() = runTest {
+    fun `name and role are required, a blank email or profile is none`() = runTest {
         assertFailsWith<IllegalArgumentException> { add(account, AddContact.Request("", "CTO")) }
         assertFailsWith<IllegalArgumentException> { add(account, AddContact.Request("Jane", " ")) }
-        val added = add(account, AddContact.Request("Jane", "CTO", email = "  ", linkedinUrl = "http://linkedin.com/in/x"))
+        val added = add(account, AddContact.Request("Jane", "CTO", email = "  ", linkedinUrl = " "))
         assertNull(added.contact.email)
         assertNull(added.contact.linkedinUrl)
+    }
+
+    @Test
+    fun `un profil LinkedIn est gardé, une autre adresse est refusée et rien n'est enregistré`() = runTest {
+        for (bad in listOf("http://linkedin.com/in/x", "https://evil.test/linkedin.com/in/x")) {
+            assertFailsWith<IllegalArgumentException>(bad) { add(account, AddContact.Request("Jane", "CTO", linkedinUrl = bad)) }
+        }
+        assertTrue(contacts.contacts.isEmpty())
+        assertEquals("https://linkedin.com/in/x", add(account, AddContact.Request("Jane", "CTO", linkedinUrl = "https://linkedin.com/in/x ")).contact.linkedinUrl)
     }
 
     @Test

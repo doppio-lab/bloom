@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit
 import lab.doppio.bloom.core.model.AccountId
 import lab.doppio.bloom.core.model.Contact
 import lab.doppio.bloom.core.model.ContactId
+import lab.doppio.bloom.core.model.LinkedinProfile
 import lab.doppio.bloom.core.model.Persona
 import lab.doppio.bloom.core.model.Retention
 import lab.doppio.bloom.core.port.ContactRepository
@@ -31,8 +32,8 @@ class ExposedContactRepository(private val clock: Clock = Clock.systemDefaultZon
     override suspend fun addContact(c: Contact): ContactId = dbQuery {
         ContactsTable.insert {
             it[accountId] = c.accountId; it[fullName] = c.fullName; it[role] = c.role; it[persona] = c.persona.name
-            // A profile link is kept only when it is https, whatever route the contact comes from
-            it[email] = c.email?.lowercase(); it[linkedinUrl] = c.linkedinUrl?.trim()?.takeIf { u -> u.startsWith("https://") }
+            // A profile link is kept only when it leads to LinkedIn, whatever route the contact comes from
+            it[email] = c.email?.lowercase(); it[linkedinUrl] = LinkedinProfile.normalize(c.linkedinUrl)
             it[dataSource] = c.dataSource; it[language] = c.language
         } get ContactsTable.id
     }
@@ -55,6 +56,10 @@ class ExposedContactRepository(private val clock: Clock = Clock.systemDefaultZon
 
     override suspend fun updateContactEmail(contactId: ContactId, email: String, source: String) {
         dbQuery { ContactsTable.update({ ContactsTable.id eq contactId }) { it[this.email] = email.lowercase(); it[dataSource] = source } }
+    }
+
+    override suspend fun updateContactLinkedin(contactId: ContactId, url: String?) {
+        dbQuery { ContactsTable.update({ ContactsTable.id eq contactId }) { it[linkedinUrl] = url } }
     }
 
     override suspend fun markInbound(contactId: ContactId) {

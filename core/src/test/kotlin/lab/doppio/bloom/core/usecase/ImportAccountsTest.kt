@@ -45,6 +45,19 @@ class ImportAccountsTest {
     }
 
     @Test
+    fun `un profil hors de LinkedIn est laissé de côté, la ligne et son contact sont importés`() = runTest {
+        val report = import(
+            "name,contact_name,contact_linkedin\n" +
+                "Acme,Jane,https://www.linkedin.com/in/jane\n" +
+                "Beta,Joe,https://evil.test/linkedin.com/in/joe\n" +
+                "Gamma,Ann,linkedin.com/in/ann\n",
+        )
+        assertEquals(emptyList(), report.errors)
+        assertEquals(3, report.contacts)
+        assertEquals(listOf("https://www.linkedin.com/in/jane", null, null), contacts.contacts.values.map { it.linkedinUrl })
+    }
+
+    @Test
     fun `un fichier sans colonne du nom le dit une fois, avec les colonnes lues`() = runTest {
         val report = import("Truc,Machin\nAcme,Foo\nBeta,Bar\nGamma,Baz\n")
         assertEquals(0, report.created)

@@ -17,15 +17,20 @@ import lab.doppio.bloom.core.scoring.Scoring
 import lab.doppio.bloom.data.persistence.dbQuery
 import lab.doppio.bloom.data.persistence.decodeList
 import lab.doppio.bloom.data.persistence.encode
+import org.jetbrains.exposed.v1.core.Count
+import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.upsert
 
@@ -50,6 +55,16 @@ class ExposedFactRepository(private val clock: Clock = Clock.systemDefaultZone()
             .map {
                 Fact(it[FactsTable.id], it[FactsTable.accountId], FactKind.valueOf(it[FactsTable.kind]), it[FactsTable.statement], it[FactsTable.sourceUrl], it[FactsTable.retrievedAt].toString(), it[FactsTable.excerpt])
             }
+    }
+
+    override suspend fun factCounts(maxAgeDays: Long): Map<AccountId, Int> = dbQuery {
+        val since = clock.instant().minus(maxAgeDays, ChronoUnit.DAYS)
+        // The topic of latestPerTopic, in SQL: the kind, the source and the statement without its numbers
+        val statement = CustomFunction<String>("regexp_replace", TextColumnType(), FactsTable.statement, stringLiteral("\\d+"), stringLiteral("#"), stringLiteral("g"))
+        val topic = CustomFunction<String>("concat_ws", TextColumnType(), stringLiteral("\n"), FactsTable.kind, FactsTable.sourceUrl, statement)
+        val topics = Count(topic, distinct = true)
+        FactsTable.select(FactsTable.accountId, topics).where { FactsTable.retrievedAt greaterEq since }.groupBy(FactsTable.accountId)
+            .associate { it[FactsTable.accountId] to it[topics].toInt() }
     }
 
     override suspend fun saveSignals(signals: List<Signal>) = dbQuery {
