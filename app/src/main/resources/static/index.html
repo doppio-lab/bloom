@@ -345,6 +345,14 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .people > div:first-child { padding: var(--space-2) 0; font: 600 13px/18px var(--font-sans); color: var(--text-3); }
 .person { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) 0; border-top: 1px solid var(--separator); }
 .person small { display: block; font: 500 13px/18px var(--font-sans); color: var(--text-2); }
+.person > .who { flex: 1 1 240px; min-width: 0; }
+
+/* The LinkedIn line of a person, in an open card and in the Carnet: the profile or a search, then the field to add or correct it */
+.profile-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); font: 500 13px/18px var(--font-sans); }
+.profile-line > * { display: inline-flex; align-items: center; min-height: 32px; }
+.profile-line button { padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.profile form { gap: var(--space-2); padding-top: var(--space-1); }
+@media (max-width: 900px) { .profile-line > * { min-height: 44px; } }
 
 /* Résultats */
 .duo, .closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-4); }
@@ -755,19 +763,22 @@ const DEMO = {
   ],
   book: [
     { accountId: 1, name: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", why: "celui qui subit le problème technique de l'app", appStoreUrl: "https://apps.apple.com/fr/",
-      contacts: [{ contact: { fullName: "Claire Morel", role: "Head of Mobile", email: "claire.morel@velomoov.example", dataSource: "saisie manuelle" }, status: "sequence" }],
+      contacts: [{ contact: { id: 45, fullName: "Claire Morel", role: "Head of Mobile", email: "claire.morel@velomoov.example", linkedinUrl: "https://www.linkedin.com/in/exemple-claire-morel", dataSource: "saisie manuelle" }, status: "sequence" }],
       officers: [{ fullName: "Antoine Leroy", role: "Président de SAS", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
       searches: [{ role: "Head of Mobile", url: "https://www.linkedin.com/search/results/people/?keywords=Head%20of%20Mobile%20V%C3%A9lomoov" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20V%C3%A9lomoov" }] },
     { accountId: 11, name: "Banque Ardoise", source: "offres d'emploi", offer: "REGIE", why: "celui qui porte le recrutement en retard",
-      contacts: [{ contact: { fullName: "Hugo Perrin", role: "Engineering Manager", email: null, dataSource: "saisie manuelle" }, status: "no-email" }],
+      contacts: [{ contact: { id: 46, fullName: "Hugo Perrin", role: "Engineering Manager", email: null, dataSource: "saisie manuelle" }, status: "no-email" }],
       officers: [{ fullName: "Nadia Benali", role: "Directeur général", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }, { fullName: "Paul Girard", role: "Président du conseil d'administration", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
       searches: [{ role: "Engineering Manager", url: "https://www.linkedin.com/search/results/people/?keywords=Engineering%20Manager%20Banque%20Ardoise" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20Banque%20Ardoise" }] },
     { accountId: 3, name: "Studio Polka", source: "GitHub", offer: "TRAINING_KMP", why: "celui qui fait monter l'équipe en compétence",
-      contacts: [{ contact: { fullName: "Inès Caron", role: "Lead Android", email: "ines@polka.example", dataSource: "import de la liste Doppio" }, status: "email" }],
+      contacts: [{ contact: { id: 42, fullName: "Inès Garnier", role: "Lead Android", email: "ines@polka.example", dataSource: "import de la liste Doppio" }, status: "sequence" }],
       officers: [], searches: [{ role: "Head of Mobile", url: "https://www.linkedin.com/search/results/people/?keywords=Head%20of%20Mobile%20Studio%20Polka" }, { role: "Lead Android", url: "https://www.linkedin.com/search/results/people/?keywords=Lead%20Android%20Studio%20Polka" }] },
     { accountId: 12, name: "Trackr Logistique", source: "BODACC", offer: "FORFAIT", why: "celui qui arbitre le budget du nouveau produit",
       contacts: [], officers: [{ fullName: "Marc Aubert", role: "Président de SAS", sourceUrl: "https://annuaire-entreprises.data.gouv.fr/" }],
-      searches: [{ role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20Trackr%20Logistique" }, { role: "CPO", url: "https://www.linkedin.com/search/results/people/?keywords=CPO%20Trackr%20Logistique" }] }
+      searches: [{ role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20Trackr%20Logistique" }, { role: "CPO", url: "https://www.linkedin.com/search/results/people/?keywords=CPO%20Trackr%20Logistique" }] },
+    { accountId: 22, name: "Radio Cabestan", source: "import CSV", offer: "DISCOVERY", why: "celui qui subit le problème technique de l'app",
+      contacts: [{ contact: { id: 47, fullName: "Nora Vasseur", role: "CTO", email: "nora@cabestan.example", dataSource: "import de la liste Doppio" }, status: "email" }],
+      officers: [], searches: [{ role: "Head of Mobile", url: "https://www.linkedin.com/search/results/people/?keywords=Head%20of%20Mobile%20Radio%20Cabestan" }, { role: "CTO", url: "https://www.linkedin.com/search/results/people/?keywords=CTO%20Radio%20Cabestan" }] }
   ],
   toComplete: [
     { row: { account: { id: 11, name: "Banque Ardoise", domain: "ardoise.example", source: "offres d'emploi" }, recommendedOffer: "REGIE" },
@@ -791,8 +802,8 @@ const DEMO = {
       facts: [{ id: "b0a4p001", kind: "PUBLIC_TENDER", statement: "Appel d'offres publié le 09/10/2026, réponse avant le 09/11/2026", sourceUrl: "https://www.boamp.fr/", retrievedAt: "2026-10-10T00:14:00Z" }] }
   ],
   tasks: [
-    { draft: { id: 201, channel: "LINKEDIN", body: "Bonjour Inès, j'ai vu que Studio Polka recrute sur Kotlin Multiplatform. On a construit un lecteur en Compose Multiplatform cité par JetBrains. Ravi d'échanger si le sujet vous parle." }, contactName: "Inès Garnier", accountName: "Studio Polka", linkedinUrl: "https://www.linkedin.com/" },
-    { draft: { id: 202, channel: "LINKEDIN", body: "Bonjour Paul, suite à mon email sur la cadence de release de Pharmacie Lumen, je me connecte ici sans relance commerciale." }, contactName: "Paul Riviere", accountName: "Pharmacie Lumen", linkedinUrl: "https://www.linkedin.com/" }
+    { draft: { id: 201, channel: "LINKEDIN", body: "Bonjour Inès, j'ai vu que Studio Polka recrute sur Kotlin Multiplatform. On a construit un lecteur en Compose Multiplatform cité par JetBrains. Ravi d'échanger si le sujet vous parle." }, contactName: "Inès Garnier", accountName: "Studio Polka" },
+    { draft: { id: 202, channel: "LINKEDIN", body: "Bonjour Paul, suite à mon email sur la cadence de release de Pharmacie Lumen, je me connecte ici sans relance commerciale." }, contactName: "Paul Riviere", accountName: "Pharmacie Lumen" }
   ],
   failed: [
     { draft: { id: 301, channel: "EMAIL", subject: "vos avis Android depuis septembre", body: "Bonjour Sami, avez-vous pu regarder ma note sur les avis Android de Brasserie Colvert ?" }, contactName: "Sami Haddad", accountName: "Brasserie Colvert" }
@@ -807,13 +818,14 @@ const DEMO = {
     { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 11, title: "Banque Ardoise", source: "offres d'emploi", offer: "REGIE" },
     { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 12, title: "Trackr Logistique", source: "BODACC", offer: "FORFAIT" },
     { stage: "TO_START", action: "FIND_CONTACT", yours: true, accountId: 13, title: "Mairie de Brévanne-sur-Loire", source: "marché public", offer: "FORFAIT" },
-    { stage: "TO_REVIEW", action: "REVIEW_EMAIL", yours: true, accountId: 1, title: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", contactId: 40, contactName: "Hugo Lenoir", contactRole: "CTO", draftId: 101, step: 1, stepCount: 4 },
-    { stage: "TO_REVIEW", action: "FIX_EMAIL", yours: true, accountId: 16, title: "Coop Marée", source: "offres d'emploi", offer: "REGIE", contactId: 41, contactName: "Karim Benali", contactRole: "Engineering Manager", draftId: 102, step: 1, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 3, title: "Studio Polka", source: "GitHub", offer: "TRAINING_KMP", contactId: 42, contactName: "Inès Garnier", contactRole: "Lead Android", draftId: 201, step: 2, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 14, title: "Pharmacie Lumen", source: "classement App Store", offer: "DISCOVERY", contactId: 43, contactName: "Paul Riviere", contactRole: "CTO", draftId: 202, step: 3, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "CHECK_FAILED_SEND", yours: true, accountId: 21, title: "Brasserie Colvert", source: "classement App Store", offer: "DISCOVERY", contactId: 31, contactName: "Sami Haddad", contactRole: "Responsable digital", draftId: 301, step: 2, stepCount: 4 },
-    { stage: "IN_SEQUENCE", action: "WAIT_SEND", yours: false, accountId: 17, title: "Atelier Fenouil", source: "presse", offer: "FORFAIT", contactId: 44, contactName: "Léa Dumas", contactRole: "CTO", step: 2, stepCount: 4 },
-    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 1, title: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", contactId: 45, contactName: "Claire Morel", replyId: 1, replyIntent: "MEETING_REQUEST" },
+    { stage: "TO_START", action: "START_SEQUENCE", yours: true, accountId: 22, title: "Radio Cabestan", domain: "cabestan.example", source: "import CSV", offer: "DISCOVERY", contactId: 47, contactName: "Nora Vasseur", contactRole: "CTO", contactSource: "import de la liste Doppio" },
+    { stage: "TO_REVIEW", action: "REVIEW_EMAIL", yours: true, accountId: 1, title: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", contactId: 40, contactName: "Hugo Lenoir", contactRole: "CTO", contactSource: "saisie manuelle", contactLinkedinUrl: "https://www.linkedin.com/in/exemple-hugo-lenoir", draftId: 101, step: 1, stepCount: 4 },
+    { stage: "TO_REVIEW", action: "FIX_EMAIL", yours: true, accountId: 16, title: "Coop Marée", source: "offres d'emploi", offer: "REGIE", contactId: 41, contactName: "Karim Benali", contactRole: "Engineering Manager", contactSource: "saisie manuelle", draftId: 102, step: 1, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 3, title: "Studio Polka", source: "GitHub", offer: "TRAINING_KMP", contactId: 42, contactName: "Inès Garnier", contactRole: "Lead Android", contactSource: "import de la liste Doppio", draftId: 201, step: 2, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "SEND_LINKEDIN_NOTE", yours: true, accountId: 14, title: "Pharmacie Lumen", source: "classement App Store", offer: "DISCOVERY", contactId: 43, contactName: "Paul Riviere", contactRole: "CTO", contactSource: "saisie manuelle", contactLinkedinUrl: "https://www.linkedin.com/in/exemple-paul-riviere", draftId: 202, step: 3, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "CHECK_FAILED_SEND", yours: true, accountId: 21, title: "Brasserie Colvert", domain: "colvert.example", source: "classement App Store", offer: "DISCOVERY", contactId: 31, contactName: "Sami Haddad", contactRole: "Responsable digital", contactSource: "saisie manuelle", draftId: 301, step: 2, stepCount: 4 },
+    { stage: "IN_SEQUENCE", action: "WAIT_SEND", yours: false, accountId: 17, title: "Atelier Fenouil", source: "presse", offer: "FORFAIT", contactId: 44, contactName: "Léa Dumas", contactRole: "CTO", contactSource: "saisie manuelle", step: 2, stepCount: 4 },
+    { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 1, title: "Vélomoov", source: "classement App Store", offer: "DISCOVERY", contactId: 45, contactName: "Claire Morel", contactRole: "Head of Mobile", contactSource: "saisie manuelle", contactLinkedinUrl: "https://www.linkedin.com/in/exemple-claire-morel", replyId: 1, replyIntent: "MEETING_REQUEST" },
     { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 20, title: "Halle Numérique", source: "marché attribué", offer: "FORFAIT", replyId: 2, replyIntent: "NOT_NOW" },
     { stage: "REPLIED", action: "ANSWER_REPLY", yours: true, accountId: 15, title: "Nomad Assurances", source: "import CSV", offer: "TRAINING_ANTHROPIC", replyId: 3, replyIntent: "UNSUBSCRIBE" },
     { stage: "MEETING", action: "NONE", yours: false, accountId: 18, title: "Maison Ondine", source: "classement App Store", offer: "DISCOVERY" },
@@ -835,8 +847,11 @@ const DEMO_REASONS = {
   18: { on: "2026-10-09", TARGET: ["+12 app mobile en production", "+4 présent sur les deux stores (terrain KMP)", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+18 plaintes qualité (avis)", "+18 note en baisse"], LINK: [] },
   19: { on: "2026-10-08", TARGET: ["+12 app mobile en production", "+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe", "+2 marché Europe"], SIGNALS: ["+15 levée de fonds", "+9 lancement produit"], LINK: [] },
   20: { on: "2026-10-08", TARGET: ["+12 50 à 499 personnes (cœur de cible)", "+8 secteur où Doppio a une référence directe"], SIGNALS: ["+24 marché à renouveler"], LINK: [] },
-  21: { on: "2026-10-08", TARGET: ["+12 app mobile en production", "+4 présent sur les deux stores (terrain KMP)", "+2 moins de 15 personnes (budget incertain)", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: ["+12 note en baisse", "+10 app sans mise à jour"], LINK: [] }
+  21: { on: "2026-10-08", TARGET: ["+12 app mobile en production", "+4 présent sur les deux stores (terrain KMP)", "+2 moins de 15 personnes (budget incertain)", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: ["+12 note en baisse", "+10 app sans mise à jour"], LINK: [] },
+  22: { on: "2026-10-06", TARGET: ["+8 15 à 49 personnes", "+8 secteur où Doppio a une référence directe", "+4 marché France"], SIGNALS: [], LINK: ["+10 lien existant : rencontre à un meetup"] }
 };
+// The search of a person, as the server writes it: full name, then company
+const demoSearch = (name, company) => "https://www.linkedin.com/search/results/people/?keywords=" + encodeURIComponent(`${name} ${company}`);
 {
   const points = (list) => list.reduce((sum, text) => sum + parseInt(text, 10), 0);
   const scoreOf = (id) => {
@@ -848,7 +863,17 @@ const DEMO_REASONS = {
   const parts = (id) => ["TARGET", "SIGNALS", "LINK"].flatMap((part) => DEMO_REASONS[id][part].map((text) => ({ part, text })));
   [...DEMO.overview.accounts, ...DEMO.toComplete.map((p) => p.row)].forEach((r) => Object.assign(r, scoreOf(r.account.id), { reasons: texts(r.account.id) }));
   DEMO.board.cards.forEach((c) => Object.assign(c, scoreOf(c.accountId), { reasons: parts(c.accountId) }));
-  DEMO.book.forEach((e) => (e.score = scoreOf(e.accountId).score));
+  // A signal always comes from a fact, so an account without a signal is the one without a source
+  const factCount = (id) => DEMO_REASONS[id].SIGNALS.length;
+  const domains = Object.fromEntries([...DEMO.overview.accounts, ...DEMO.toComplete.map((p) => p.row)].map((r) => [r.account.id, r.account.domain]));
+  DEMO.board.cards.forEach((c) => {
+    Object.assign(c, { domain: c.domain ?? domains[c.accountId] ?? null, factCount: factCount(c.accountId) });
+    if (c.contactName && !c.contactLinkedinUrl) c.contactLinkedinSearchUrl = demoSearch(c.contactName, c.title);
+  });
+  DEMO.book.forEach((e) => {
+    Object.assign(e, { score: scoreOf(e.accountId).score, domain: domains[e.accountId] ?? DEMO.board.cards.find((c) => c.accountId === e.accountId)?.domain, factCount: factCount(e.accountId) });
+    e.contacts.forEach((x) => { if (!x.contact.linkedinUrl) x.linkedinSearchUrl = demoSearch(x.contact.fullName, e.name); });
+  });
 }
 
 // Example data only on demand (?demo=1): an error must never pass fictional drafts off as real ones.
@@ -911,6 +936,8 @@ function extLink(url, label, cls) {
 }
 // Page of the account's app on the App Store, when it has one: appended to a meta line
 const appLink = (url, label) => safeUrl(url) ? ` · ${extLink(url, label)}` : "";
+/** The website of a company. Bloom stores its domain alone, so the address is built here. */
+const siteLink = (domain) => domain ? extLink("https://" + domain, esc(domain)) : "";
 /** What the recent low-rated reviews say: one line per theme, then the reviews quoted, each with its source. */
 function issuesPanel(issues) {
   if (!issues || !issues.length) return "";
@@ -1081,7 +1108,7 @@ async function load() {
 /** Reloads everything, unless something is being typed, confirmed or can still be undone. */
 function refresh() {
   if (state.demo || pending.size || document.querySelector("[data-edit]:not([hidden]), .confirm")) return;
-  if ([...document.querySelectorAll("#panel input, #block-form input")].some((i) => i.value !== i.defaultValue)) return;
+  if ([...document.querySelectorAll("#panel input, #book-list input, #block-form input")].some((i) => i.value !== i.defaultValue)) return;
   if (document.querySelector("#demand-list [data-paste]:not([hidden])") || [...document.querySelectorAll("#demand-list textarea")].some((t) => t.value)) return;
   load();
 }
@@ -1355,7 +1382,7 @@ function renderAccounts() {
     const on = state.sel.has(r.account.id);
     return `<tr id="a-${r.account.id}" class="pick${on ? " on" : ""}" data-pick="${r.account.id}">
       <td><input type="checkbox" class="check" ${on ? "checked" : ""} aria-label="Sélectionner ${esc(r.account.name)}"></td>
-      <td><div class="acct"><b>${esc(r.account.name)}</b><span class="meta">${esc(r.account.domain || "")}${r.account.domain ? appLink(r.appStoreUrl, "App Store") : safeUrl(r.appStoreUrl) ? extLink(r.appStoreUrl, "App Store") : ""}</span></div></td>
+      <td><div class="acct"><b>${esc(r.account.name)}</b><span class="meta">${siteLink(r.account.domain)}${r.account.domain ? appLink(r.appStoreUrl, "App Store") : safeUrl(r.appStoreUrl) ? extLink(r.appStoreUrl, "App Store") : ""}</span></div></td>
       <td class="nowrap">${srcBadge(r.account.source)}</td>
       <td class="nowrap">${scoreBar(r)}</td>
       <td>${tierBadge(r.score)}</td>
@@ -1401,12 +1428,11 @@ function guardHtml(report) {
   return `<div class="alert guard${blocked ? "" : " warn"}" role="alert">${icon("alert")}<div><b>${blocked ? "Bloqué par le garde-fou" : "À vérifier"}</b>${report.map((g) => `<span>${esc(g.replace(/^\[\w+\]\s*/, ""))}</span>`).join("")}</div></div>`;
 }
 
-/** A draft as shown in the panel: guard report, subject, message with citations, sources and its actions. */
-function draftCard({ draft: d, contactName, contactRole, accountName, facts }) {
+/** A draft as shown in the panel, under its person: guard report, subject, message with citations, sources and its actions. */
+function draftCard({ draft: d, facts }) {
     const blocked = (d.guardReport || []).some((g) => g.startsWith("[BLOCK]"));
     const n = (facts || []).length;
     return `<article class="card" id="d-${d.id}" tabindex="-1">
-      <div class="row"><span><b style="font-weight:500">${esc(contactName)}</b><span class="muted">, ${esc(contactRole)} · ${esc(accountName)}</span></span><span class="badge soft">${d.channel === "EMAIL" ? "Email" : esc(d.channel)} · étape ${d.stepIndex + 1}</span></div>
       ${guardHtml(d.guardReport)}
       <div class="stack" style="gap:8px" data-view>
         ${d.subject ? `<div class="subject">${esc(d.subject)}</div>` : ""}
@@ -1447,14 +1473,15 @@ function replyCard(r, accountId) {
     <div class="actions">${mail ? `<a class="btn primary" href="${esc(mail)}">Répondre</a>` : ""}${open ? `<button class="btn" data-act="meeting" data-id="${esc(r.id)}" data-account="${esc(accountId)}">Noter un rendez-vous</button>` : ""}<button class="btn ghost" data-act="handled" data-id="${r.id}">Classer</button></div></article>`;
 }
 
-/** A LinkedIn note to send by hand, as shown in the panel. In a simulated sequence it can only be skipped: nothing to copy, no profile to open. */
-function taskCard({ draft: d, contactName, accountName, linkedinUrl }, simulated) {
-  const text = noCites(d.body);
+/** The button that follows « Copier la note »: the profile when it is known, else the search. */
+const profileStep = (c) => safeUrl(c.contactLinkedinUrl) ? extLink(c.contactLinkedinUrl, `${icon("external")}Ouvrir le profil`, "btn") : extLink(c.contactLinkedinSearchUrl, `${icon("external")}Chercher sur LinkedIn`, "btn");
+
+/** A LinkedIn note to send by hand, as shown in the panel, under its person. In a simulated sequence it can only be skipped: nothing to copy, no profile to open. */
+function taskCard({ draft: d }, c) {
   return `<article class="card" id="t-${d.id}" tabindex="-1" style="gap:12px">
-    <div class="row"><span><b style="font-weight:500">${esc(contactName)}</b><span class="muted"> · ${esc(accountName)}</span></span><span class="badge soft">Note · ${text.length}/300</span></div>
-    <div class="note-body">${esc(text)}</div>
-    <div class="actions">${simulated ? `<button class="btn primary" data-act="done" data-id="${d.id}">Passer l'étape</button></div></article>` : `<button class="btn primary" data-act="copy" data-id="${d.id}">${icon("copy")}Copier la note</button>
-    ${extLink(linkedinUrl, `${icon("external")}Ouvrir le profil`, "btn")}
+    <div class="note-body">${esc(noCites(d.body))}</div>
+    <div class="actions">${c.simulated ? `<button class="btn primary" data-act="done" data-id="${d.id}">Passer l'étape</button></div></article>` : `<button class="btn primary" data-act="copy" data-id="${d.id}">${icon("copy")}Copier la note</button>
+    <span id="profile-step" style="display:contents">${profileStep(c)}</span>
     <button class="btn ghost" data-act="done" data-id="${d.id}">Fait</button></div></article>`}`;
 }
 
@@ -1891,7 +1918,50 @@ function consequenceOf(c) {
   return resolveText(CONSEQUENCES[c.action], c) || "";
 }
 
-const contactLine = (c) => `<div><b style="font-weight:500">${esc(c.contactName)}</b>${c.contactRole ? `<span class="muted"> · ${esc(c.contactRole)}</span>` : ""}</div>`;
+/* The person of a card and of the Carnet: one LinkedIn line, so a profile reads and is corrected the same way everywhere. */
+
+const NOT_A_PROFILE = "Le profil LinkedIn doit être une adresse https sur linkedin.com.";
+/** Same rule as the server: an https address on linkedin.com or one of its subdomains. */
+function isProfile(address) {
+  try { const u = new URL(address); return u.protocol === "https:" && (u.hostname === "linkedin.com" || u.hostname.endsWith(".linkedin.com")); } catch (_) { return false; }
+}
+
+/** The profile when it is known, else a search the user opens: Bloom never looks for a profile itself. */
+function profileHtml({ id, name, url, searchUrl }, open = false) {
+  const link = safeUrl(url) ? extLink(url, "Profil LinkedIn") : safeUrl(searchUrl) ? extLink(searchUrl, `Chercher ${esc(name)} sur LinkedIn`) : "";
+  const action = url ? "Modifier" : "Ajouter le profil";
+  return `<div class="profile" data-profile="${esc(id)}">
+    <div class="profile-line">${link}<button type="button" data-act="profile-edit" data-id="${esc(id)}" aria-label="${action}${url ? " le profil" : ""} LinkedIn : ${esc(name)}"${open ? " hidden" : ""}>${action}</button></div>
+    <form class="stack"${open ? "" : " hidden"}>
+      <label class="lbl">Adresse du profil LinkedIn<input type="text" inputmode="url" value="${esc(url || "")}" placeholder="https://www.linkedin.com/in/…" autocomplete="off"></label>
+      <div class="actions"><button class="btn" type="submit" data-act="profile-save" data-id="${esc(id)}">Enregistrer</button>${url ? `<button class="btn ghost" type="button" data-act="profile-remove" data-id="${esc(id)}">Retirer le profil</button>` : ""}<button class="btn ghost" type="button" data-act="profile-cancel" data-id="${esc(id)}">Annuler</button></div>
+    </form></div>`;
+}
+const cardProfile = (c, open) => profileHtml({ id: c.contactId, name: c.contactName, url: c.contactLinkedinUrl, searchUrl: c.contactLinkedinSearchUrl }, open);
+
+/** What the draft behind a card is: its step, or the length of a note. */
+function draftBadge(c) {
+  const d = itemOf(c)?.draft;
+  if (c.action === "SEND_LINKEDIN_NOTE") return `Note · ${noCites(d.body).length}/300`;
+  return c.stage === "TO_REVIEW" ? `${d.channel === "EMAIL" ? "Email" : esc(d.channel)} · étape ${d.stepIndex + 1}` : "";
+}
+
+/** A reply that only gets classed: opposition, refusal or bounce, or no account behind it. */
+const isClosed = (c) => c.action === "ANSWER_REPLY" && !canAnswer(c.replyIntent, c.accountId);
+
+/** Who the card is about, first in the panel. The field is open on a LinkedIn step that has no profile yet.
+    A person who must not be written to again (opposition, refusal, bounce) gets no search and no field. */
+function personBlock(c) {
+  if (!c.contactName) return "";
+  const badge = draftBadge(c);
+  return `<section class="panel" aria-label="Contact">
+    <div class="row"><span><b style="font-weight:500">${esc(c.contactName)}</b>${c.contactRole ? `<span class="muted"> · ${esc(c.contactRole)}</span>` : ""}</span>${badge ? `<span class="badge soft">${badge}</span>` : ""}</div>
+    ${c.contactId == null || isClosed(c) ? "" : cardProfile(c, c.action === "SEND_LINKEDIN_NOTE" && !c.simulated && !c.contactLinkedinUrl && itemOf(c)?.draft.channel !== "PHONE")}
+    ${c.contactSource ? `<span class="meta">Source du contact : ${esc(c.contactSource)}</span>` : ""}</section>`;
+}
+
+/** Says what Bloom holds, never that the company or the person does not exist. */
+const NO_SOURCE = `<div class="panel" style="gap:4px"><b style="font-weight:500">Aucune source</b><span class="muted">Bloom n'a aucun fait sourcé sur cette entreprise. Renseignez-vous sur elle avant d'écrire.</span></div>`;
 
 const panelNote = (text) => `<p class="panel">${text}</p>`;
 
@@ -1899,16 +1969,16 @@ function panelBody(c) {
   const item = itemOf(c);
   switch (c.action) {
     case "REVIEW_EMAIL": case "FIX_EMAIL": return (item.fromTestMode && item.draft.channel === "EMAIL" ? panelNote("Cet email date du mode test. Les envois sont maintenant réels : relisez-le avant d'approuver.") : "") + draftCard(item);
-    case "SEND_LINKEDIN_NOTE": return (c.simulated ? panelNote("Ne faites pas cette étape : elle suit un email que la personne n'a pas reçu.") : "") + taskCard(item, c.simulated);
+    case "SEND_LINKEDIN_NOTE": return (c.simulated ? panelNote("Ne faites pas cette étape : elle suit un email que la personne n'a pas reçu.") : "") + taskCard(item, c);
     case "ANSWER_REPLY": return replyCard(item, c.accountId);
     case "FIND_CONTACT": {
       const entry = state.book.find((e) => e.accountId === c.accountId);
       return prospectCard(item, c) + (entry ? officersHtml(entry) : "");
     }
-    case "ADD_EMAIL": return `<form class="card stack" style="gap:12px">${contactLine(c)}
+    case "ADD_EMAIL": return `<form class="card stack" style="gap:12px">
       <label class="lbl" for="ce-${esc(c.contactId)}">Email<input type="text" id="ce-${esc(c.contactId)}" inputmode="email" placeholder="prenom@entreprise.fr" autocomplete="off"></label>
       <div class="actions"><button class="btn primary" type="submit" data-act="contact-email" data-id="${esc(c.contactId)}">Enregistrer et lancer la séquence</button></div></form>`;
-    case "START_SEQUENCE": return `<div class="card stack" style="gap:12px">${contactLine(c)}${c.simulated ? panelNote("Séquence de test close, aucun email reçu.") : ""}
+    case "START_SEQUENCE": return `<div class="card stack" style="gap:12px">${c.simulated ? panelNote("Séquence de test close, aucun email reçu.") : ""}
       <div class="actions"><button class="btn primary" type="button" data-act="start-sequence" data-id="${esc(c.contactId)}">Lancer la séquence</button></div></div>`;
     case "CHECK_FAILED_SEND": return failedCard(item, c);
     default: return `<p class="note">${esc(resolveText(WAITING[c.action], c) || "")}</p>`;
@@ -1918,7 +1988,7 @@ function panelBody(c) {
 /** An email whose send failed: only the sent folder says whether it left, so the user answers for Bloom. */
 function failedCard({ draft: d }, c) {
   const action = (outcome, label, style = "") => `<button class="btn${style}" type="button" data-act="failed-send" data-id="${d.id}" data-outcome="${outcome}">${label}</button>`;
-  return `<article class="card" style="gap:12px">${contactLine(c)}
+  return `<article class="card" style="gap:12px">
     <p class="note">L'envoi a échoué et Bloom ne sait pas si l'email est parti. Cherchez-le dans les messages envoyés de votre boîte.</p>
     <div class="panel"><b style="font-weight:500">${esc(d.subject || "")}</b><span>${esc(noCites(d.body))}</span></div>
     <div class="actions">${action("SENT", "Il est parti", " primary")}${action("RETRY", "Renvoyer")}${action("STOP", "Arrêter la séquence", " ghost")}</div></article>`;
@@ -1932,10 +2002,10 @@ function renderPanel(c) {
   const at = STAGE_ORDER.indexOf(c.stage), consequence = consequenceOf(c);
   $("#panel").innerHTML = `
     <div class="panel-head"><div><h3 id="panel-title">${esc(c.title)}</h3>
-      <span class="muted">${[c.score != null && `Score ${c.score} sur 100`, c.score != null && c.stage === "TO_START" && TIER_ADVICE[tierOf(c.score)], OFFERS[c.offer], c.source].filter(Boolean).map(esc).join(" · ")}</span>${c.simulated && c.stage !== "TO_START" ? `<span class="pz-chip pz-chip--info">Simulation</span>` : ""}</div>
+      <span class="muted">${[c.score != null && `Score ${c.score} sur 100`, c.score != null && c.stage === "TO_START" && TIER_ADVICE[tierOf(c.score)], OFFERS[c.offer], c.source].filter(Boolean).map(esc).concat(c.action !== "FIND_CONTACT" && c.domain ? siteLink(c.domain) : []).join(" · ")}</span>${c.simulated && c.stage !== "TO_START" ? `<span class="pz-chip pz-chip--info">Simulation</span>` : ""}</div>
       <button type="button" class="btn ghost" id="panel-close">Fermer</button></div>
     <ol class="frieze" aria-label="Étapes du parcours">${COLUMNS.map(([, t], i) => `<li${i < at ? ' class="done"' : ""}${i === at ? ' aria-current="step"' : ""}>${esc(t)}</li>`).join("")}</ol>
-    <div class="panel-body" id="panel-body">${c.action === "FIND_CONTACT" ? "" : scoreWhy(c)}${panelBody(c)}${opposeRow(c)}</div>
+    <div class="panel-body" id="panel-body">${personBlock(c)}${c.factCount === 0 && c.accountId != null && c.stage !== "MEETING" && !isClosed(c) ? NO_SOURCE : ""}${c.action === "FIND_CONTACT" ? "" : scoreWhy(c)}${panelBody(c)}${opposeRow(c)}</div>
     ${consequence ? `<p class="panel-note" id="panel-next-step">${esc(consequence)}</p>` : ""}
     <div class="panel-foot" id="panel-foot"></div>`;
   renderFoot(c);
@@ -1958,7 +2028,7 @@ function openCard(key) {
   renderPanel(c);
   renderBoard();
   // The first empty field of a form, else the primary action, without scrolling the panel away from its head
-  ([...document.querySelectorAll("#panel-body form input")].find((i) => !i.value) || $("#panel-body .btn.primary:not([hidden])") || $("#panel-body .actions .btn:not([hidden])") || $("#panel-close")).focus({ preventScroll: true });
+  ([...document.querySelectorAll("#panel-body .card input")].find((i) => !i.value) || $("#panel-body .btn.primary:not([hidden])") || $("#panel-body .actions .btn:not([hidden])") || $("#panel-close")).focus({ preventScroll: true });
 }
 
 function closePanel() {
@@ -1988,10 +2058,10 @@ function prospectCard({ row: r, offer, roles, why, searches, facts, issues }, c)
   // The first fact is the one behind the account's signal (the server sorts them): it explains why the prospect is here
   const [trigger, ...others] = facts || [];
   const n = others.length;
-  const meta = [r.account.domain, r.refreshedAt ? "mis à jour le " + day(r.refreshedAt) : "jamais mis à jour"].filter(Boolean).join(" · ");
+  const meta = [siteLink(r.account.domain), r.refreshedAt ? "mis à jour le " + day(r.refreshedAt) : "jamais mis à jour"].filter(Boolean).join(" · ");
   return `<article class="card" id="n-${id}">
     <div class="row" style="align-items:flex-start">
-      <div class="stack" style="gap:2px"><span class="name">${esc(r.account.name)}</span><span class="meta">${esc(meta)}${appLink(r.appStoreUrl, "Voir l'app sur l'App Store")}</span></div>
+      <div class="stack" style="gap:2px"><span class="name">${esc(r.account.name)}</span><span class="meta">${meta}${appLink(r.appStoreUrl, "Voir l'app sur l'App Store")}</span></div>
       <div class="actions" style="gap:12px">${srcBadge(r.account.source)}</div>
     </div>
     ${trigger ? `<div class="panel" style="gap:4px"><span class="kind">${esc(FACT_KINDS[trigger.kind] || "Source")}</span><span>${esc(trigger.statement)} · ${extLink(trigger.sourceUrl, "source")}${retrieved(trigger)}</span></div>` : ""}
@@ -2044,10 +2114,11 @@ function renderBook() {
   if (!shown.length) { $("#book-list").innerHTML = `<div class="empty">${NO_MATCH}</div>`; return; }
   $("#book-list").innerHTML = shown.map((e) => `<article class="card">
       <div class="row" style="align-items:flex-start">
-        <div class="stack" style="gap:2px"><span class="name">${esc(e.name)}</span><span><span style="font-weight:500">${esc(OFFERS[e.offer] || e.offer)}</span><span class="muted"> · à contacter : ${esc(e.why)}${appLink(e.appStoreUrl, "Voir l'app sur l'App Store")}</span></span></div>
+        <div class="stack" style="gap:2px"><span class="name">${esc(e.name)}</span><span><span style="font-weight:500">${esc(OFFERS[e.offer] || e.offer)}</span><span class="muted"> · à contacter : ${esc(e.why)}</span></span>${e.domain || safeUrl(e.appStoreUrl) ? `<span class="meta">${[siteLink(e.domain), safeUrl(e.appStoreUrl) && extLink(e.appStoreUrl, "Voir l'app sur l'App Store")].filter(Boolean).join(" · ")}</span>` : ""}</div>
         <div class="actions">${srcBadge(e.source)}${tierBadge(e.score, true)}</div>
       </div>
-      ${e.contacts.length ? `<div class="people"><div>Contacts choisis</div>${e.contacts.map(({ contact: c, status }) => { const [label, tone] = CONTACT_STATUS[status] || ["", "neutral"]; return `<div class="person"><span><span><b>${esc(c.fullName)}</b><span class="muted"> · ${esc(c.role)}</span></span><small>${esc([c.email, c.dataSource].filter(Boolean).join(" · "))}</small></span>${label ? `<span class="badge soft"><span class="dot" style="background:${DOT[tone]}"></span>${label}</span>` : ""}</div>`; }).join("")}</div>` : ""}
+      ${e.factCount === 0 ? NO_SOURCE : ""}
+      ${e.contacts.length ? `<div class="people"><div>Contacts choisis</div>${e.contacts.map(({ contact: c, status, linkedinSearchUrl }) => { const [label, tone] = CONTACT_STATUS[status] || ["", "neutral"]; return `<div class="person"><div class="who"><span><b>${esc(c.fullName)}</b><span class="muted"> · ${esc(c.role)}</span></span><small>${esc([c.email, c.dataSource].filter(Boolean).join(" · "))}</small>${profileHtml({ id: c.id, name: c.fullName, url: c.linkedinUrl, searchUrl: linkedinSearchUrl })}</div>${label ? `<span class="badge soft"><span class="dot" style="background:${DOT[tone]}"></span>${label}</span>` : ""}</div>`; }).join("")}</div>` : ""}
       ${officersHtml(e)}
       <div class="actions">${searchButtons(e.searches)}</div>
     </article>`).join("");
@@ -2191,7 +2262,9 @@ async function syncLists() {
   Object.assign(state, { overview: fresh.overview, failed: fresh.failed, book: fresh.book, blacklist: fresh.blacklist, board: fresh.board });
   // The fresh board is the truth: cards taken out by hand come back if the server still has them (no offer found, say)
   state.gone = new Set();
-  renderPilotage(); renderBook(); renderBlacklist(); renderCounts();
+  renderPilotage(); renderBlacklist(); renderCounts();
+  // A profile being typed in the Carnet stays; the list is drawn again when its field closes
+  if (!$("#book-list form:not([hidden])")) renderBook();
 }
 
 /* ---- Actions. Each one touches only its own card, so edits and forms elsewhere on the page survive. */
@@ -2373,7 +2446,7 @@ async function addContact(id) {
   const roles = state.toComplete.find((x) => x.row.account.id === id)?.roles || [];
   const payload = { fullName: v("fn"), role: v("ro") || roles[0] || "inconnu", email: v("em") || null, linkedinUrl: v("li") || null, enroll: true };
   if (!payload.fullName) { toast("Indiquez au moins le nom de la personne."); $(`#fn-${id}`).focus(); return; }
-  if (payload.linkedinUrl && !payload.linkedinUrl.startsWith("https://")) { toast("Le profil LinkedIn doit commencer par https://"); $(`#li-${id}`).focus(); return; }
+  if (payload.linkedinUrl && !isProfile(payload.linkedinUrl)) { toast(NOT_A_PROFILE); $(`#li-${id}`).focus(); return; }
   let msg = payload.email ? "Séquence lancée, premier brouillon dans Email à valider." : "Contact ajouté, recherche de l'email en cours.";
   if (!state.demo) msg = (await api(`/api/accounts/${id}/contacts`, { method: "POST", body: JSON.stringify(payload) })).message || msg;
   dropCard($("#n-" + id), "toComplete", (x) => x.row.account.id === id);
@@ -2388,6 +2461,44 @@ async function contactEmail(id) {
   const msg = state.demo ? "Email enregistré, séquence lancée" : (await api(`/api/contacts/${id}/email`, { method: "POST", body: JSON.stringify({ email }) })).message;
   state.gone.add("TO_START:c" + id); renderCounts(); toast(/[.!]$/.test(msg) ? msg : msg + ".");
   await syncLists();
+}
+
+/** Opens or closes the field of a profile. Closing discards what was typed. */
+function openProfile(btn, open) {
+  const box = btn.closest("[data-profile]"), form = box.querySelector("form"), edit = box.querySelector('[data-act="profile-edit"]');
+  form.reset();
+  form.hidden = !open; edit.hidden = open;
+  (open ? form.querySelector("input") : edit).focus();
+  // The Carnet waited for the field to close before it showed fresh data
+  if (!open && box.closest("#book-list")) { renderBook(); $(`#book-list [data-profile="${CSS.escape(box.dataset.profile)}"] button`)?.focus(); }
+}
+
+/** Adds, corrects or removes the LinkedIn profile of a contact, then redraws its line in the open card and in the Carnet. */
+async function saveProfile(id, btn, remove) {
+  const field = btn.closest("form").querySelector("input"), url = remove ? "" : field.value.trim();
+  if (!url && !remove && !field.defaultValue) { toast("Indiquez l'adresse du profil."); field.focus(); return; }
+  if (url && !isProfile(url)) { toast(NOT_A_PROFILE); field.focus(); return; }
+  const where = btn.closest("#panel") ? "#panel" : "#book-list";
+  const done = state.demo ? null : (await api(`/api/contacts/${id}/linkedin`, { method: "POST", body: JSON.stringify({ url }) })).message;
+  setProfile(id, url || null);
+  drawProfile(id);
+  toast((done || (url ? "Profil LinkedIn enregistré" : "Profil LinkedIn retiré")) + ".");
+  await syncLists();
+  if ($("#panel [data-profile] form")?.hidden) drawProfile(id);
+  if (document.activeElement === document.body) $(`${where} [data-profile="${CSS.escape(id)}"] button`)?.focus();
+}
+/** The lists follow at once. The search of a person whose profile was removed comes back with the lists of the server. */
+function setProfile(id, url) {
+  const search = (name, company) => url || !state.demo ? null : demoSearch(name, company);
+  state.board.cards.filter((c) => c.contactId === id).forEach((c) => Object.assign(c, { contactLinkedinUrl: url, contactLinkedinSearchUrl: search(c.contactName, c.title) }));
+  state.book.forEach((e) => e.contacts.filter((x) => x.contact.id === id).forEach((x) => { x.contact.linkedinUrl = url; x.linkedinSearchUrl = search(x.contact.fullName, e.name); }));
+}
+function drawProfile(id) {
+  renderBook();
+  const c = state.open && liveCard(state.open), box = $("#panel [data-profile]");
+  if (!box || c?.contactId !== id) return;
+  box.outerHTML = cardProfile(c);
+  if ($("#profile-step")) $("#profile-step").innerHTML = profileStep(c);
 }
 
 async function startSequence(id) {
@@ -2416,7 +2527,7 @@ async function addOfficer(id, i) {
     toast(r.message || "Contact ajouté.");
   } else {
     entry.officers = entry.officers.filter((x) => x !== o);
-    entry.contacts.push({ contact: { fullName: o.fullName, role: o.role, email: null, dataSource: "Annuaire des entreprises (dirigeant publié au registre)" }, status: "no-email" });
+    entry.contacts.push({ contact: { fullName: o.fullName, role: o.role, id: -Date.now(), email: null, dataSource: "Annuaire des entreprises (dirigeant publié au registre)" }, status: "no-email", linkedinSearchUrl: demoSearch(o.fullName, entry.name) });
     toast("Contact ajouté. Ajoutez son email pour lancer la séquence.");
   }
   // The company has a contact now: it leaves the prospects to complete
@@ -2480,6 +2591,7 @@ async function run(btn) {
   if (act === "redo-reply") return redoReply(btn);
   if (act === "paste-open") return togglePaste(btn.closest(".card"), true);
   if (act === "paste-cancel") return togglePaste(btn.closest(".card"), false);
+  if (act === "profile-edit" || act === "profile-cancel") return openProfile(btn, act === "profile-edit");
   if (act === "exclude" || act === "oppose") return askConfirm(btn);
   if (act === "confirm-no") return cancelConfirm(btn);
   if (act === "reject") return removeLater($("#d-" + id), { list: "drafts", match: (d) => d.draft.id === id, message: "Brouillon rejeté.", reopen: "d" + id,
@@ -2509,6 +2621,7 @@ async function run(btn) {
       else if (act === "add-contact") await addContact(id);
       else if (act === "contact-email") await contactEmail(id);
       else if (act === "start-sequence") await startSequence(id);
+      else if (act === "profile-save" || act === "profile-remove") await saveProfile(id, btn, act === "profile-remove");
       else if (act === "exclude-yes") await exclude(id);
       else if (act === "oppose-yes") await oppose(id);
       else if (act === "failed-send") await failedSend(id, btn.dataset.outcome);
