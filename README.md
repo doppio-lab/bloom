@@ -250,6 +250,8 @@ Garanties :
 - Une absence met la séquence en pause jusqu'à la date de retour (deux semaines si le message n'en donne pas).
 - Une réponse n'est marquée lue dans la boîte qu'une fois traitée. Les rebonds arrêtent la séquence et
   passent l'adresse en opposition.
+- Une réponse que le modèle n'arrive pas à classer est réessayée de plus en plus tard, six fois sur une journée (un
+  redémarrage repart de zéro), séquence en pause. Ensuite elle est donnée à lire dans Parcours, et la séquence s'arrête.
 
 ### Variables d'environnement
 

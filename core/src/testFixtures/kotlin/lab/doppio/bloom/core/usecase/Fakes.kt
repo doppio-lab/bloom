@@ -86,12 +86,20 @@ import java.time.Clock
 import kotlinx.coroutines.CompletableDeferred
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** Wednesday 4 November 2026, 10:00 in Paris: inside the default sending window. */
 val WEDNESDAY_MORNING: Instant = Instant.parse("2026-11-04T09:00:00Z")
 
 fun clockAt(instant: Instant): Clock = Clock.fixed(instant, ZoneOffset.UTC)
+
+/** A clock the test moves by hand. */
+class MovingClock(var now: Instant) : Clock() {
+    override fun instant(): Instant = now
+    override fun getZone(): ZoneId = ZoneOffset.UTC
+    override fun withZone(zone: ZoneId): Clock = this
+}
 
 val mailboxA = Mailbox("a@doppio.test", "pw", "A")
 val mailboxB = Mailbox("b@doppio.test", "pw", "B")
@@ -404,8 +412,15 @@ fun inbound(uid: Long, from: String = "jane@client.test", body: String = "Merci"
     InboundMail("a@doppio.test", from, "Re: Sujet", body, inReplyTo, WEDNESDAY_MORNING, bounce, uid, "<m$uid@client.test>")
 
 class FakeClassifier(var intent: ReplyIntent = ReplyIntent.NOT_INTERESTED, var failure: Exception? = null) : ReplyClassifier {
+    /** Bodies the model was asked to read, failures included. */
+    val calls = mutableListOf<String>()
+    /** Bodies it never manages to read. */
+    val unreadable = mutableSetOf<String>()
+
     override suspend fun classify(subject: String?, body: String, accountId: Long?): ReplyClassification {
+        calls += body
         failure?.let { throw it }
+        if (body in unreadable) throw IllegalStateException("unreadable answer")
         return ReplyClassification(intent, 0.9, null, null, "résumé", null)
     }
 }

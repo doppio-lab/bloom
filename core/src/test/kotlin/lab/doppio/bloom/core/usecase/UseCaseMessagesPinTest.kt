@@ -84,7 +84,7 @@ class UseCaseMessagesPinTest {
 
         val classifier = FakeClassifier(ReplyIntent.UNSUBSCRIBE)
         val inbox = FakeInbox().apply { mails = listOf(inbound(1)) }
-        ProcessReplies(inbox, classifier, replies, FakeDraftRepository(), sequences, contacts, FakeEventRepository(), stop, ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clockAt(WEDNESDAY_MORNING)))()
+        ProcessReplies(inbox, classifier, replies, FakeDraftRepository(), sequences, contacts, FakeEventRepository(), stop, ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clockAt(WEDNESDAY_MORNING)), clockAt(WEDNESDAY_MORNING))()
         assertEquals("réponse : résumé", replies.suppressed[contact.email])
     }
 
@@ -102,9 +102,26 @@ class UseCaseMessagesPinTest {
         val enrollment = sequences.addEnrollment(contact.id)
         drafts.messageIdToEnrollment["<orig@doppio.test>"] = enrollment.id
         val inbox = FakeInbox().apply { mails = listOf(inbound(1, from = "mailer-daemon@mx.test", bounce = true, inReplyTo = listOf("<orig@doppio.test>"))) }
-        ProcessReplies(inbox, FakeClassifier(), repo, drafts, sequences, contacts, FakeEventRepository(), StopContactSequences(sequences), ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clockAt(WEDNESDAY_MORNING)))()
+        ProcessReplies(inbox, FakeClassifier(), repo, drafts, sequences, contacts, FakeEventRepository(), StopContactSequences(sequences), ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clockAt(WEDNESDAY_MORNING)), clockAt(WEDNESDAY_MORNING))()
         assertEquals(listOf("Rebond : adresse invalide"), summaries)
         assertEquals("rebond", replies.suppressed["bounced@client.test"])
+    }
+
+    @Test
+    fun `une réponse que le modèle n'a pas su lire dit d'ouvrir le message`() = runTest {
+        val summaries = mutableListOf<String>()
+        val repo = object : ReplyRepository by replies {
+            override suspend fun saveReply(
+                enrollmentId: Long?, from: String, subject: String?, body: String, intent: ReplyIntent,
+                confidence: Double, followUpOn: LocalDate?, summary: String, receivedAt: Instant, inboundKey: String?,
+            ): Long { summaries += summary; return 1 }
+        }
+        contacts.add()
+        val clock = MovingClock(WEDNESDAY_MORNING)
+        val inbox = FakeInbox().apply { mails = listOf(inbound(1)) }
+        val process = ProcessReplies(inbox, FakeClassifier(failure = RuntimeException("llm down")), repo, FakeDraftRepository(), sequences, contacts, FakeEventRepository(), StopContactSequences(sequences), ResumePausedSequences(sequences, contacts, replies, lab.doppio.bloom.core.model.SendingPolicy(), clock), clock)
+        repeat(6) { process(); clock.now += java.time.Duration.ofDays(1) }
+        assertEquals(listOf("Bloom n'a pas réussi à classer ce message : ouvrez-le dans votre boîte mail, il demande peut-être à ne plus être contacté"), summaries)
     }
 
     @Test

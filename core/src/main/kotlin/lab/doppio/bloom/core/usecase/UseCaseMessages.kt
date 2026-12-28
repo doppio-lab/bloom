@@ -33,6 +33,11 @@ internal object UseCaseMessages {
 
     const val UNSUBSCRIBE_MAIL_SUMMARY = "Demande de désinscription par email"
 
+    // --- ProcessReplies -----------------------------------------------------------------------------
+    /** The page shows this summary and not the message, which may well be an opposition. */
+    const val UNREAD_REPLY_SUMMARY =
+        "Bloom n'a pas réussi à classer ce message : ouvrez-le dans votre boîte mail, il demande peut-être à ne plus être contacté"
+
     // --- SendNextApproved ---------------------------------------------------------------------------
     fun uncertainSend(reason: String) = "Envoi incertain, vérifier la boîte d'envoi avant de relancer : $reason"
 
