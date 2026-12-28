@@ -317,12 +317,13 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort svg.i { opacity: 
 .col .pz-empty { padding: var(--space-4) var(--space-1); }
 .board-tabs { display: none; }
 /* The open card: thick glass on the right, under the bar so the menu stays in reach. Its body scrolls, never the glass, and
-   the board makes room for it. */
+   the whole view makes room for it, its head included: nothing that takes the focus is ever under the panel. */
 .board-panel { position: fixed; top: calc(var(--space-5) + var(--bar) + var(--space-4)); right: calc(max(0px, (100vw - var(--page-width)) / 2) + var(--space-5)); bottom: var(--space-4); z-index: 30; width: var(--panel-width); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5) 0; }
 .board-panel > * { margin-inline: var(--space-5); }
 @media (min-width: 901px) {
-  #view-parcours.panel-open { padding-right: var(--panel-width); }
-  #view-parcours.panel-open .board { grid-template-columns: repeat(5, 220px); overflow-x: auto; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4) var(--space-5); }
+  .content.panel-open { padding-right: calc(var(--panel-width) + var(--space-4)); }
+  .content.panel-open .board-tools .grow { display: none; }
+  .content.panel-open .board { grid-template-columns: repeat(5, 220px); overflow-x: auto; margin: 0 calc(var(--space-4) * -1); padding: 0 var(--space-4) var(--space-5); }
 }
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .panel-head > div { display: grid; gap: 2px; min-width: 0; }
@@ -1790,6 +1791,8 @@ function drawBoard() {
     b.querySelector(".n").textContent = " " + (b.dataset.mine === "true" ? mineCount : all.length);
   }));
   $("#start").hidden = !queue().length;
+  // One primary button at a time: with a card open it is the one of the card
+  $("#start").classList.toggle("primary", !state.open);
   // Nothing to filter before the first accounts: the empty state holds the search and the import. The errors of an import stay readable
   const empty = emptyReason(), bare = !!empty && empty !== "low";
   $("#mine").hidden = $("#board-tools").hidden = bare;
@@ -1804,7 +1807,7 @@ function drawBoard() {
       ${empty && stage === "TO_START" ? emptyHtml(empty) : list.map(boardCard).join("")}
     </section>`;
   }).join("");
-  $("#view-parcours").classList.toggle("panel-open", !!state.open);
+  $(".content").classList.toggle("panel-open", !!state.open);
   slideBead($("#board-tabs"), () => { $("#board-tabs").innerHTML = COLUMNS.map(([stage, title]) => `<button type="button" data-col="${stage}" aria-pressed="${(state.col || "TO_START") === stage}">${esc(title)}<span class="n">${cards.filter((c) => c.stage === stage).length}</span></button>`).join(""); });
   if (hadCard) $(`#board [data-card="${CSS.escape(hadCard)}"]`)?.focus({ preventScroll: true });
   else if (hadCol) $(`#board-tabs [data-col="${CSS.escape(hadCol)}"]`)?.focus({ preventScroll: true });
