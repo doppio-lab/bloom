@@ -57,6 +57,8 @@ object DemandReplyGuard {
         val request = input.requestText.replace(thinSpaces, " ")
         val requestLower = request.lowercase()
 
+        if (plain.isBlank()) v += Violation("message-vide", Severity.BLOCK, GuardMessages.EMPTY_BODY)
+
         // 1. Typography and tone
         if ('\u2014' in lower || " – " in lower) v += Violation("tiret-cadratin", Severity.BLOCK, GuardMessages.EM_DASH)
         if (MessageGuard.emojiRegex.containsMatchIn(lower)) v += Violation("emoji", Severity.BLOCK, GuardMessages.EMOJI)

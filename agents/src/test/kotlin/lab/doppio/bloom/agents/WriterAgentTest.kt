@@ -133,6 +133,30 @@ class WriterAgentTest {
         assertEquals("""{"attempts":2,"publishable":true}""", eventRepo.events.single().payload)
     }
 
+    private val note = SequenceStep(index = 1, channel = Channel.LINKEDIN, delayBusinessDays = 2, intent = "Demande de connexion")
+
+    @Test
+    fun `une note LinkedIn vide est refusée, puis réécrite`() = runTest {
+        val executor = CannedExecutor(json("", ""), json("", "Bonjour Claire, je me connecte ici."))
+        writer(executor).draft(enrollment, sequence, note)
+
+        assertEquals(2, executor.calls)
+        assertTrue("message-vide" in executor.userText(1), executor.userText(1))
+        val draft = draftRepo.created.single()
+        assertEquals("Bonjour Claire, je me connecte ici.", draft.body)
+        assertTrue(draft.guardReport.none { it.startsWith("[BLOCK]") }, draft.guardReport.toString())
+    }
+
+    @Test
+    fun `une note LinkedIn toujours vide arrive bloquée dans la file de validation`() = runTest {
+        val executor = CannedExecutor(json("", "[F:a2]", cited = """["a2"]"""))
+        writer(executor).draft(enrollment, sequence, note)
+
+        assertEquals(3, executor.calls)
+        assertEquals(listOf("[BLOCK] message-vide : le message est vide"), draftRepo.created.single().guardReport)
+        assertEquals("""{"attempts":3,"publishable":false}""", eventRepo.events.single().payload)
+    }
+
     @Test
     fun `en mode test, la relance connaît l'email simulé qui la précède`() = runTest {
         val first = Draft(

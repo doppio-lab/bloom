@@ -86,6 +86,25 @@ class PrepareDemandReplyTest {
     }
 
     @Test
+    fun `une réponse vide est un échec, jamais une réponse prête`() = runTest {
+        val good = writer.draft
+        writer.draft = good.copy(body = " \n", guardReport = listOf("[BLOCK] message-vide : le message est vide"))
+        assertEquals(DemandReplyState.FAILED, pasteOnly.run(REQUEST_TEXT))
+        assertNull(demands.row().reply)
+        assertEquals(DemandReplyOutcome.WRITER_FAILED, demands.row().attempt.outcome)
+        assertEquals(1, demands.row().attempt.attempts)
+        val view = ListDemands(demands, pasteOnly)().single()
+        assertEquals(DemandReplyState.FAILED to "Le modèle a rendu une réponse vide", view.state to view.error)
+
+        // A reply written before is not replaced by nothing
+        writer.draft = good
+        pasteOnly.run(REQUEST_TEXT)
+        writer.draft = good.copy(body = "")
+        assertEquals(DemandReplyState.FAILED, pasteOnly.run(REQUEST_TEXT))
+        assertEquals("Bonjour, une question ?", demands.row().reply?.body)
+    }
+
+    @Test
     fun `un échec du rédacteur est noté sur la demande et la réponse précédente est gardée`() = runTest {
         pasteOnly.run(REQUEST_TEXT)
         writer.failure = IllegalStateException("modèle indisponible")

@@ -88,6 +88,9 @@ object MessageGuard {
         val full = input.subject.orEmpty() + "\n" + plain
         val lower = full.lowercase()
 
+        // Judged once the citations are gone: they never reach the prospect
+        if (plain.isBlank()) v += Violation("message-vide", Severity.BLOCK, GuardMessages.EMPTY_BODY)
+
         // 1. Typographie et ton
         if ('—' in lower || " – " in lower) {
             v += Violation("tiret-cadratin", Severity.BLOCK, GuardMessages.EM_DASH)
