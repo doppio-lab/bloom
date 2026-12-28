@@ -231,6 +231,13 @@ class DemandReplyGuardTest {
     }
 
     @Test
+    fun `une réponse vide est bloquée`() {
+        for (empty in listOf("", " \n ", "\t")) {
+            assertEquals(listOf("[BLOCK] message-vide : le message est vide"), check(empty).filter { it.startsWith("[BLOCK]") }, "« $empty »")
+        }
+    }
+
+    @Test
     fun `une réponse sans question ou avec trop de questions alerte`() {
         assertEquals(listOf("[WARN] appel-à-l'action : aucune question : terminer par une demande simple"), check("Bonjour."))
         assertEquals(listOf("[WARN] appel-à-l'action : trop de questions, en garder une"), check("Oui ? Non ? Alors ?"))

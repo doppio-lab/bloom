@@ -61,6 +61,16 @@ class GuardMessagesPinTest {
     }
 
     @Test
+    fun `a body with nothing left once the citations are removed`() {
+        for (empty in listOf("", " \n ", "[F:a1]", " [F:a1] [F:a1]\n")) {
+            for (channel in Channel.entries) {
+                val blocks = check(empty, channel = channel, step = 1).filter { it.startsWith("[BLOCK]") }
+                assertEquals(listOf("[BLOCK] message-vide : le message est vide"), blocks, "$channel « $empty »")
+            }
+        }
+    }
+
+    @Test
     fun `subject rules`() {
         assertEquals(listOf("[BLOCK] objet : objet manquant"), check(ok, subject = null))
         assertEquals(listOf("[WARN] objet : objet de 8 mots, viser 2 à 6"), check(ok, subject = "a b c d e f g h"))

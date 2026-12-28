@@ -61,6 +61,19 @@ class DemandReplyAgentTest {
     }
 
     @Test
+    fun `une réponse vide est renvoyée au modèle, deux fois au plus`() = runTest {
+        val repaired = CannedExecutor(json(""), good)
+        val draft = agent(repaired).write(demand, request)
+        assertEquals(2, repaired.calls)
+        assertTrue("[BLOCK] message-vide : le message est vide" in repaired.userText(1), repaired.userText(1))
+        assertEquals(emptyList(), draft.guardReport)
+
+        val always = CannedExecutor(json(" "))
+        assertTrue("[BLOCK] message-vide : le message est vide" in agent(always).write(demand, request).guardReport)
+        assertEquals(3, always.calls)
+    }
+
+    @Test
     fun `la boucle s'arrête après deux correctifs et rend la réponse avec son rapport`() = runTest {
         val executor = CannedExecutor(bad)
         val draft = agent(executor).write(demand, request)

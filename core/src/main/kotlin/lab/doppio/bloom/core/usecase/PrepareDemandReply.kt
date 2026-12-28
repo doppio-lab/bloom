@@ -138,6 +138,9 @@ class PrepareDemandReply(
             // What is looked up before writing: comparable apps, pages the request cites, web results
             val findings = research?.invoke(row.demand, requestText).orEmpty()
             val draft = writer.write(row.demand, requestText, findings)
+            // Any other blocked reply is kept with its report for the owner to judge; an empty one is a failed try,
+            // or the card would offer to copy nothing
+            check(draft.body.isNotBlank()) { UseCaseMessages.DEMAND_REPLY_EMPTY }
             val cautions = DemandTraps.detect(row.demand.title + "\n" + requestText) + listOfNotNull(draft.caution?.trim()?.takeIf { it.isNotEmpty() }) +
                 NamedApps.named(draft.body, findings.filter { it.kind == DemandFindingKind.APP }.map { it.summary }).map { UseCaseMessages.namedApp(it) }
             demands.saveReply(

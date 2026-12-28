@@ -3,6 +3,7 @@ package lab.doppio.bloom.core.usecase
 import lab.doppio.bloom.core.port.DraftRepository
 import kotlinx.coroutines.test.runTest
 import lab.doppio.bloom.core.model.Account
+import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.DraftStatus
 import lab.doppio.bloom.core.model.EventType
 import lab.doppio.bloom.core.port.AccountRow
@@ -57,6 +58,19 @@ class DecideDraftTest {
         val draft = pending(body = "Notre synergie vous intéresse ?")
         assertIs<DecideDraft.Result.Violations>(decide.approve(draft.id))
         assertEquals(DraftStatus.PENDING_REVIEW, drafts.status(draft.id))
+    }
+
+    @Test
+    fun `un message vide n'est jamais approuvé, tel quel ou vidé par une correction`() = runTest {
+        for (channel in Channel.entries) {
+            for ((stored, corrected) in listOf("" to null, "[F:a1]" to null, "Bonjour, une question courte ?" to " ", "Bonjour, une question courte ?" to "")) {
+                val draft = drafts.add(enrollment.id, DraftStatus.PENDING_REVIEW, step = 1, channel = channel, body = stored)
+                val result = assertIs<DecideDraft.Result.Violations>(decide.approve(draft.id, body = corrected), "$channel « $stored » « $corrected »")
+                assertTrue(result.messages.any { it.startsWith("[BLOCK] message-vide") }, result.messages.toString())
+                assertEquals(DraftStatus.PENDING_REVIEW, drafts.status(draft.id))
+            }
+        }
+        assertTrue(events.events.isEmpty())
     }
 
     @Test

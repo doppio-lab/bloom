@@ -5,6 +5,7 @@ object GuardMessages {
     const val EM_DASH = "remplacer par une virgule, un point ou des parenthèses"
     const val EMOJI = "aucun emoji en prospection"
     const val EXCLAMATION = "ton trop vendeur"
+    const val EMPTY_BODY = "le message est vide"
     const val SUBJECT_MISSING = "objet manquant"
     const val FAKE_REPLY_PREFIX = "faux « Re: » interdit"
     const val NO_EVIDENCE = "le premier email doit s'appuyer sur au moins un fait sourcé"

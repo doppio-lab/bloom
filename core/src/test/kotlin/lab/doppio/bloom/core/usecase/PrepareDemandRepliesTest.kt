@@ -149,6 +149,17 @@ class PrepareDemandRepliesTest {
     }
 
     @Test
+    fun `une réponse toujours vide est réessayée trois fois, puis plus`() = runTest {
+        demands.add()
+        writer.draft = writer.draft.copy(body = "")
+        val prepare = PrepareDemandReply(demands, writer, clockAt(WEDNESDAY_MORNING), pages)
+        val prepared = listOf(0L, 60, 120, 600, 6000).sumOf { batch(WEDNESDAY_MORNING.plus(Duration.ofMinutes(it)), prepare = prepare)() }
+        assertEquals(0, prepared)
+        assertEquals(3, writer.calls.size)
+        assertEquals(1, pages.reads.size)
+    }
+
+    @Test
     fun `le premier échec du rédacteur arrête le passage`() = runTest {
         listOf("codeur:1", "codeur:2").forEach { demands.add(it) }
         writer.failure = IllegalStateException("modèle indisponible")

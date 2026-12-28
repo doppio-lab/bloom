@@ -40,6 +40,9 @@ internal object UseCaseMessages {
     const val DEMAND_TEXT_REQUIRED = "Collez le texte de la demande pour préparer la réponse"
     const val DEMAND_TEXT_TOO_SHORT = "Le texte collé est trop court pour préparer une réponse"
 
+    /** Kept with the failed try when the writer hands back nothing, repairs included. */
+    const val DEMAND_REPLY_EMPTY = "Le modèle a rendu une réponse vide"
+
     /** Added to the cautions of a reply that names an app the research found: what is said of a third party is checked by a person. */
     fun namedApp(name: String) = "La réponse cite l'application « $name » : vérifier ce qui en est dit"
 
