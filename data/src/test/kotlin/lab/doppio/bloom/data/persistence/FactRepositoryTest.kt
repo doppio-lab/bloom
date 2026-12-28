@@ -6,6 +6,7 @@ import lab.doppio.bloom.core.model.Fact
 import lab.doppio.bloom.core.model.FactKind
 import lab.doppio.bloom.core.model.Signal
 import lab.doppio.bloom.core.model.SignalType
+import lab.doppio.bloom.core.model.latestPerTopic
 import lab.doppio.bloom.data.TestDatabase
 import lab.doppio.bloom.data.persistence.account.ExposedAccountRepository
 import lab.doppio.bloom.data.persistence.fact.ExposedFactRepository
@@ -44,6 +45,28 @@ class FactRepositoryTest {
         facts.saveFacts(listOf(fact("f1", "2026-11-09T00:00:00Z").copy(accountId = account)))
         facts.saveFacts(listOf(fact("f1", "2026-11-01T00:00:00Z").copy(accountId = account)))
         assertEquals("2026-11-09T00:00:00Z", facts.factsOf(account).single().retrievedAt)
+    }
+
+    @Test
+    fun `chaque compte a autant de faits que la page en montre`() = runTest {
+        val acme = accounts.upsertAccount(Account(name = "Acme"))
+        val globex = accounts.upsertAccount(Account(name = "Globex"))
+        val empty = accounts.upsertAccount(Account(name = "Initech"))
+        val recent = "2026-11-09T00:00:00Z"
+        facts.saveFacts(
+            listOf(
+                // The same rating read twice, with other numbers: one fact
+                fact("a1", recent).copy(accountId = acme, statement = "Note 4.3 sur 1 234 avis"),
+                fact("a2", "2026-11-01T00:00:00Z").copy(accountId = acme, statement = "Note 4.1 sur 1 198 avis"),
+                fact("a3", recent).copy(accountId = acme, statement = "Note 4.3 sur 1 234 avis", sourceUrl = "https://elsewhere/acme"),
+                fact("a4", recent).copy(accountId = acme, statement = "Note 4.3 sur 1 234 avis", kind = FactKind.APP_METADATA),
+                // Outside the 120 day window
+                fact("a5", "2026-05-01T00:00:00Z").copy(accountId = acme, statement = "Trop ancien"),
+                fact("g1", recent).copy(accountId = globex),
+            ),
+        )
+        assertEquals(mapOf(acme to 3, globex to 1), facts.factCounts())
+        for (account in listOf(acme, globex, empty)) assertEquals(facts.factsOf(account).latestPerTopic().size, facts.factCounts()[account] ?: 0)
     }
 
     @Test

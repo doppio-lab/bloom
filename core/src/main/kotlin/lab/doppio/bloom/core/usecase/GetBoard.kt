@@ -1,6 +1,7 @@
 package lab.doppio.bloom.core.usecase
 
 import kotlinx.serialization.Serializable
+import lab.doppio.bloom.core.discovery.Targeting
 import lab.doppio.bloom.core.model.AccountId
 import lab.doppio.bloom.core.model.Channel
 import lab.doppio.bloom.core.model.Contact
@@ -46,6 +47,15 @@ data class BoardCard(
     /** When the score was computed, null when it never was. */
     val refreshedAt: String? = null,
     val reasons: List<ScoreReason> = emptyList(),
+    /** Website of the account, without the protocol. */
+    val domain: String? = null,
+    val contactLinkedinUrl: String? = null,
+    /** A LinkedIn search the user opens to find the person, only while [contactLinkedinUrl] is unknown. */
+    val contactLinkedinSearchUrl: String? = null,
+    /** Where the contact came from. */
+    val contactSource: String? = null,
+    /** Facts the account shows, 0 when none. */
+    val factCount: Int = 0,
 )
 
 @Serializable
@@ -71,6 +81,7 @@ class GetBoard(
         val contacts = contactRepo.contactsByAccount().values.flatten()
         val contactById = contacts.associateBy { it.id }
         val stepCounts = sequenceRepo.all().associate { it.id to it.steps.size }
+        val factCounts = factRepo.factCounts()
         val cards = mutableListOf<BoardCard>()
         // Read each dossier once, however many cards and rules ask for it
         val dossiers = mutableMapOf<AccountId, Dossier?>()
@@ -83,6 +94,9 @@ class GetBoard(
             offer = offer ?: dossier(row.account.id)?.offer ?: row.recommendedOffer,
             contactId = contact?.id, contactName = contact?.fullName, contactRole = contact?.role,
             fit = row.fit, intent = row.intent, warm = row.warm, refreshedAt = row.refreshedAt, reasons = row.reasons.map(ReadableReasons::read),
+            domain = row.account.domain, contactSource = contact?.dataSource, contactLinkedinUrl = contact?.linkedinUrl,
+            contactLinkedinSearchUrl = contact?.let { Targeting.linkedinSearchUrl(it, row.account.name) },
+            factCount = factCounts[row.account.id] ?: 0,
         )
 
         // 1. A meeting: one card for the account, and nothing else for it. It shows the offer of its most advanced deal

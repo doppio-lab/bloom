@@ -37,6 +37,7 @@ import lab.doppio.bloom.core.usecase.ReviewQueue
 import lab.doppio.bloom.core.usecase.RunDiscovery
 import lab.doppio.bloom.core.usecase.RunPeriodicJobs
 import lab.doppio.bloom.core.usecase.SendNextApproved
+import lab.doppio.bloom.core.usecase.SetContactLinkedin
 import lab.doppio.bloom.core.usecase.StopContactSequences
 import lab.doppio.bloom.core.usecase.SwitchSendingMode
 import lab.doppio.bloom.core.usecase.UnsubscribeContact
@@ -86,4 +87,5 @@ val useCasesModule: Module = module {
     singleOf(::GetBoard)
     singleOf(::BookMeeting)
     singleOf(::CompleteContactEmail)
+    singleOf(::SetContactLinkedin)
 }

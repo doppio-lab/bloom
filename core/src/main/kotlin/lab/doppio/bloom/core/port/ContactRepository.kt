@@ -18,6 +18,9 @@ interface ContactRepository {
 
     suspend fun updateContactEmail(contactId: ContactId, email: String, source: String)
 
+    /** Null removes the profile. Where the contact came from does not change. */
+    suspend fun updateContactLinkedin(contactId: ContactId, url: String?)
+
     suspend fun markInbound(contactId: ContactId)
 
     /**

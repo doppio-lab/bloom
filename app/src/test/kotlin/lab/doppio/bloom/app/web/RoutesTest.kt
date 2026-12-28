@@ -285,6 +285,35 @@ class RoutesTest {
     }
 
     @Test
+    fun `le profil LinkedIn d'un contact s'enregistre, se retire et refuse une autre adresse`() = routeTest { ports ->
+        val contact = ports.contacts.add()
+        suspend fun set(id: Long, url: String) = client.post("/api/contacts/$id/linkedin") { admin(); contentType(ContentType.Application.Json); setBody("""{"url":"$url"}""") }
+
+        val saved = set(contact.id, "https://www.linkedin.com/in/jane")
+        assertEquals(HttpStatusCode.OK, saved.status)
+        assertEquals("""{"message":"Profil LinkedIn enregistré"}""", saved.bodyAsText())
+        assertEquals("https://www.linkedin.com/in/jane", ports.contacts.contact(contact.id)?.linkedinUrl)
+
+        val bad = set(contact.id, "https://evil.test/linkedin.com/in/jane")
+        assertEquals(HttpStatusCode.BadRequest, bad.status)
+        assertEquals("""{"error":"Le profil LinkedIn doit être une adresse https sur linkedin.com"}""", bad.bodyAsText())
+
+        assertEquals("""{"message":"Profil LinkedIn retiré"}""", set(contact.id, "").bodyAsText())
+        assertEquals(null, ports.contacts.contact(contact.id)?.linkedinUrl)
+        assertEquals(HttpStatusCode.NotFound, set(99, "https://www.linkedin.com/in/jane").status)
+    }
+
+    @Test
+    fun `une carte de Parcours donne le site, le profil, la source et les faits`() = routeTest { ports ->
+        ports.accounts.rows = listOf(AccountRow(Account(10, "Acme", domain = "acme.test"), 60, 0, 0, 0, null, emptyList(), null))
+        ports.contacts.add()
+        val body = client.get("/api/board") { admin() }.bodyAsText()
+        for (field in listOf(""""domain":"acme.test"""", """"contactSource":"test"""", """"contactLinkedinSearchUrl":"https://www.linkedin.com/search/""")) assertTrue(field in body, "$field in $body")
+        assertTrue(""""factCount":0""" in body, body)
+        assertTrue(""""contactLinkedinUrl":null""" in body, body)
+    }
+
+    @Test
     fun `adding the email of a person who opposed prospecting answers 400 with an error and starts nothing`() = routeTest { ports ->
         val contact = ports.contacts.add(email = null)
         ports.replies.suppressed["jane@acme.test"] = "opposition"

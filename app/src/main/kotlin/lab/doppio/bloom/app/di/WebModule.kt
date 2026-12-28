@@ -15,7 +15,7 @@ val webModule: Module = module {
         ApiRoutes(
             overview = get(), accountRepo = get(), contactRepo = get(), factRepo = get(), enrollContact = get(), createAccount = get(),
             reviewQueue = get(), decideDraft = get(), completeTask = get(),
-            getBoard = get(), bookMeeting = get(), completeContactEmail = get(),
+            getBoard = get(), bookMeeting = get(), completeContactEmail = get(), setContactLinkedin = get(),
             replyRepo = get(), dealRepo = get(),
             eventRepo = get(), research = get(), resolveFailedSend = get(), opposeContact = get(), background = get(BACKGROUND),
         )

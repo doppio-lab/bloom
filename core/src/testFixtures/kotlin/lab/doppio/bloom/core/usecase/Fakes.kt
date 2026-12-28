@@ -38,6 +38,7 @@ import lab.doppio.bloom.core.model.SequenceStep
 import lab.doppio.bloom.core.model.Signal
 import lab.doppio.bloom.core.model.SignalType
 import lab.doppio.bloom.core.model.Deal
+import lab.doppio.bloom.core.model.latestPerTopic
 import lab.doppio.bloom.core.port.AccountRepository
 import lab.doppio.bloom.core.port.AgentRunRepository
 import lab.doppio.bloom.core.port.AgentStats
@@ -144,6 +145,7 @@ class FakeContactRepository : ContactRepository {
     override suspend fun contactsByAccount(): Map<AccountId, List<Contact>> = contacts.values.groupBy { it.accountId }
     override suspend fun contactByEmail(email: String): Contact? = contacts.values.firstOrNull { it.email.equals(email, ignoreCase = true) }
     override suspend fun updateContactEmail(contactId: ContactId, email: String, source: String) { contacts[contactId] = contacts.getValue(contactId).copy(email = email) }
+    override suspend fun updateContactLinkedin(contactId: ContactId, url: String?) { contacts[contactId] = contacts.getValue(contactId).copy(linkedinUrl = url) }
     override suspend fun markInbound(contactId: ContactId) { inbound += contactId }
     override suspend fun purgeStaleContacts(now: Instant?): Int = 2
 }
@@ -325,6 +327,7 @@ class FakeFactRepository(var dossier: Dossier? = null) : FactRepository {
     var signals: List<Signal> = emptyList()
     override suspend fun saveFacts(facts: List<Fact>) {}
     override suspend fun factsOf(accountId: AccountId, maxAgeDays: Long): List<Fact> = facts.filter { it.accountId == accountId }
+    override suspend fun factCounts(maxAgeDays: Long): Map<AccountId, Int> = facts.groupBy { it.accountId }.mapValues { it.value.latestPerTopic().size }
     override suspend fun saveSignals(signals: List<Signal>) {}
     override suspend fun signalsOf(accountId: AccountId, maxAgeDays: Long): List<Signal> = signals.filter { it.accountId == accountId }
     override suspend fun dominantSignal(accountId: AccountId): SignalType? = null

@@ -13,6 +13,7 @@ import lab.doppio.bloom.core.model.EmailAddress
 import lab.doppio.bloom.core.model.EventType
 import lab.doppio.bloom.core.model.ImportPayload
 import lab.doppio.bloom.core.model.Limits
+import lab.doppio.bloom.core.model.LinkedinProfile
 import lab.doppio.bloom.core.model.Market
 import lab.doppio.bloom.core.model.Sector
 import lab.doppio.bloom.core.port.AccountRepository
@@ -79,7 +80,8 @@ class ImportAccounts(
                             Contact(
                                 accountId = id, fullName = contactName, role = r["contact_role"].orEmpty().ifBlank { UseCaseMessages.UNKNOWN_ROLE },
                                 persona = Targeting.personaFromRole(r["contact_role"].orEmpty()), email = email,
-                                linkedinUrl = r["contact_linkedin"]?.takeIf { it.startsWith("https://") },
+                                // A profile that is not one is dropped: it must not cost the whole line
+                                linkedinUrl = LinkedinProfile.normalize(r["contact_linkedin"]),
                                 dataSource = UseCaseMessages.SOURCE_IMPORTED_LIST,
                             ),
                         )

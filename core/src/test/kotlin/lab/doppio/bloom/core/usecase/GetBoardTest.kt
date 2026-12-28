@@ -8,9 +8,12 @@ import lab.doppio.bloom.core.model.DealStage
 import lab.doppio.bloom.core.model.Dossier
 import lab.doppio.bloom.core.model.DraftStatus
 import lab.doppio.bloom.core.model.EnrollmentStatus
+import lab.doppio.bloom.core.model.Fact
+import lab.doppio.bloom.core.model.FactKind
 import lab.doppio.bloom.core.model.Offer
 import lab.doppio.bloom.core.model.ReplyIntent
 import lab.doppio.bloom.core.port.AccountRow
+import lab.doppio.bloom.core.port.FactRepository
 import lab.doppio.bloom.core.port.ReplyRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -299,6 +302,44 @@ class GetBoardTest {
                 card.reasons, card.title,
             )
         }
+    }
+
+    @Test
+    fun `une carte donne le site, la source du contact, et son profil ou la recherche pour le trouver`() = runTest {
+        accounts.rows = listOf(row(10, "Acme"), row(11, "Vélo & Co"), row(12, "Initech")).map { it.copy(account = it.account.copy(domain = "site${it.account.id}.test")) }
+        accounts.toComplete = listOf(accounts.rows[2])
+        val jane = contacts.add(email = "jane@acme.test", accountId = 10, name = "Jane Doe")
+        contacts.updateContactLinkedin(jane.id, "https://www.linkedin.com/in/jane")
+        contacts.add(email = "zoe@velo.test", accountId = 11, name = "Zoé Martin")
+        val cards = board().cards.associateBy { it.title }
+
+        val known = cards.getValue("Acme")
+        assertEquals("site10.test", known.domain)
+        assertEquals("test", known.contactSource)
+        assertEquals("https://www.linkedin.com/in/jane", known.contactLinkedinUrl)
+        assertNull(known.contactLinkedinSearchUrl)
+        val unknown = cards.getValue("Vélo & Co")
+        assertNull(unknown.contactLinkedinUrl)
+        assertEquals("https://www.linkedin.com/search/results/people/?keywords=Zo%C3%A9+Martin+V%C3%A9lo+%26+Co", unknown.contactLinkedinSearchUrl)
+        // Nobody to look for yet: the searches by role are elsewhere
+        val nobody = cards.getValue("Initech")
+        assertEquals("site12.test", nobody.domain)
+        assertEquals(listOf(null, null, null), listOf(nobody.contactSource, nobody.contactLinkedinUrl, nobody.contactLinkedinSearchUrl))
+    }
+
+    @Test
+    fun `une carte compte les faits du compte, lus en une seule fois pour toutes les cartes`() = runTest {
+        accounts.rows = listOf(row(10, "Acme"), row(11, "Globex"))
+        contacts.add(email = "a@acme.test", accountId = 10)
+        contacts.add(email = "b@globex.test", accountId = 11)
+        facts.facts = listOf(Fact("f1", 10, FactKind.APP_REVIEW, "Un crash au paiement", "https://x.test", "2026-11-01T08:00:00Z"), Fact("f2", 10, FactKind.APP_REVIEW, "Une offre Android", "https://x.test", "2026-11-01T08:00:00Z"))
+        var reads = 0
+        val counting = object : FactRepository by facts {
+            override suspend fun factCounts(maxAgeDays: Long) = facts.factCounts(maxAgeDays).also { reads++ }
+        }
+        val cards = GetBoard(accounts, contacts, sequences, drafts, replies, deals, counting, FakeSimulatedSendRepository(drafts, sequences))().cards
+        assertEquals(mapOf("Acme" to 2, "Globex" to 0), cards.associate { it.title to it.factCount })
+        assertEquals(1, reads)
     }
 
     @Test

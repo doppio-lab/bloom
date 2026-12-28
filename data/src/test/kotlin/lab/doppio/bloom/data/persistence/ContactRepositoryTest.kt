@@ -45,14 +45,31 @@ class ContactRepositoryTest {
         contacts.addContact(Contact(accountId = accountId, fullName = name, role = "CTO", persona = Persona.CTO, email = "$name@x.fr", linkedinUrl = linkedin, dataSource = "test"))
 
     @Test
-    fun `un lien de profil n'est gardé que s'il est en https et l'email est mis en minuscules`() = runTest {
+    fun `un lien de profil n'est gardé que s'il mène à LinkedIn en https et l'email est mis en minuscules`() = runTest {
         val accountId = accounts.upsertAccount(Account(name = "Delta"))
         val http = contact(accountId, "Http", "http://linkedin.com/in/a")
         val https = contact(accountId, "Https", " https://linkedin.com/in/b ")
 
+        val elsewhere = contact(accountId, "Ailleurs", "https://evil.test/linkedin.com/in/c")
+
         assertNull(contacts.contact(http)!!.linkedinUrl)
+        assertNull(contacts.contact(elsewhere)!!.linkedinUrl)
         assertEquals("https://linkedin.com/in/b", contacts.contact(https)!!.linkedinUrl)
         assertEquals(https, contacts.contactByEmail("HTTPS@X.FR")!!.id)
+    }
+
+    @Test
+    fun `le profil d'un contact s'ajoute et se retire sans changer sa source ni un autre contact`() = runTest {
+        val accountId = accounts.upsertAccount(Account(name = "Delta"))
+        val jane = contacts.contact(contact(accountId, "Jane"))!!
+        val max = contacts.contact(contact(accountId, "Max", "https://linkedin.com/in/max"))!!
+
+        contacts.updateContactLinkedin(jane.id, "https://www.linkedin.com/in/jane")
+        assertEquals(jane.copy(linkedinUrl = "https://www.linkedin.com/in/jane"), contacts.contact(jane.id))
+
+        contacts.updateContactLinkedin(jane.id, null)
+        assertEquals(jane, contacts.contact(jane.id))
+        assertEquals(max, contacts.contact(max.id))
     }
 
     @Test

@@ -16,6 +16,7 @@ import lab.doppio.bloom.core.usecase.ResearchPaused
 @Serializable data class EnrollRequest(val offer: Offer? = null)
 @Serializable data class MeetingRequest(val replyId: Long? = null)
 @Serializable data class EmailRequest(val email: String)
+@Serializable data class LinkedinRequest(val url: String)
 @Serializable data class FailedSendRequest(val outcome: FailedSendOutcome)
 @Serializable data class DecisionRequest(val subject: String? = null, val body: String? = null)
 
